@@ -1,0 +1,104 @@
+import { z } from "zod";
+
+const idSchema = z.string().min(1);
+const timestampSchema = z.iso.datetime({ offset: true });
+const dateSchema = z.iso.date();
+
+const workoutPlanSchema = z.strictObject({
+  id: idSchema,
+  name: z.string().min(1),
+  startDate: dateSchema,
+  endDate: dateSchema.optional(),
+  isActive: z.boolean(),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
+});
+
+const workoutSchema = z.strictObject({
+  id: idSchema,
+  planId: idSchema,
+  name: z.string().min(1),
+  order: z.number().int().nonnegative(),
+  weekdays: z.array(z.number().int().min(1).max(7)),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
+});
+
+const exerciseSchema = z.strictObject({
+  id: idSchema,
+  name: z.string().min(1),
+  muscleGroup: z.string(),
+  equipment: z.string(),
+  secondaryMuscles: z.array(z.string()).optional(),
+  description: z.string().optional(),
+  videoUrl: z.string().optional(),
+  imageId: idSchema.optional(),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
+});
+
+const exerciseSetSchema = z.strictObject({
+  id: idSchema,
+  reps: z.number().int().nonnegative(),
+  weightKg: z.number().nonnegative().nullable(),
+});
+
+const exerciseConfigurationSchema = z.strictObject({
+  id: idSchema,
+  workoutId: idSchema,
+  exerciseId: idSchema,
+  order: z.number().int().nonnegative(),
+  restSeconds: z.number().int().nonnegative(),
+  notes: z.string().optional(),
+  sets: z.array(exerciseSetSchema),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
+});
+
+const workoutSessionSchema = z.strictObject({
+  id: idSchema,
+  workoutId: idSchema.optional(),
+  workoutName: z.string(),
+  scheduledDate: dateSchema.optional(),
+  startedAt: timestampSchema,
+  endedAt: timestampSchema.optional(),
+  status: z.enum(["in_progress", "completed", "cancelled"]),
+  lastExerciseConfigId: idSchema.optional(),
+  completedSets: z.record(z.string(), z.array(idSchema)),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
+});
+
+const appSettingsSchema = z.strictObject({
+  id: z.literal("app"),
+  weightIncrementKg: z.number().positive(),
+  repsIncrement: z.number().int().positive(),
+  restIncrementSeconds: z.number().int().positive(),
+  defaultSets: z.number().int().positive(),
+  defaultReps: z.number().int().positive(),
+  defaultRestSeconds: z.number().int().nonnegative(),
+  updatedAt: timestampSchema,
+});
+
+const exerciseImageMetadataSchema = z.strictObject({
+  id: idSchema,
+  mimeType: z.enum(["image/webp", "image/jpeg", "image/png"]),
+});
+
+export const backupManifestSchema = z.strictObject({
+  type: z.literal("gym-tracker-backup"),
+  formatVersion: z.literal(2),
+  exportedAt: timestampSchema,
+});
+
+export const backupDataSchema = z.strictObject({
+  workoutPlans: z.array(workoutPlanSchema),
+  workouts: z.array(workoutSchema),
+  exercises: z.array(exerciseSchema),
+  exerciseConfigurations: z.array(exerciseConfigurationSchema),
+  workoutSessions: z.array(workoutSessionSchema),
+  appSettings: z.array(appSettingsSchema),
+  exerciseImages: z.array(exerciseImageMetadataSchema),
+});
+
+export type BackupData = z.infer<typeof backupDataSchema>;

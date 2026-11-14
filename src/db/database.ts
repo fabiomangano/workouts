@@ -1,4 +1,3 @@
-
 import Dexie, { type EntityTable } from "dexie";
 
 import type {
@@ -8,7 +7,8 @@ import type {
   ExerciseConfiguration,
   WorkoutSession,
   AppSettings,
-} from "./models";
+  ExerciseImage,
+} from "./entities";
 
 export const db = new Dexie("Workouts") as Dexie & {
   workoutPlans: EntityTable<WorkoutPlan, "id">;
@@ -17,20 +17,21 @@ export const db = new Dexie("Workouts") as Dexie & {
   exerciseConfigurations: EntityTable<ExerciseConfiguration, "id">;
   workoutSessions: EntityTable<WorkoutSession, "id">;
   appSettings: EntityTable<AppSettings, "id">;
+  exerciseImages: EntityTable<ExerciseImage, "id">;
 };
 
 db.version(1).stores({
-  workoutPlans: "id, isActive, startDate",
+  workoutPlans: "id, startDate",
 
   workouts: "id, planId, [planId+order], *weekdays",
 
-  exercises: "id, name, muscleGroup, equipment",
+  exercises: "id, name, muscleGroup, equipment, imageId",
 
-  exerciseConfigurations:
-    "id, workoutId, exerciseId, [workoutId+order]",
+  exerciseConfigurations: "id, workoutId, exerciseId, [workoutId+order]",
 
-  workoutSessions:
-    "id, workoutId, status, startedAt, scheduledDate",
+  workoutSessions: "id, workoutId, status, startedAt, scheduledDate",
 
   appSettings: "id",
+
+  exerciseImages: "id",
 });

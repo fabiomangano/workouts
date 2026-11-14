@@ -1,5 +1,3 @@
-
-
 /**
  * Represents a workout plan containing one or more workouts.
  * Defines its validity period and whether it is currently active.
@@ -41,7 +39,7 @@ export interface Exercise {
   secondaryMuscles?: string[];
   description?: string;
   videoUrl?: string;
-  image?: Blob;
+  imageId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -113,3 +111,8 @@ export interface AppSettings {
   updatedAt: string;
 }
 
+export interface ExerciseImage {
+  id: string;
+  data: Blob;
+  mimeType: string;
+}
