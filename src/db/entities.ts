@@ -111,8 +111,9 @@ export interface AppSettings {
   updatedAt: string;
 }
 
+
 export interface ExerciseImage {
   id: string;
-  data: Blob;
+  data: Uint8Array;
   mimeType: string;
 }

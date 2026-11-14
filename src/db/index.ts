@@ -1,2 +1,2 @@
-export { db } from "./database";
+export * from "./database";
 export type * from "./entities";

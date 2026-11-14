@@ -1,6 +1,5 @@
 import JSZip from "jszip";
-import { db } from "../db";
-import type { ExerciseImage } from "../db";
+import { db, type AppDatabase, type ExerciseImage } from "../db";
 import {
   backupDataSchema,
   backupManifestSchema,
@@ -17,95 +16,6 @@ import {
 const BACKUP_TYPE = "gym-tracker-backup";
 const BACKUP_VERSION = 2;
 
-/**
- * Exports the entire local database as a ZIP archive,
- * including exercise images stored as binary files.
- */
-async function exportAll(): Promise<Blob> {
-  const zip = new JSZip();
-
-  const data = await db.transaction(
-    "r",
-    [
-      db.workoutPlans,
-      db.workouts,
-      db.exercises,
-      db.exerciseConfigurations,
-      db.workoutSessions,
-      db.appSettings,
-      db.exerciseImages,
-    ],
-    async () => {
-      const [
-        workoutPlans,
-        workouts,
-        exercises,
-        exerciseConfigurations,
-        workoutSessions,
-        appSettings,
-        exerciseImages,
-      ] = await Promise.all([
-        db.workoutPlans.toArray(),
-        db.workouts.toArray(),
-        db.exercises.toArray(),
-        db.exerciseConfigurations.toArray(),
-        db.workoutSessions.toArray(),
-        db.appSettings.toArray(),
-        db.exerciseImages.toArray(),
-      ]);
-
-      return {
-        workoutPlans,
-        workouts,
-        exercises,
-        exerciseConfigurations,
-        workoutSessions,
-        appSettings,
-        exerciseImages,
-      };
-    },
-  );
-
-  const { exerciseImages, ...records } = data;
-
-  zip.file(
-    "manifest.json",
-    JSON.stringify({
-      type: BACKUP_TYPE,
-      formatVersion: BACKUP_VERSION,
-      exportedAt: new Date().toISOString(),
-    }),
-  );
-
-  zip.file(
-    "data.json",
-    JSON.stringify({
-      ...records,
-      exerciseImages: exerciseImages.map(({ id, mimeType }) => ({
-        id,
-        mimeType,
-      })),
-    }),
-  );
-
-  for (const image of exerciseImages) {
-    assertSafeImageId(image.id);
-    zip.file(`images/${image.id}`, image.data);
-  }
-
-  return zip.generateAsync({
-    type: "blob",
-    compression: "DEFLATE",
-    compressionOptions: {
-      level: 6,
-    },
-  });
-}
-
-/**
- * Reads and validates a backup archive without
- * modifying the database.
- */
 async function readBackup(file: File) {
   if (file.size > backupLimits.archive) {
     throw new Error("Backup file exceeds the 50 MB limit");
@@ -115,7 +25,6 @@ async function readBackup(file: File) {
   const reader = createBackupReader(zip);
 
   const manifestBytes = await reader.read("manifest.json", backupLimits.json);
-
   const dataBytes = await reader.read("data.json", backupLimits.json);
 
   const manifestJson: unknown = JSON.parse(
@@ -131,24 +40,15 @@ async function readBackup(file: File) {
 
   validateZipEntries(zip, data);
 
-  return {
-    data,
-    reader,
-  };
+  return { data, reader };
 }
 
-/**
- * Checks for duplicate identifiers.
- */
 function assertUniqueIds(ids: string[], collection: string): void {
   if (new Set(ids).size !== ids.length) {
     throw new Error(`Duplicate IDs in ${collection}`);
   }
 }
 
-/**
- * Validates references between database entities.
- */
 function validateBackupIntegrity(data: BackupData): void {
   const collections = {
     workoutPlans: data.workoutPlans,
@@ -168,11 +68,8 @@ function validateBackupIntegrity(data: BackupData): void {
   }
 
   const planIds = new Set(data.workoutPlans.map((plan) => plan.id));
-
   const workoutIds = new Set(data.workouts.map((workout) => workout.id));
-
   const exerciseIds = new Set(data.exercises.map((exercise) => exercise.id));
-
   const imageIds = new Set(data.exerciseImages.map((image) => image.id));
 
   for (const workout of data.workouts) {
@@ -209,9 +106,6 @@ function validateBackupIntegrity(data: BackupData): void {
   // Historical sessions may reference deleted workouts.
 }
 
-/**
- * Reads and validates the image files contained in the ZIP.
- */
 async function readBackupImages(
   reader: ReturnType<typeof createBackupReader>,
   data: BackupData,
@@ -234,60 +128,141 @@ async function readBackupImages(
     images.push({
       id: metadata.id,
       mimeType: metadata.mimeType,
-      data: new Blob([new Uint8Array(bytes)], {
-        type: metadata.mimeType,
-      }),
+      data: new Uint8Array(bytes),
     });
   }
 
   return images;
 }
 
-/**
- * Restores the entire database from a ZIP backup.
- * Validation finishes before the write transaction begins.
- */
-async function restoreAll(file: File): Promise<void> {
-  const { data, reader } = await readBackup(file);
+export function createBackupApi(database: AppDatabase) {
+  async function exportAll(): Promise<Blob> {
+    const zip = new JSZip();
 
-  validateBackupIntegrity(data);
+    const data = await database.transaction(
+      "r",
+      [
+        database.workoutPlans,
+        database.workouts,
+        database.exercises,
+        database.exerciseConfigurations,
+        database.workoutSessions,
+        database.appSettings,
+        database.exerciseImages,
+      ],
+      async () => {
+        const [
+          workoutPlans,
+          workouts,
+          exercises,
+          exerciseConfigurations,
+          workoutSessions,
+          appSettings,
+          exerciseImages,
+        ] = await Promise.all([
+          database.workoutPlans.toArray(),
+          database.workouts.toArray(),
+          database.exercises.toArray(),
+          database.exerciseConfigurations.toArray(),
+          database.workoutSessions.toArray(),
+          database.appSettings.toArray(),
+          database.exerciseImages.toArray(),
+        ]);
 
-  const exerciseImages = await readBackupImages(reader, data);
+        return {
+          workoutPlans,
+          workouts,
+          exercises,
+          exerciseConfigurations,
+          workoutSessions,
+          appSettings,
+          exerciseImages,
+        };
+      },
+    );
 
-  await db.transaction(
-    "rw",
-    [
-      db.workoutPlans,
-      db.workouts,
-      db.exercises,
-      db.exerciseConfigurations,
-      db.workoutSessions,
-      db.appSettings,
-      db.exerciseImages,
-    ],
-    async () => {
-      await Promise.all([
-        db.workoutPlans.clear(),
-        db.workouts.clear(),
-        db.exercises.clear(),
-        db.exerciseConfigurations.clear(),
-        db.workoutSessions.clear(),
-        db.appSettings.clear(),
-        db.exerciseImages.clear(),
-      ]);
+    const { exerciseImages, ...records } = data;
 
-      await db.workoutPlans.bulkAdd(data.workoutPlans);
-      await db.workouts.bulkAdd(data.workouts);
-      await db.exercises.bulkAdd(data.exercises);
-      await db.exerciseConfigurations.bulkAdd(data.exerciseConfigurations);
-      await db.workoutSessions.bulkAdd(data.workoutSessions);
-      await db.appSettings.bulkAdd(data.appSettings);
-      await db.exerciseImages.bulkAdd(exerciseImages);
-    },
-  );
+    zip.file(
+      "manifest.json",
+      JSON.stringify({
+        type: BACKUP_TYPE,
+        formatVersion: BACKUP_VERSION,
+        exportedAt: new Date().toISOString(),
+      }),
+    );
+
+    zip.file(
+      "data.json",
+      JSON.stringify({
+        ...records,
+        exerciseImages: exerciseImages.map(({ id, mimeType }) => ({
+          id,
+          mimeType,
+        })),
+      }),
+    );
+
+    for (const image of exerciseImages) {
+      assertSafeImageId(image.id);
+      zip.file(`images/${image.id}`, image.data);
+    }
+
+    return zip.generateAsync({
+      type: "blob",
+      compression: "DEFLATE",
+      compressionOptions: {
+        level: 6,
+      },
+    });
+  }
+
+  async function restoreAll(file: File): Promise<void> {
+    const { data, reader } = await readBackup(file);
+
+    validateBackupIntegrity(data);
+
+    const exerciseImages = await readBackupImages(reader, data);
+
+    await database.transaction(
+      "rw",
+      [
+        database.workoutPlans,
+        database.workouts,
+        database.exercises,
+        database.exerciseConfigurations,
+        database.workoutSessions,
+        database.appSettings,
+        database.exerciseImages,
+      ],
+      async () => {
+        await Promise.all([
+          database.workoutPlans.clear(),
+          database.workouts.clear(),
+          database.exercises.clear(),
+          database.exerciseConfigurations.clear(),
+          database.workoutSessions.clear(),
+          database.appSettings.clear(),
+          database.exerciseImages.clear(),
+        ]);
+
+        await database.workoutPlans.bulkAdd(data.workoutPlans);
+        await database.workouts.bulkAdd(data.workouts);
+        await database.exercises.bulkAdd(data.exercises);
+        await database.exerciseConfigurations.bulkAdd(
+          data.exerciseConfigurations,
+        );
+        await database.workoutSessions.bulkAdd(data.workoutSessions);
+        await database.appSettings.bulkAdd(data.appSettings);
+        await database.exerciseImages.bulkAdd(exerciseImages);
+      },
+    );
+  }
+
+  return {
+    exportAll,
+    restoreAll,
+  };
 }
 
-export const backupApi = {
-  exportAll,
-  restoreAll,
-};
+export const backupApi = createBackupApi(db);
