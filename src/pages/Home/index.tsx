@@ -1,15 +1,17 @@
 import { Plus } from "lucide-react";
 import { Link } from "react-router-dom";
-import homeBackground from "../../assets/images/woman-squat.jpg"
+
 
 export function Home() {
   return (
     <section className="relative flex min-h-dvh flex-1 flex-col overflow-hidden bg-app-bg">
       {/* Immagine di sfondo */}
       <img
-        src={homeBackground}
+        src="/images/woman-squat.jpg"
         alt=""
-        aria-hidden="true"
+        fetchPriority="high"
+        loading="eager"
+        decoding="async"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
       />
 
