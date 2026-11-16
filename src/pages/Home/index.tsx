@@ -1,4 +1,4 @@
-import { CirclePlus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import homeBackground from "../../assets/images/woman-squat.jpg"
 
@@ -51,7 +51,7 @@ export function Home() {
           aria-label="Crea la tua prima scheda"
           className="mt-7 flex size-16 items-center justify-center rounded-full bg-primary text-app-bg shadow-[0_0_28px_rgba(198,255,0,0.18)] transition-transform active:scale-95"
         >
-          <CirclePlus size={29} strokeWidth={2.5} aria-hidden="true" />
+          <Plus size={29} strokeWidth={2.5} aria-hidden="true" />
         </Link>
       </div>
 
