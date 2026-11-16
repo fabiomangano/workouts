@@ -1,0 +1,24 @@
+@theme {
+  /* Background */
+  --color-app-bg: #090a09;
+  --color-surface: #1b1d1b;
+  --color-surface-elevated: #292c29;
+
+  /* Brand */
+  --color-primary: #c6ff00;
+
+  /* Typography */
+  --color-text-primary: #f5f5f5;
+  --color-text-secondary: #a3a6a3;
+
+  /* Semantic */
+  --color-success: #42d89a;
+  --color-danger: #ff555f;
+
+  /* Borders */
+  --color-border-subtle: #343834;
+
+  /* Radius */
+  --radius-card: 1.25rem;
+  --radius-control: 0.875rem;
+}
