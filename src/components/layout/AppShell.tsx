@@ -58,7 +58,6 @@ export function AppShell() {
             onClose={closeMenu}
           />
         )}
-        <BottomNav />
       </div>
     </div>
   );
