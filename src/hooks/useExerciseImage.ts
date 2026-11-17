@@ -33,7 +33,16 @@ export function useExerciseImage(imageId?: string): string | undefined {
           return;
         }
 
-        objectUrl = URL.createObjectURL(image.data);
+        // Convert Uint8Array to Blob before creating the object URL.
+        // Copy into an ArrayBuffer to satisfy TypeScript's BlobPart typing.
+        const buffer = new ArrayBuffer(image.data.byteLength);
+        new Uint8Array(buffer).set(image.data);
+
+        const blob = new Blob([buffer], {
+          type: image.mimeType,
+        });
+
+        objectUrl = URL.createObjectURL(blob);
 
         setImageState({
           id: imageId!,

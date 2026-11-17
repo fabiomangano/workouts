@@ -54,7 +54,7 @@ export function AppHeader({
           </Link>
         )}
 
-        {/* {showMenu && (
+        {showMenu && (
           <button
             type="button"
             onClick={onMenuClick}
@@ -75,7 +75,7 @@ export function AppHeader({
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           </button>
-        )} */}
+        )}
       </div>
     </header>
   );

@@ -50,14 +50,14 @@ export function AppShell() {
           <Outlet />
         </main>
 
-        {/* {isStandalone ? (
+        {isStandalone ? (
           <BottomNav />
         ) : (
           <BrowserNav
             isOpen={isMenuOpen}
             onClose={closeMenu}
           />
-        )} */}
+        )}
         <BottomNav />
       </div>
     </div>
