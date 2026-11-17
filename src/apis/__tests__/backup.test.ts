@@ -22,17 +22,12 @@ describe("backupApi", () => {
   });
 
   it("exports all database entities into a ZIP archive", async () => {
-    // Arrange: create and persist a representative dataset.
     const fixture = await createBackupFixture();
-
     await seedDatabase(database, fixture);
 
     const api = createBackupApi(database);
-
-    // Act: export the database.
     const backup = await api.exportAll();
 
-    // Assert: inspect the generated ZIP independently of restoreAll.
     const zip = await JSZip.loadAsync(backup);
 
     const manifestFile = zip.file("manifest.json");
@@ -47,7 +42,7 @@ describe("backupApi", () => {
 
     expect(manifest).toMatchObject({
       type: "gym-tracker-backup",
-      formatVersion: 2,
+      formatVersion: 3,
     });
 
     expect(typeof manifest.exportedAt).toBe("string");
@@ -62,6 +57,10 @@ describe("backupApi", () => {
     expect(data.workoutSessions).toEqual(fixture.workoutSessions);
     expect(data.appSettings).toEqual(fixture.appSettings);
 
+    // The backup must preserve the builtin catalog version.
+    expect(data.appSettings).toHaveLength(1);
+    expect(data.appSettings[0].builtinCatalogVersion).toBe(1);
+
     // Image binaries must be stored separately from data.json.
     expect(data.exerciseImages).toEqual([
       {
@@ -70,23 +69,17 @@ describe("backupApi", () => {
       },
     ]);
 
-    // Verify the exported image matches the original byte-for-byte.
-
     const exportedImage = await imageFile!.async("uint8array");
-
     const originalImage = fixture.exerciseImages[0].data;
 
     expect(exportedImage).toEqual(originalImage);
   });
 
   it("restores all database entities from a ZIP backup", async () => {
-    // Arrange: populate the database.
     const fixture = await createBackupFixture();
     await seedDatabase(database, fixture);
 
     const api = createBackupApi(database);
-
-    // Export the current database.
     const backup = await api.exportAll();
 
     // Clear all tables to simulate an empty database.
@@ -96,61 +89,47 @@ describe("backupApi", () => {
       }
     });
 
-    // Verify that the database is empty before restoring.
     for (const table of database.tables) {
       expect(await table.count()).toBe(0);
     }
 
-    // Act: restore the backup.
     const file = new File([backup], "backup.zip", {
       type: "application/zip",
     });
 
     await api.restoreAll(file);
 
-    // Assert: all entities have been restored.
     expect(await database.workoutPlans.toArray()).toEqual(fixture.workoutPlans);
-
     expect(await database.workouts.toArray()).toEqual(fixture.workouts);
-
     expect(await database.exercises.toArray()).toEqual(fixture.exercises);
-
     expect(await database.exerciseConfigurations.toArray()).toEqual(
       fixture.exerciseConfigurations,
     );
-
     expect(await database.workoutSessions.toArray()).toEqual(
       fixture.workoutSessions,
     );
-
     expect(await database.appSettings.toArray()).toEqual(fixture.appSettings);
 
-    // Verify image metadata and binary content.
     const restoredImages = await database.exerciseImages.toArray();
 
     expect(restoredImages).toHaveLength(fixture.exerciseImages.length);
-
     expect(restoredImages[0].id).toBe(fixture.exerciseImages[0].id);
     expect(restoredImages[0].mimeType).toBe(fixture.exerciseImages[0].mimeType);
-
     expect(restoredImages[0].data).toEqual(fixture.exerciseImages[0].data);
   });
 
   it("preserves existing data when restoring an invalid backup", async () => {
-    // Arrange: populate the database with existing data.
     const fixture = await createBackupFixture();
     await seedDatabase(database, fixture);
 
     const api = createBackupApi(database);
-
-    // Create a ZIP with an invalid manifest.
     const zip = new JSZip();
 
     zip.file(
       "manifest.json",
       JSON.stringify({
         type: "invalid-backup",
-        formatVersion: 2,
+        formatVersion: 3,
         exportedAt: new Date().toISOString(),
       }),
     );
@@ -165,78 +144,58 @@ describe("backupApi", () => {
       type: "application/zip",
     });
 
-    // Act: restoring an invalid backup must fail.
     await expect(api.restoreAll(file)).rejects.toThrow();
 
-    // Assert: existing data must remain unchanged.
     expect(await database.workoutPlans.toArray()).toEqual(fixture.workoutPlans);
-
     expect(await database.workouts.toArray()).toEqual(fixture.workouts);
-
     expect(await database.exercises.toArray()).toEqual(fixture.exercises);
-
     expect(await database.exerciseConfigurations.toArray()).toEqual(
       fixture.exerciseConfigurations,
     );
-
     expect(await database.workoutSessions.toArray()).toEqual(
       fixture.workoutSessions,
     );
-
     expect(await database.appSettings.toArray()).toEqual(fixture.appSettings);
-
     expect(await database.exerciseImages.toArray()).toEqual(
       fixture.exerciseImages,
     );
   });
 
   it("preserves existing data when the ZIP archive is corrupted", async () => {
-    // Arrange: populate the database.
     const fixture = await createBackupFixture();
     await seedDatabase(database, fixture);
 
     const api = createBackupApi(database);
 
-    // Create a file that is not a valid ZIP archive.
     const corruptedBackup = new File(
       ["this is not a valid ZIP archive"],
       "corrupted-backup.zip",
       { type: "application/zip" },
     );
 
-    // Act: restoration must fail.
     await expect(api.restoreAll(corruptedBackup)).rejects.toThrow();
 
-    // Assert: all existing data must remain unchanged.
     expect(await database.workoutPlans.toArray()).toEqual(fixture.workoutPlans);
-
     expect(await database.workouts.toArray()).toEqual(fixture.workouts);
-
     expect(await database.exercises.toArray()).toEqual(fixture.exercises);
-
     expect(await database.exerciseConfigurations.toArray()).toEqual(
       fixture.exerciseConfigurations,
     );
-
     expect(await database.workoutSessions.toArray()).toEqual(
       fixture.workoutSessions,
     );
-
     expect(await database.appSettings.toArray()).toEqual(fixture.appSettings);
-
     expect(await database.exerciseImages.toArray()).toEqual(
       fixture.exerciseImages,
     );
   });
 
   it("preserves existing data when a backup image is missing", async () => {
-    // Arrange: populate the database.
     const fixture = await createBackupFixture();
     await seedDatabase(database, fixture);
 
     const api = createBackupApi(database);
 
-    // Generate a valid backup.
     const backup = await api.exportAll();
     const zip = await JSZip.loadAsync(backup);
 
@@ -251,33 +210,24 @@ describe("backupApi", () => {
       type: "application/zip",
     });
 
-    // Act: restoration must reject the incomplete backup.
     await expect(api.restoreAll(file)).rejects.toThrow();
 
-    // Assert: all existing data must remain unchanged.
     expect(await database.workoutPlans.toArray()).toEqual(fixture.workoutPlans);
-
     expect(await database.workouts.toArray()).toEqual(fixture.workouts);
-
     expect(await database.exercises.toArray()).toEqual(fixture.exercises);
-
     expect(await database.exerciseConfigurations.toArray()).toEqual(
       fixture.exerciseConfigurations,
     );
-
     expect(await database.workoutSessions.toArray()).toEqual(
       fixture.workoutSessions,
     );
-
     expect(await database.appSettings.toArray()).toEqual(fixture.appSettings);
-
     expect(await database.exerciseImages.toArray()).toEqual(
       fixture.exerciseImages,
     );
   });
 
   it("replaces existing database data when restoring a valid backup", async () => {
-    // Arrange: create the data that will be included in the backup.
     const fixture = await createBackupFixture();
     await seedDatabase(database, fixture);
 
@@ -295,49 +245,110 @@ describe("backupApi", () => {
       name: "Modified Exercise",
     });
 
-    // Add a record that does not exist in the backup.
     await database.workoutPlans.add({
       ...fixture.workoutPlans[0],
       id: "plan-extra",
       name: "Extra Workout Plan",
     });
 
-    // Verify that the current database differs from the backup.
     expect(await database.workoutPlans.count()).toBe(2);
-
     expect((await database.exercises.get("exercise-1"))?.name).toBe(
       "Modified Exercise",
     );
 
-    // Act: restore the original backup.
     const file = new File([backup], "backup.zip", {
       type: "application/zip",
     });
 
     await api.restoreAll(file);
 
-    // Assert: the original data must replace the current database.
     expect(await database.workoutPlans.toArray()).toEqual(fixture.workoutPlans);
-
     expect(await database.workouts.toArray()).toEqual(fixture.workouts);
-
     expect(await database.exercises.toArray()).toEqual(fixture.exercises);
-
     expect(await database.exerciseConfigurations.toArray()).toEqual(
       fixture.exerciseConfigurations,
     );
-
     expect(await database.workoutSessions.toArray()).toEqual(
       fixture.workoutSessions,
     );
-
     expect(await database.appSettings.toArray()).toEqual(fixture.appSettings);
-
     expect(await database.exerciseImages.toArray()).toEqual(
       fixture.exerciseImages,
     );
 
-    // Records created after the backup must no longer exist.
     expect(await database.workoutPlans.get("plan-extra")).toBeUndefined();
+  });
+
+  it("rejects backups without builtinCatalogVersion", async () => {
+    const fixture = await createBackupFixture();
+    await seedDatabase(database, fixture);
+
+    const api = createBackupApi(database);
+    const backup = await api.exportAll();
+    const zip = await JSZip.loadAsync(backup);
+
+    const dataFile = zip.file("data.json");
+    expect(dataFile).not.toBeNull();
+
+    const data = JSON.parse(await dataFile!.async("string"));
+
+    // Simulate a backup missing the catalog initialization state.
+    delete data.appSettings[0].builtinCatalogVersion;
+
+    zip.file("data.json", JSON.stringify(data));
+
+    const invalidBackup = await zip.generateAsync({
+      type: "blob",
+    });
+
+    const file = new File([invalidBackup], "invalid-settings.zip", {
+      type: "application/zip",
+    });
+
+    await expect(api.restoreAll(file)).rejects.toThrow();
+
+    // Existing data must remain unchanged.
+    expect(await database.exercises.toArray()).toEqual(fixture.exercises);
+    expect(await database.appSettings.toArray()).toEqual(fixture.appSettings);
+  });
+
+  it("preserves deleted builtin exercises after backup restoration", async () => {
+    const fixture = await createBackupFixture();
+    await seedDatabase(database, fixture);
+
+    const api = createBackupApi(database);
+
+    // Create a builtin exercise not referenced by any workout.
+    const builtin = {
+      ...fixture.exercises[0],
+      id: "builtin-test-deletion",
+      name: "Builtin Test Exercise",
+      source: "builtin" as const,
+    };
+
+    await database.exercises.add(builtin);
+
+    // Delete the builtin before exporting.
+    await database.exercises.delete(builtin.id);
+
+    const backup = await api.exportAll();
+
+    // Simulate the exercise being added again after the backup.
+    await database.exercises.add(builtin);
+
+    // Restore the backup containing the deletion.
+    const file = new File([backup], "backup.zip", {
+      type: "application/zip",
+    });
+
+    await api.restoreAll(file);
+
+    // The deleted builtin must remain absent.
+    expect(await database.exercises.get(builtin.id)).toBeUndefined();
+
+    // Its absence must not reset the catalog initialization state.
+    const settings = await database.appSettings.get("app");
+
+    expect(settings?.builtinCatalogVersion).toBe(1);
   });
 });

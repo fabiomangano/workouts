@@ -27,6 +27,10 @@ export interface Workout {
   updatedAt: string;
 }
 
+export type ExerciseType = "strength" | "mobility" | "stretching";
+
+export type ExerciseSource = "builtin" | "custom";
+
 /**
  * Represents a reusable exercise in the exercise catalog.
  * Contains general exercise information, independent of any workout.
@@ -34,6 +38,8 @@ export interface Workout {
 export interface Exercise {
   id: string;
   name: string;
+  type: ExerciseType;
+  source: ExerciseSource;
   muscleGroup: string;
   equipment: string;
   secondaryMuscles?: string[];
@@ -100,7 +106,6 @@ export interface WorkoutSession {
  * Stores default exercise values and adjustment increments.
  */
 export interface AppSettings {
-  /** Singleton identifier for the application settings record. */
   id: "app";
   weightIncrementKg: number;
   repsIncrement: number;
@@ -108,9 +113,9 @@ export interface AppSettings {
   defaultSets: number;
   defaultReps: number;
   defaultRestSeconds: number;
+  builtinCatalogVersion?: number;
   updatedAt: string;
 }
-
 
 export interface ExerciseImage {
   id: string;

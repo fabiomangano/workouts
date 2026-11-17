@@ -1,7 +1,9 @@
 import { db } from "../db";
 import type { AppSettings } from "../db";
 
-type SettingsChanges = Partial<Omit<AppSettings, "id" | "updatedAt">>;
+type SettingsChanges = Partial<
+  Omit<AppSettings, "id" | "updatedAt" | "builtinCatalogVersion">
+>;
 
 const DEFAULT_SETTINGS: AppSettings = {
   id: "app",
@@ -54,13 +56,18 @@ export const settingsApi = {
   },
 
   async reset(): Promise<AppSettings> {
-    const settings: AppSettings = {
-      ...DEFAULT_SETTINGS,
-      updatedAt: new Date().toISOString(),
-    };
+    return db.transaction("rw", db.appSettings, async () => {
+      const current = await db.appSettings.get("app");
 
-    await db.appSettings.put(settings);
+      const settings: AppSettings = {
+        ...DEFAULT_SETTINGS,
+        builtinCatalogVersion: current?.builtinCatalogVersion,
+        updatedAt: new Date().toISOString(),
+      };
 
-    return settings;
+      await db.appSettings.put(settings);
+
+      return settings;
+    });
   },
 };

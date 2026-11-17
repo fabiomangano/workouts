@@ -28,7 +28,7 @@ export function createDatabase(name: string): AppDatabase {
 
     workouts: "id, planId, [planId+order], *weekdays",
 
-    exercises: "id, name, muscleGroup, equipment, imageId",
+    exercises: "id, name, muscleGroup, equipment, imageId, type",
 
     exerciseConfigurations: "id, workoutId, exerciseId, [workoutId+order]",
 

@@ -53,7 +53,7 @@ async function createTestImage(): Promise<Blob> {
 
 /**
  * Creates a representative dataset for backup integration tests.
- * Every invocation returns fresh entities and a valid image Blob.
+ * Every invocation returns fresh entities and valid PNG image bytes.
  */
 export async function createBackupFixture(): Promise<BackupFixture> {
   const image = new Uint8Array(await (await createTestImage()).arrayBuffer());
@@ -86,6 +86,8 @@ export async function createBackupFixture(): Promise<BackupFixture> {
       {
         id: "exercise-1",
         name: "Squat",
+        type: "strength",
+        source: "builtin",
         muscleGroup: "legs",
         equipment: "barbell",
         imageId: "image-1",
@@ -138,6 +140,7 @@ export async function createBackupFixture(): Promise<BackupFixture> {
     appSettings: [
       {
         id: "app",
+        builtinCatalogVersion: 1,
         weightIncrementKg: 2.5,
         repsIncrement: 1,
         restIncrementSeconds: 15,

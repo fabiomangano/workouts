@@ -3,7 +3,7 @@ import type { Exercise, ExerciseImage } from "../db";
 
 type ExerciseInput = Omit<
   Exercise,
-  "id" | "imageId" | "createdAt" | "updatedAt"
+  "id" | "source" | "imageId" | "createdAt" | "updatedAt"
 > & {
   image?: Blob;
 };
@@ -16,13 +16,13 @@ type ExerciseChanges = Partial<ExerciseInput> & {
  * Persists an image in IndexedDB.
  * Must be called within a transaction that includes exerciseImages.
  */
-async function saveImage(data: Blob): Promise<string> {
+async function saveImage(data: Uint8Array, mimeType: string): Promise<string> {
   const id = crypto.randomUUID();
 
   const image: ExerciseImage = {
     id,
     data,
-    mimeType: data.type,
+    mimeType,
   };
 
   await db.exerciseImages.add(image);
@@ -64,13 +64,21 @@ export const exerciseApi = {
     const { image, ...data } = input;
     const now = new Date().toISOString();
 
+    // Convert before opening the IndexedDB transaction
+    const imageBytes = image
+      ? new Uint8Array(await image.arrayBuffer())
+      : undefined;
+
     return db.transaction("rw", db.exercises, db.exerciseImages, async () => {
-      const imageId = image ? await saveImage(image) : undefined;
+      const imageId = imageBytes
+        ? await saveImage(imageBytes, image!.type)
+        : undefined;
 
       const exercise: Exercise = {
         ...data,
-        name,
         id: crypto.randomUUID(),
+        name,
+        source: "custom",
         imageId,
         createdAt: now,
         updatedAt: now,
@@ -89,11 +97,20 @@ export const exerciseApi = {
 
     const { image, removeImage, ...data } = changes;
 
+    // Convert before opening the IndexedDB transaction
+    const imageBytes = image
+      ? new Uint8Array(await image.arrayBuffer())
+      : undefined;
+
     return db.transaction("rw", db.exercises, db.exerciseImages, async () => {
       const current = await db.exercises.get(id);
 
       if (!current) {
         throw new Error("Exercise not found");
+      }
+
+      if (current.source === "builtin") {
+        throw new Error("Built-in exercises cannot be modified");
       }
 
       const name = data.name === undefined ? current.name : data.name.trim();
@@ -104,8 +121,8 @@ export const exerciseApi = {
 
       let imageId = current.imageId;
 
-      if (image) {
-        imageId = await saveImage(image);
+      if (imageBytes) {
+        imageId = await saveImage(imageBytes, image!.type);
       } else if (removeImage) {
         imageId = undefined;
       }
@@ -113,9 +130,9 @@ export const exerciseApi = {
       const updated: Exercise = {
         ...current,
         ...data,
+        id,
         name,
         imageId,
-        id,
         createdAt: current.createdAt,
         updatedAt: new Date().toISOString(),
       };

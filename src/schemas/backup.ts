@@ -33,6 +33,8 @@ const exerciseSchema = z.strictObject({
   description: z.string().optional(),
   videoUrl: z.string().optional(),
   imageId: idSchema.optional(),
+  type: z.enum(["strength", "mobility", "stretching"]),
+  source: z.enum(["builtin", "custom"]),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 });
@@ -71,6 +73,7 @@ const workoutSessionSchema = z.strictObject({
 
 const appSettingsSchema = z.strictObject({
   id: z.literal("app"),
+  builtinCatalogVersion: z.number().int().nonnegative(),
   weightIncrementKg: z.number().positive(),
   repsIncrement: z.number().int().positive(),
   restIncrementSeconds: z.number().int().positive(),
@@ -87,7 +90,7 @@ const exerciseImageMetadataSchema = z.strictObject({
 
 export const backupManifestSchema = z.strictObject({
   type: z.literal("gym-tracker-backup"),
-  formatVersion: z.literal(2),
+  formatVersion: z.literal(3),
   exportedAt: timestampSchema,
 });
 

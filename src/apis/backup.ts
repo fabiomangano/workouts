@@ -14,7 +14,7 @@ import {
 } from "../utils/backup";
 
 const BACKUP_TYPE = "gym-tracker-backup";
-const BACKUP_VERSION = 2;
+const BACKUP_VERSION = 3;
 
 async function readBackup(file: File) {
   if (file.size > backupLimits.archive) {
@@ -183,6 +183,26 @@ export function createBackupApi(database: AppDatabase) {
 
     const { exerciseImages, ...records } = data;
 
+    // Ensure the builtin catalog has been initialized
+    if (
+      records.appSettings.length !== 1 ||
+      records.appSettings[0].builtinCatalogVersion === undefined
+    ) {
+      throw new Error("Database not initialized for backup");
+    }
+
+    // Validate and normalize backup data
+    const backupData = backupDataSchema.parse({
+      ...records,
+      exerciseImages: exerciseImages.map(({ id, mimeType }) => ({
+        id,
+        mimeType,
+      })),
+    });
+
+    // Validate references between entities
+    validateBackupIntegrity(backupData);
+
     zip.file(
       "manifest.json",
       JSON.stringify({
@@ -192,16 +212,7 @@ export function createBackupApi(database: AppDatabase) {
       }),
     );
 
-    zip.file(
-      "data.json",
-      JSON.stringify({
-        ...records,
-        exerciseImages: exerciseImages.map(({ id, mimeType }) => ({
-          id,
-          mimeType,
-        })),
-      }),
-    );
+    zip.file("data.json", JSON.stringify(backupData));
 
     for (const image of exerciseImages) {
       assertSafeImageId(image.id);
