@@ -1,20 +1,38 @@
-
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/layout";
-import { Exercises, Home, Settings, WorkoutPlans } from "./pages";
 
+const Home = lazy(() =>
+  import("./pages/Home").then((m) => ({ default: m.Home }))
+);
+
+const Exercises = lazy(() =>
+  import("./pages/Exercises").then((m) => ({ default: m.Exercises }))
+);
+
+const WorkoutPlans = lazy(() =>
+  import("./pages/WorkoutPlans").then((m) => ({
+    default: m.WorkoutPlans,
+  }))
+);
+
+const Settings = lazy(() =>
+  import("./pages/Settings").then((m) => ({ default: m.Settings }))
+);
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route index element={<Home />} />
-          <Route path="workout-plans" element={<WorkoutPlans />} />
-          <Route path="exercises" element={<Exercises />} />
-          <Route path="settings" element={<Settings />} />
-        </Route>
-      </Routes>
+      <Suspense fallback={<div className="min-h-dvh bg-app-bg" />}>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route index element={<Home />} />
+            <Route path="exercises" element={<Exercises />} />
+            <Route path="workout-plans" element={<WorkoutPlans />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

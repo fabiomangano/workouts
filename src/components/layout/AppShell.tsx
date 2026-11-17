@@ -35,8 +35,8 @@ export function AppShell() {
   }, []);
 
   return (
-    <div className="min-h-dvh bg-app-bg">
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
+    <div className="min-h-screen bg-app-bg">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
         <AppHeader
           title={pageTitle}
           overlay={isHome}
