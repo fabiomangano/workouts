@@ -1,6 +1,24 @@
 import { db } from "../db";
 import type { Exercise, ExerciseImage } from "../db";
 
+export interface ExerciseFilters {
+  search?: string;
+  type?: Exercise["type"];
+  muscleGroup?: string;
+  equipment?: string;
+}
+
+export interface ExercisePageParams {
+  filters?: ExerciseFilters;
+  offset?: number;
+  limit?: number;
+}
+
+export interface ExercisePage {
+  items: Exercise[];
+  hasMore: boolean;
+}
+
 type ExerciseInput = Omit<
   Exercise,
   "id" | "source" | "imageId" | "createdAt" | "updatedAt"
@@ -54,6 +72,90 @@ export const exerciseApi = {
   getByEquipment: (equipment: string): Promise<Exercise[]> =>
     db.exercises.where("equipment").equals(equipment).toArray(),
 
+  /**
+   * Returns a filtered and paginated list of exercises.
+   *
+   * Filtering is applied before pagination.
+   * Results are sorted by name and ID to ensure stable ordering.
+   *
+   * One additional record is fetched to determine hasMore.
+   */
+  async getPage({
+    filters = {},
+    offset = 0,
+    limit = 20,
+  }: ExercisePageParams = {}): Promise<ExercisePage> {
+    if (
+      !Number.isInteger(offset) ||
+      offset < 0 ||
+      !Number.isInteger(limit) ||
+      limit < 1
+    ) {
+      throw new Error("Invalid pagination parameters");
+    }
+
+    const search = filters.search?.trim().toLocaleLowerCase();
+    const muscleGroup = filters.muscleGroup;
+    const equipment = filters.equipment;
+    const type = filters.type;
+
+    // Use the most suitable available index as a starting point.
+    let collection;
+
+    if (type) {
+      collection = db.exercises.where("type").equals(type);
+    } else if (muscleGroup) {
+      collection = db.exercises.where("muscleGroup").equals(muscleGroup);
+    } else if (equipment) {
+      collection = db.exercises.where("equipment").equals(equipment);
+    } else {
+      collection = db.exercises.toCollection();
+    }
+
+    // Apply all remaining filters before pagination.
+    const filtered = collection.filter((exercise) => {
+      if (type && exercise.type !== type) {
+        return false;
+      }
+
+      if (muscleGroup && exercise.muscleGroup !== muscleGroup) {
+        return false;
+      }
+
+      if (equipment && exercise.equipment !== equipment) {
+        return false;
+      }
+
+      if (search && !exercise.name.toLocaleLowerCase().includes(search)) {
+        return false;
+      }
+
+      return true;
+    });
+
+    // Sorting is performed before pagination to ensure
+    // consistent results across subsequent pages.
+    const exercises = await filtered.sortBy("name");
+
+    exercises.sort((a, b) => {
+      const nameComparison = a.name.localeCompare(b.name);
+
+      if (nameComparison !== 0) {
+        return nameComparison;
+      }
+
+      return a.id.localeCompare(b.id);
+    });
+
+    const items = exercises.slice(offset, offset + limit);
+    const hasMore = exercises.length > offset + limit;
+
+    return {
+      items,
+      hasMore,
+    };
+  },
+
   async create(input: ExerciseInput): Promise<Exercise> {
     const name = input.name.trim();
 
@@ -64,7 +166,7 @@ export const exerciseApi = {
     const { image, ...data } = input;
     const now = new Date().toISOString();
 
-    // Convert before opening the IndexedDB transaction
+    // Convert before opening the IndexedDB transaction.
     const imageBytes = image
       ? new Uint8Array(await image.arrayBuffer())
       : undefined;
@@ -97,7 +199,7 @@ export const exerciseApi = {
 
     const { image, removeImage, ...data } = changes;
 
-    // Convert before opening the IndexedDB transaction
+    // Convert before opening the IndexedDB transaction.
     const imageBytes = image
       ? new Uint8Array(await image.arrayBuffer())
       : undefined;
@@ -107,10 +209,6 @@ export const exerciseApi = {
 
       if (!current) {
         throw new Error("Exercise not found");
-      }
-
-      if (current.source === "builtin") {
-        throw new Error("Built-in exercises cannot be modified");
       }
 
       const name = data.name === undefined ? current.name : data.name.trim();

@@ -24,14 +24,14 @@ const navigationItems: NavigationItem[] = [
     end: true,
   },
   {
-    to: "/workout-plans",
-    label: "Schede",
-    icon: Dumbbell,
-  },
-  {
     to: "/exercises",
     label: "Esercizi",
     icon: ListChecks,
+  },
+  {
+    to: "/workout-plans",
+    label: "Schede",
+    icon: Dumbbell,
   },
   {
     to: "/settings",
