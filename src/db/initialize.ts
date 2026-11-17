@@ -1,10 +1,7 @@
-
 import { db } from "./index";
 import type { AppDatabase } from "./database";
-import { builtinExercises } from "../data/exercises";
+import { BUILTIN_CATALOG_VERSION, builtinExercises } from "../data/exercises";
 import type { AppSettings } from "./entities";
-
-const BUILTIN_CATALOG_VERSION = 1;
 
 const DEFAULT_SETTINGS: AppSettings = {
   id: "app",
@@ -46,26 +43,25 @@ export async function initializeDatabase(
 
       const now = new Date().toISOString();
 
-      if (currentVersion === 0) {
-        const existingIds = new Set(
-          await database.exercises.toCollection().primaryKeys(),
-        );
+      const existingIds = new Set(
+        await database.exercises.toCollection().primaryKeys(),
+      );
 
-        const missingExercises = builtinExercises
-          .filter((exercise) => !existingIds.has(exercise.id))
-          .map((exercise) => ({
-            ...exercise,
-            createdAt: now,
-            updatedAt: now,
-          }));
+      const missingExercises = builtinExercises
+        .filter((exercise) => !existingIds.has(exercise.id))
+        .map((exercise) => ({
+          ...exercise,
+          createdAt: now,
+          updatedAt: now,
+        }));
 
-        if (missingExercises.length > 0) {
-          await database.exercises.bulkAdd(missingExercises);
-        }
+      if (missingExercises.length > 0) {
+        await database.exercises.bulkAdd(missingExercises);
       }
 
       await database.appSettings.update("app", {
         builtinCatalogVersion: BUILTIN_CATALOG_VERSION,
+        updatedAt: now,
       });
     },
   );

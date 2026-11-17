@@ -1,26 +1,506 @@
+
 import type { Exercise } from "../db/entities";
 
-type BuiltinExercise = Omit<Exercise, "createdAt" | "updatedAt" | "source"> & {
+type BuiltinExercise = Omit<
+  Exercise,
+  "createdAt" | "updatedAt" | "source"
+> & {
   source: "builtin";
 };
+export const BUILTIN_CATALOG_VERSION = 3;
 
 export const builtinExercises: BuiltinExercise[] = [
+  // ========================================
+  // STRENGTH — CHEST
+  // ========================================
   {
     id: "builtin-bench-press",
-    name: "Panca piana",
+    name: "Panca piana bilanciere",
     type: "strength",
     source: "builtin",
     muscleGroup: "chest",
     equipment: "barbell",
   },
   {
+    id: "builtin-incline-bench-press",
+    name: "Panca inclinata bilanciere",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "chest",
+    equipment: "barbell",
+  },
+  {
+    id: "builtin-dumbbell-bench-press",
+    name: "Panca piana manubri",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "chest",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-incline-dumbbell-press",
+    name: "Panca inclinata manubri",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "chest",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-chest-fly",
+    name: "Croci con manubri",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "chest",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-cable-fly",
+    name: "Croci ai cavi",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "chest",
+    equipment: "cable",
+  },
+  {
+    id: "builtin-chest-press",
+    name: "Chest press",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "chest",
+    equipment: "machine",
+  },
+  {
+    id: "builtin-push-up",
+    name: "Push-up",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "chest",
+    equipment: "bodyweight",
+  },
+
+  // ========================================
+  // STRENGTH — BACK
+  // ========================================
+  {
+    id: "builtin-pull-up",
+    name: "Trazioni alla sbarra",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-lat-pulldown",
+    name: "Lat machine",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "machine",
+  },
+  {
+    id: "builtin-neutral-lat-pulldown",
+    name: "Lat machine presa neutra",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "machine",
+  },
+  {
+    id: "builtin-barbell-row",
+    name: "Rematore bilanciere",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "barbell",
+  },
+  {
+    id: "builtin-dumbbell-row",
+    name: "Rematore manubrio",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-seated-cable-row",
+    name: "Rematore al cavo",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "cable",
+  },
+  {
+    id: "builtin-chest-supported-row",
+    name: "Rematore chest supported",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "machine",
+  },
+  {
+    id: "builtin-straight-arm-pulldown",
+    name: "Pulldown braccia tese",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "cable",
+  },
+
+  // ========================================
+  // STRENGTH — SHOULDERS
+  // ========================================
+  {
+    id: "builtin-overhead-press",
+    name: "Military press",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "shoulders",
+    equipment: "barbell",
+  },
+  {
+    id: "builtin-dumbbell-shoulder-press",
+    name: "Shoulder press manubri",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "shoulders",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-lateral-raise",
+    name: "Alzate laterali",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "shoulders",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-cable-lateral-raise",
+    name: "Alzate laterali ai cavi",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "shoulders",
+    equipment: "cable",
+  },
+  {
+    id: "builtin-front-raise",
+    name: "Alzate frontali",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "shoulders",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-reverse-fly",
+    name: "Croci inverse",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "shoulders",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-face-pull",
+    name: "Face pull",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "shoulders",
+    equipment: "cable",
+  },
+
+  // ========================================
+  // STRENGTH — BICEPS
+  // ========================================
+  {
+    id: "builtin-barbell-curl",
+    name: "Curl bilanciere",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "biceps",
+    equipment: "barbell",
+  },
+  {
+    id: "builtin-dumbbell-curl",
+    name: "Curl manubri",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "biceps",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-hammer-curl",
+    name: "Hammer curl",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "biceps",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-incline-curl",
+    name: "Curl su panca inclinata",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "biceps",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-cable-curl",
+    name: "Curl ai cavi",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "biceps",
+    equipment: "cable",
+  },
+
+  // ========================================
+  // STRENGTH — TRICEPS
+  // ========================================
+  {
+    id: "builtin-triceps-pushdown",
+    name: "Pushdown tricipiti",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "triceps",
+    equipment: "cable",
+  },
+  {
+    id: "builtin-overhead-triceps-extension",
+    name: "Estensioni tricipiti sopra la testa",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "triceps",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-skull-crusher",
+    name: "French press",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "triceps",
+    equipment: "barbell",
+  },
+  {
+    id: "builtin-triceps-dip",
+    name: "Dip alle parallele",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "triceps",
+    equipment: "bodyweight",
+  },
+
+  // ========================================
+  // STRENGTH — QUADRICEPS
+  // ========================================
+  {
     id: "builtin-squat",
-    name: "Squat",
+    name: "Squat bilanciere",
     type: "strength",
     source: "builtin",
     muscleGroup: "quadriceps",
     equipment: "barbell",
   },
+  {
+    id: "builtin-goblet-squat",
+    name: "Goblet squat",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "quadriceps",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-leg-press",
+    name: "Leg press",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "quadriceps",
+    equipment: "machine",
+  },
+  {
+    id: "builtin-leg-extension",
+    name: "Leg extension",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "quadriceps",
+    equipment: "machine",
+  },
+  {
+    id: "builtin-bulgarian-split-squat",
+    name: "Bulgarian split squat",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "quadriceps",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-lunge",
+    name: "Affondi",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "quadriceps",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-step-up",
+    name: "Step-up",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "quadriceps",
+    equipment: "dumbbell",
+  },
+
+  // ========================================
+  // STRENGTH — HAMSTRINGS
+  // ========================================
+  {
+    id: "builtin-romanian-deadlift",
+    name: "Stacco rumeno",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "hamstrings",
+    equipment: "barbell",
+  },
+  {
+    id: "builtin-dumbbell-rdl",
+    name: "Stacco rumeno manubri",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "hamstrings",
+    equipment: "dumbbell",
+  },
+  {
+    id: "builtin-lying-leg-curl",
+    name: "Leg curl sdraiato",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "hamstrings",
+    equipment: "machine",
+  },
+  {
+    id: "builtin-seated-leg-curl",
+    name: "Leg curl seduto",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "hamstrings",
+    equipment: "machine",
+  },
+
+  // ========================================
+  // STRENGTH — GLUTES
+  // ========================================
+  {
+    id: "builtin-hip-thrust",
+    name: "Hip thrust",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "glutes",
+    equipment: "barbell",
+  },
+  {
+    id: "builtin-glute-bridge",
+    name: "Glute bridge",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "glutes",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-cable-kickback",
+    name: "Kickback al cavo",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "glutes",
+    equipment: "cable",
+  },
+  {
+    id: "builtin-hip-abduction",
+    name: "Abductor machine",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "glutes",
+    equipment: "machine",
+  },
+
+  // ========================================
+  // STRENGTH — CALVES
+  // ========================================
+  {
+    id: "builtin-standing-calf-raise",
+    name: "Calf raise in piedi",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "calves",
+    equipment: "machine",
+  },
+  {
+    id: "builtin-seated-calf-raise",
+    name: "Calf raise seduto",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "calves",
+    equipment: "machine",
+  },
+
+  // ========================================
+  // STRENGTH — CORE
+  // ========================================
+  {
+    id: "builtin-plank",
+    name: "Plank",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-side-plank",
+    name: "Side plank",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-dead-bug",
+    name: "Dead bug",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-bird-dog",
+    name: "Bird dog",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-pallof-press",
+    name: "Pallof press",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "core",
+    equipment: "cable",
+  },
+  {
+    id: "builtin-crunch",
+    name: "Crunch",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-hanging-knee-raise",
+    name: "Sollevamento ginocchia alla sbarra",
+    type: "strength",
+    source: "builtin",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+  },
+
+  // ========================================
+  // MOBILITY
+  // ========================================
   {
     id: "builtin-wall-slides",
     name: "Wall slides",
@@ -30,11 +510,191 @@ export const builtinExercises: BuiltinExercise[] = [
     equipment: "bodyweight",
   },
   {
+    id: "builtin-cat-cow",
+    name: "Cat-cow",
+    type: "mobility",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-thoracic-rotation",
+    name: "Rotazioni toraciche",
+    type: "mobility",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-thoracic-extension",
+    name: "Estensioni toraciche",
+    type: "mobility",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "foam_roller",
+  },
+  {
+    id: "builtin-chin-tuck",
+    name: "Chin tuck",
+    type: "mobility",
+    source: "builtin",
+    muscleGroup: "neck",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-shoulder-circles",
+    name: "Circonduzioni delle spalle",
+    type: "mobility",
+    source: "builtin",
+    muscleGroup: "shoulders",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-hip-circles",
+    name: "Circonduzioni delle anche",
+    type: "mobility",
+    source: "builtin",
+    muscleGroup: "hips",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-90-90-hip",
+    name: "Mobilità anche 90/90",
+    type: "mobility",
+    source: "builtin",
+    muscleGroup: "hips",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-deep-squat-hold",
+    name: "Deep squat hold",
+    type: "mobility",
+    source: "builtin",
+    muscleGroup: "hips",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-ankle-mobility",
+    name: "Mobilità caviglia al muro",
+    type: "mobility",
+    source: "builtin",
+    muscleGroup: "calves",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-scapular-pushup",
+    name: "Scapular push-up",
+    type: "mobility",
+    source: "builtin",
+    muscleGroup: "shoulders",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-pelvic-tilt",
+    name: "Retroversione e antiversione del bacino",
+    type: "mobility",
+    source: "builtin",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+  },
+
+  // ========================================
+  // STRETCHING
+  // ========================================
+  {
     id: "builtin-chest-stretch",
     name: "Stretching pettorale",
     type: "stretching",
     source: "builtin",
     muscleGroup: "chest",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-hamstring-stretch",
+    name: "Stretching femorali",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "hamstrings",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-quadriceps-stretch",
+    name: "Stretching quadricipiti",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "quadriceps",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-hip-flexor-stretch",
+    name: "Stretching flessori dell'anca",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "hips",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-glute-stretch",
+    name: "Stretching glutei",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "glutes",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-piriformis-stretch",
+    name: "Stretching piriforme",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "glutes",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-calf-stretch",
+    name: "Stretching polpacci",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "calves",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-lat-stretch",
+    name: "Stretching dorsali",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-triceps-stretch",
+    name: "Stretching tricipiti",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "triceps",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-upper-trap-stretch",
+    name: "Stretching trapezio superiore",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "neck",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-child-pose",
+    name: "Child's pose",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-cobra-stretch",
+    name: "Cobra stretch",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "core",
     equipment: "bodyweight",
   },
 ];
