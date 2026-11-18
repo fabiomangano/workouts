@@ -1,5 +1,6 @@
 
 import { useEffect, useRef } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { ChevronDown, X } from "lucide-react";
 
 import type { ExerciseFilters } from "../../apis/exercise";
@@ -7,6 +8,8 @@ import {
   EQUIPMENT_LABELS,
   MUSCLE_GROUP_LABELS,
 } from "../../constants";
+
+const DISMISS_THRESHOLD = 100;
 
 const EXERCISE_TYPES = [
   { label: "Tutti", value: undefined },
@@ -38,6 +41,12 @@ export function ExerciseFiltersSheet({
 }: ExerciseFiltersSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
+  const dragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    offsetY: number;
+  } | null>(null);
+
   const activeFiltersCount =
     Number(type !== undefined) +
     Number(muscleGroup !== undefined) +
@@ -50,10 +59,94 @@ export function ExerciseFiltersSheet({
 
     if (open && !dialog.open) {
       dialog.showModal();
+      dialog.focus();
     } else if (!open && dialog.open) {
       dialog.close();
     }
   }, [open]);
+
+  const resetDrag = () => {
+    const dialog = dialogRef.current;
+
+    if (!dialog) return;
+
+    dialog.style.transition = "transform 200ms ease-out";
+    dialog.style.transform = "translateY(0px)";
+  };
+
+  const handlePointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    if (!event.isPrimary) return;
+
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      offsetY: 0,
+    };
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+
+    const dialog = dialogRef.current;
+
+    if (dialog) {
+      dialog.style.transition = "none";
+    }
+  };
+
+  const handlePointerMove = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    const drag = dragRef.current;
+
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const offsetY = Math.max(0, event.clientY - drag.startY);
+
+    drag.offsetY = offsetY;
+
+    const dialog = dialogRef.current;
+
+    if (dialog) {
+      dialog.style.transform = `translateY(${offsetY}px)`;
+    }
+  };
+
+  const handlePointerUp = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    const drag = dragRef.current;
+
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    dragRef.current = null;
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+
+    if (drag.offsetY >= DISMISS_THRESHOLD) {
+      const dialog = dialogRef.current;
+
+      if (dialog) {
+        dialog.style.transition = "";
+        dialog.style.transform = "";
+      }
+
+      onClose();
+    } else {
+      resetDrag();
+    }
+  };
+
+  const handlePointerCancel = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+
+    dragRef.current = null;
+    resetDrag();
+  };
 
   const resetFilters = () => {
     onTypeChange(undefined);
@@ -64,6 +157,7 @@ export function ExerciseFiltersSheet({
   return (
     <dialog
       ref={dialogRef}
+      tabIndex={-1}
       aria-labelledby="exercise-filters-title"
       onClose={onClose}
       onCancel={onClose}
@@ -82,17 +176,23 @@ export function ExerciseFiltersSheet({
           onClose();
         }
       }}
-      className="fixed inset-0 m-0 mt-auto w-full max-w-none max-h-[85dvh] overflow-y-auto rounded-t-[1.75rem] border border-border-subtle bg-surface p-0 text-text-primary shadow-2xl backdrop:bg-black/70 open:animate-[slide-up_200ms_ease-out]"
+      className="fixed inset-0 m-0 mt-auto w-full max-w-none max-h-[85dvh] overflow-y-auto rounded-t-[1.75rem] border border-border-subtle bg-surface p-0 text-text-primary shadow-2xl outline-none backdrop:bg-black/70 open:animate-[slide-up_200ms_ease-out]"
       style={{
         paddingBottom: "env(safe-area-inset-bottom)",
       }}
     >
-      <div className="mx-auto w-full max-w-xl px-5 pb-5 pt-3">
+      <div className="mx-auto w-full max-w-xl px-5 pb-5 pt-2">
         {/* Drag handle */}
         <div
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerCancel}
+          className="flex h-6 cursor-grab touch-none items-start justify-center active:cursor-grabbing"
           aria-hidden="true"
-          className="mx-auto mb-5 h-1 w-10 rounded-full bg-text-secondary/40"
-        />
+        >
+          <div className="h-1 w-10 rounded-full bg-text-secondary/40" />
+        </div>
 
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
@@ -107,7 +207,7 @@ export function ExerciseFiltersSheet({
             type="button"
             onClick={onClose}
             aria-label="Chiudi filtri"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-elevated text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="flex h-9 w-9 items-center justify-center rounded-full border-0 bg-surface-elevated text-primary outline-none transition-colors hover:bg-surface-elevated/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <X size={19} aria-hidden="true" />
           </button>
