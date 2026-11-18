@@ -133,11 +133,10 @@ export function Exercises() {
                 ? `Filtri, ${activeSecondaryFiltersCount} attivi`
                 : "Filtri"
             }
-            className={`flex shrink-0 items-center justify-center gap-1.5 rounded-control border px-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-              activeSecondaryFiltersCount > 0
-                ? "border-primary text-primary"
-                : "border-border-subtle bg-surface text-text-secondary hover:text-text-primary"
-            }`}
+            className={`flex shrink-0 items-center justify-center gap-1.5 rounded-control border px-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${activeSecondaryFiltersCount > 0
+              ? "border-primary text-primary"
+              : "border-border-subtle bg-surface text-text-secondary hover:text-text-primary"
+              }`}
           >
             <SlidersHorizontal size={19} aria-hidden="true" />
 
@@ -164,11 +163,10 @@ export function Exercises() {
                 type="button"
                 onClick={() => setType(option.value)}
                 aria-pressed={selected}
-                className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                  selected
-                    ? "bg-primary text-app-bg"
-                    : "bg-surface text-text-secondary hover:text-text-primary"
-                }`}
+                className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected
+                  ? "bg-primary text-app-bg"
+                  : "bg-surface text-text-secondary hover:text-text-primary"
+                  }`}
               >
                 {option.label}
               </button>
@@ -186,9 +184,8 @@ export function Exercises() {
               <button
                 type="button"
                 onClick={() => setMuscleGroup(undefined)}
-                aria-label={`Rimuovi filtro ${
-                  MUSCLE_GROUP_LABELS[muscleGroup] ?? muscleGroup
-                }`}
+                aria-label={`Rimuovi filtro ${MUSCLE_GROUP_LABELS[muscleGroup] ?? muscleGroup
+                  }`}
                 className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {MUSCLE_GROUP_LABELS[muscleGroup] ?? muscleGroup}
@@ -200,9 +197,8 @@ export function Exercises() {
               <button
                 type="button"
                 onClick={() => setEquipment(undefined)}
-                aria-label={`Rimuovi filtro ${
-                  EQUIPMENT_LABELS[equipment] ?? equipment
-                }`}
+                aria-label={`Rimuovi filtro ${EQUIPMENT_LABELS[equipment] ?? equipment
+                  }`}
                 className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {EQUIPMENT_LABELS[equipment] ?? equipment}
@@ -263,10 +259,9 @@ export function Exercises() {
                       {MUSCLE_GROUP_LABELS[exercise.muscleGroup] ??
                         exercise.muscleGroup}
                       {exercise.equipment
-                        ? ` · ${
-                            EQUIPMENT_LABELS[exercise.equipment] ??
-                            exercise.equipment
-                          }`
+                        ? ` · ${EQUIPMENT_LABELS[exercise.equipment] ??
+                        exercise.equipment
+                        }`
                         : ""}
                     </p>
                   </div>
