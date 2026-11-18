@@ -23,9 +23,9 @@ export function Home() {
         }}
       />
 
-      <PhotoCredit>
+      {/* <PhotoCredit>
         Photo by Sushil Ghimire on Unsplash
-      </PhotoCredit>
+      </PhotoCredit> */}
     </section>
   );
 }

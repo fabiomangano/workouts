@@ -26,12 +26,12 @@ const navigationItems: NavigationItem[] = [
   {
     to: "/exercises",
     label: "Esercizi",
-    icon: ListChecks,
+    icon: Dumbbell,
   },
   {
     to: "/workout-plans",
     label: "Schede",
-    icon: Dumbbell,
+    icon: ListChecks,
   },
   {
     to: "/settings",

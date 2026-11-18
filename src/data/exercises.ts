@@ -71,7 +71,7 @@ export const builtinExercises: BuiltinExercise[] = [
   },
   {
     id: "builtin-push-up",
-    name: "Push-up",
+    name: "Piegamenti sulle braccia",
     type: "strength",
     source: "builtin",
     muscleGroup: "chest",
@@ -131,7 +131,7 @@ export const builtinExercises: BuiltinExercise[] = [
   },
   {
     id: "builtin-chest-supported-row",
-    name: "Rematore chest supported",
+    name: "Rematore con supporto al petto",
     type: "strength",
     source: "builtin",
     muscleGroup: "back",
@@ -323,7 +323,7 @@ export const builtinExercises: BuiltinExercise[] = [
   },
   {
     id: "builtin-bulgarian-split-squat",
-    name: "Bulgarian split squat",
+    name: "Squat bulgaro",
     type: "strength",
     source: "builtin",
     muscleGroup: "quadriceps",
@@ -411,7 +411,7 @@ export const builtinExercises: BuiltinExercise[] = [
   },
   {
     id: "builtin-hip-abduction",
-    name: "Abductor machine",
+    name: "Macchina abduttori",
     type: "strength",
     source: "builtin",
     muscleGroup: "glutes",
@@ -431,7 +431,7 @@ export const builtinExercises: BuiltinExercise[] = [
   },
   {
     id: "builtin-seated-calf-raise",
-    name: "Calf raise seduto",
+    name: "Calf raise da seduto",
     type: "strength",
     source: "builtin",
     muscleGroup: "calves",
@@ -451,7 +451,7 @@ export const builtinExercises: BuiltinExercise[] = [
   },
   {
     id: "builtin-side-plank",
-    name: "Side plank",
+    name: "Plank laterale",
     type: "strength",
     source: "builtin",
     muscleGroup: "core",
@@ -511,7 +511,7 @@ export const builtinExercises: BuiltinExercise[] = [
   },
   {
     id: "builtin-cat-cow",
-    name: "Cat-cow",
+    name: "Gatto-mucca",
     type: "mobility",
     source: "builtin",
     muscleGroup: "back",
@@ -567,7 +567,7 @@ export const builtinExercises: BuiltinExercise[] = [
   },
   {
     id: "builtin-deep-squat-hold",
-    name: "Deep squat hold",
+    name: "Tenuta in squat profondo",
     type: "mobility",
     source: "builtin",
     muscleGroup: "hips",
@@ -583,7 +583,7 @@ export const builtinExercises: BuiltinExercise[] = [
   },
   {
     id: "builtin-scapular-pushup",
-    name: "Scapular push-up",
+    name: "Piegamenti scapolari",
     type: "mobility",
     source: "builtin",
     muscleGroup: "shoulders",
@@ -683,7 +683,7 @@ export const builtinExercises: BuiltinExercise[] = [
   },
   {
     id: "builtin-child-pose",
-    name: "Child's pose",
+    name: "Posizione del bambino",
     type: "stretching",
     source: "builtin",
     muscleGroup: "back",
@@ -691,7 +691,7 @@ export const builtinExercises: BuiltinExercise[] = [
   },
   {
     id: "builtin-cobra-stretch",
-    name: "Cobra stretch",
+    name: "Stretching in posizione del cobra",
     type: "stretching",
     source: "builtin",
     muscleGroup: "core",
