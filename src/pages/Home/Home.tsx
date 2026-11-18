@@ -1,5 +1,5 @@
 
-import { PhotoCredit } from "../../components/shared";
+// import { PhotoCredit } from "../../components/shared";
 import { PageBackground } from "./PageBackground";
 import { NoWorkoutPlan } from "./NoWorkoutPlan";
 // import { AppHeader } from "../../components/layout/AppHeader";

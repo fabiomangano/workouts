@@ -7,7 +7,7 @@ type BuiltinExercise = Omit<
 > & {
   source: "builtin";
 };
-export const BUILTIN_CATALOG_VERSION = 3;
+export const BUILTIN_CATALOG_VERSION = 4;
 
 export const builtinExercises: BuiltinExercise[] = [
   // ========================================
@@ -695,6 +695,162 @@ export const builtinExercises: BuiltinExercise[] = [
     type: "stretching",
     source: "builtin",
     muscleGroup: "core",
+    equipment: "bodyweight",
+  },
+
+  // ========================================
+  // STRETCHING — VARIANTS
+  // ========================================
+  {
+    id: "builtin-chest-doorway-stretch",
+    name: "Stretching pettorale alla porta",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "chest",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-chest-wall-stretch",
+    name: "Stretching pettorale al muro",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "chest",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-chest-foam-roller-stretch",
+    name: "Stretching pettorale su foam roller",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "chest",
+    equipment: "foam_roller",
+  },
+  {
+    id: "builtin-chest-corner-stretch",
+    name: "Stretching pettorale all’angolo",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "chest",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-standing-hamstring-stretch",
+    name: "Stretching femorali in piedi",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "hamstrings",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-supine-hamstring-stretch",
+    name: "Stretching femorali da supino",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "hamstrings",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-seated-hamstring-stretch",
+    name: "Stretching femorali da seduto",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "hamstrings",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-standing-quadriceps-stretch",
+    name: "Stretching quadricipiti in piedi",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "quadriceps",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-side-lying-quadriceps-stretch",
+    name: "Stretching quadricipiti sul fianco",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "quadriceps",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-half-kneeling-hip-flexor-stretch",
+    name: "Stretching flessori dell’anca in affondo",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "hips",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-couch-stretch",
+    name: "Couch stretch",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "hips",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-figure-four-glute-stretch",
+    name: "Stretching glutei a figura quattro",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "glutes",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-seated-glute-stretch",
+    name: "Stretching glutei da seduto",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "glutes",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-standing-calf-wall-stretch",
+    name: "Stretching polpacci al muro",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "calves",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-bent-knee-calf-stretch",
+    name: "Stretching soleo al muro",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "calves",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-kneeling-lat-stretch",
+    name: "Stretching dorsali in ginocchio",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-standing-lat-wall-stretch",
+    name: "Stretching dorsali al muro",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "back",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-overhead-triceps-stretch",
+    name: "Stretching tricipiti sopra la testa",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "triceps",
+    equipment: "bodyweight",
+  },
+  {
+    id: "builtin-levator-scapulae-stretch",
+    name: "Stretching elevatore della scapola",
+    type: "stretching",
+    source: "builtin",
+    muscleGroup: "neck",
     equipment: "bodyweight",
   },
 ];
