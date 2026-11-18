@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { SlidersHorizontal, X } from "lucide-react";
 
 import type { ExerciseFilters } from "../../apis/exercise";
 import {
@@ -9,6 +10,10 @@ import {
   MUSCLE_GROUP_LABELS,
 } from "../../constants";
 import { useExercises } from "../../hooks";
+import { ExerciseFiltersSheet } from "./ExerciseFiltersSheet";
+
+
+
 
 const EXERCISE_TYPES = [
   { label: "Tutti", value: undefined },
@@ -20,9 +25,22 @@ const EXERCISE_TYPES = [
 export function Exercises() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+
   const [type, setType] = useState<ExerciseFilters["type"]>();
 
+  const [muscleGroup, setMuscleGroup] =
+    useState<ExerciseFilters["muscleGroup"]>();
+
+  const [equipment, setEquipment] =
+    useState<ExerciseFilters["equipment"]>();
+
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
   const sentinelRef = useRef<HTMLDivElement>(null);
+
+  const activeSecondaryFiltersCount =
+    Number(muscleGroup !== undefined) +
+    Number(equipment !== undefined);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -43,6 +61,8 @@ export function Exercises() {
   } = useExercises({
     search: debouncedSearch,
     type,
+    muscleGroup,
+    equipment,
   });
 
   useEffect(() => {
@@ -75,60 +95,122 @@ export function Exercises() {
         className="mb-6 min-w-0 space-y-4"
         aria-label="Ricerca e filtri"
       >
-        <label className="relative block w-full min-w-0">
-          <span className="sr-only">Cerca esercizi</span>
+        {/* Search and filter button */}
+        <div className="flex min-w-0 items-stretch gap-2">
+          <label className="relative block min-w-0 flex-1">
+            <span className="sr-only">Cerca esercizi</span>
 
-          <svg
-            aria-hidden="true"
-            width="19"
-            height="19"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-secondary"
+            <svg
+              aria-hidden="true"
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-secondary"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+            </svg>
+
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Cerca un esercizio..."
+              className="block w-full min-w-0 rounded-control border border-border-subtle bg-surface py-3 pl-11 pr-4 text-base font-normal text-text-primary outline-none transition-colors placeholder:font-normal placeholder:text-text-secondary/70 focus:border-primary"
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            aria-haspopup="dialog"
+            aria-label={
+              activeSecondaryFiltersCount > 0
+                ? `Filtri, ${activeSecondaryFiltersCount} attivi`
+                : "Filtri"
+            }
+            className={`flex shrink-0 items-center justify-center gap-1.5 rounded-control border px-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+              activeSecondaryFiltersCount > 0
+                ? "border-primary text-primary"
+                : "border-border-subtle bg-surface text-text-secondary hover:text-text-primary"
+            }`}
           >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </svg>
+            <SlidersHorizontal size={19} aria-hidden="true" />
 
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Cerca un esercizio..."
-            className="block w-full min-w-0 rounded-control border border-border-subtle bg-surface py-3 pl-11 pr-4 text-base font-normal text-text-primary outline-none transition-colors placeholder:font-normal placeholder:text-text-secondary/70 focus:border-primary"
-          />
-        </label>
-
-        {/* Horizontally scrollable filters */}
-        <div className="w-full min-w-0 overflow-hidden">
-          <div
-            className="scrollbar-hide flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain"
-            role="group"
-            aria-label="Filtra per tipologia"
-          >
-            {EXERCISE_TYPES.map((option) => {
-              const selected = type === option.value;
-
-              return (
-                <button
-                  key={option.label}
-                  type="button"
-                  onClick={() => setType(option.value)}
-                  aria-pressed={selected}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected
-                      ? "bg-primary text-app-bg"
-                      : "bg-surface text-text-secondary hover:bg-surface-elevated hover:text-text-primary"
-                    }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
+            {activeSecondaryFiltersCount > 0 && (
+              <span className="text-xs font-semibold">
+                {activeSecondaryFiltersCount}
+              </span>
+            )}
+          </button>
         </div>
+
+        {/* Exercise type quick filters */}
+        <div
+          className="scrollbar-hide flex min-w-0 gap-2 overflow-x-auto"
+          role="group"
+          aria-label="Filtra per tipologia"
+        >
+          {EXERCISE_TYPES.map((option) => {
+            const selected = type === option.value;
+
+            return (
+              <button
+                key={option.label}
+                type="button"
+                onClick={() => setType(option.value)}
+                aria-pressed={selected}
+                className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                  selected
+                    ? "bg-primary text-app-bg"
+                    : "bg-surface text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active secondary filters */}
+        {(muscleGroup || equipment) && (
+          <div
+            className="flex flex-wrap gap-2"
+            aria-label="Filtri attivi"
+          >
+            {muscleGroup && (
+              <button
+                type="button"
+                onClick={() => setMuscleGroup(undefined)}
+                aria-label={`Rimuovi filtro ${
+                  MUSCLE_GROUP_LABELS[muscleGroup] ?? muscleGroup
+                }`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {MUSCLE_GROUP_LABELS[muscleGroup] ?? muscleGroup}
+                <X size={13} aria-hidden="true" />
+              </button>
+            )}
+
+            {equipment && (
+              <button
+                type="button"
+                onClick={() => setEquipment(undefined)}
+                aria-label={`Rimuovi filtro ${
+                  EQUIPMENT_LABELS[equipment] ?? equipment
+                }`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {EQUIPMENT_LABELS[equipment] ?? equipment}
+                <X size={13} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Exercise list */}
@@ -142,10 +224,7 @@ export function Exercises() {
           </p>
         ) : error && exercises.length === 0 ? (
           <div className="py-12 text-center">
-            <p
-              role="alert"
-              className="mb-4 text-sm text-text-secondary"
-            >
+            <p role="alert" className="mb-4 text-sm text-text-secondary">
               Impossibile caricare gli esercizi.
             </p>
 
@@ -184,9 +263,10 @@ export function Exercises() {
                       {MUSCLE_GROUP_LABELS[exercise.muscleGroup] ??
                         exercise.muscleGroup}
                       {exercise.equipment
-                        ? ` · ${EQUIPMENT_LABELS[exercise.equipment] ??
-                        exercise.equipment
-                        }`
+                        ? ` · ${
+                            EQUIPMENT_LABELS[exercise.equipment] ??
+                            exercise.equipment
+                          }`
                         : ""}
                     </p>
                   </div>
@@ -251,6 +331,18 @@ export function Exercises() {
           className="h-1"
         />
       </section>
+
+      {/* Bottom sheet */}
+      <ExerciseFiltersSheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        type={type}
+        onTypeChange={setType}
+        muscleGroup={muscleGroup}
+        onMuscleGroupChange={setMuscleGroup}
+        equipment={equipment}
+        onEquipmentChange={setEquipment}
+      />
     </div>
   );
 }

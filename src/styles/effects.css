@@ -1,4 +1,3 @@
-
 /* ==========================================
    GLASS SURFACE
    ========================================== */
@@ -20,11 +19,7 @@
    ========================================== */
 
 .glow-primary {
-  box-shadow: 0 0 20px color-mix(
-    in srgb,
-    var(--color-primary) 18%,
-    transparent
-  );
+  box-shadow: 0 0 20px color-mix(in srgb, var(--color-primary) 18%, transparent);
 }
 
 /* ==========================================
@@ -77,10 +72,7 @@
 
 @supports (backdrop-filter: url("#liquid-glass")) {
   .bottom-navigation-liquid {
-    backdrop-filter:
-      url("#liquid-glass")
-      blur(8px)
-      saturate(160%);
+    backdrop-filter: url("#liquid-glass") blur(8px) saturate(160%);
   }
 }
 
@@ -89,8 +81,7 @@
    ========================================== */
 
 @supports not (
-  (backdrop-filter: blur(1px)) or
-  (-webkit-backdrop-filter: blur(1px))
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
   .surface-glass {
     background: rgb(27 30 27 / 96%);
@@ -121,5 +112,21 @@
   .bottom-navigation,
   .bottom-navigation-liquid {
     background: rgb(15 17 15 / 96%);
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog {
+    animation: none !important;
   }
 }
