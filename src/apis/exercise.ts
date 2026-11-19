@@ -1,4 +1,5 @@
 import { db } from "../db";
+import { v4 as uuidv4 } from "uuid";
 import type { Exercise, ExerciseImage } from "../db";
 
 export interface ExerciseFilters {
@@ -35,7 +36,7 @@ type ExerciseChanges = Partial<ExerciseInput> & {
  * Must be called within a transaction that includes exerciseImages.
  */
 async function saveImage(data: Uint8Array, mimeType: string): Promise<string> {
-  const id = crypto.randomUUID();
+  const id = uuidv4();
 
   const image: ExerciseImage = {
     id,
@@ -178,7 +179,7 @@ export const exerciseApi = {
 
       const exercise: Exercise = {
         ...data,
-        id: crypto.randomUUID(),
+        id: uuidv4(),
         name,
         source: "custom",
         imageId,

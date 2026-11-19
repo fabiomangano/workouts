@@ -14,7 +14,15 @@ export function useCreateExercise() {
     try {
       return await exerciseApi.create(input);
     } catch (error) {
-      setError("Non è stato possibile creare l'esercizio. Riprova.");
+      // setError("Non è stato possibile creare l'esercizio. Riprova.");
+
+      const message =
+        error instanceof Error
+          ? `${error.name}: ${error.message}`
+          : String(error);
+
+      console.error("Errore creazione esercizio:", error);
+      setError(message);
 
       throw error;
     } finally {

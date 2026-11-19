@@ -7,6 +7,30 @@ import { AppHeader } from "./AppHeader";
 import { BottomNav } from "./BottomNav";
 import { BrowserNav } from "./BrowserNav";
 
+interface PageConfig {
+  title: string;
+  backTo?: string;
+}
+
+const pageConfig: Record<string, PageConfig> = {
+  "/": {
+    title: "Workouts",
+  },
+  "/exercises": {
+    title: "Esercizi",
+  },
+  "/exercises/new": {
+    title: "Nuovo esercizio",
+    backTo: "/exercises",
+  },
+  "/workout-plans": {
+    title: "Schede",
+  },
+  "/settings": {
+    title: "Impostazioni",
+  },
+};
+
 export function AppShell() {
   const { pathname } = useLocation();
   const isStandalone = useStandalone();
@@ -16,15 +40,7 @@ export function AppShell() {
   const isHome = pathname === "/";
   const isExercises = pathname === "/exercises";
 
-  const pageTitle = isHome
-    ? "Workouts"
-    : pathname.startsWith("/exercises")
-      ? "Esercizi"
-      : pathname.startsWith("/workout-plans")
-        ? "Schede"
-        : pathname.startsWith("/settings")
-          ? "Impostazioni"
-          : "Workouts";
+  const currentPage = pageConfig[pathname] ?? pageConfig["/"];
 
   const openMenu = useCallback(() => {
     setIsMenuOpen(true);
@@ -38,7 +54,8 @@ export function AppShell() {
     <div className="min-h-screen bg-app-bg">
       <div className="relative mx-auto flex min-h-screen w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
         <AppHeader
-          title={pageTitle}
+          title={currentPage.title}
+          backTo={currentPage.backTo}
           overlay={isHome}
           sticky={!isStandalone}
           showMenu={!isStandalone}

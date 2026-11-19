@@ -1,10 +1,9 @@
 
 import { useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import {
   ChevronDown,
-  ChevronLeft,
   ImagePlus,
   Plus,
   Video,
@@ -23,10 +22,10 @@ const EXERCISE_TYPES: {
   label: string;
   value: ExerciseType;
 }[] = [
-  { label: "Forza", value: "strength" },
-  { label: "Mobilità", value: "mobility" },
-  { label: "Stretching", value: "stretching" },
-];
+    { label: "Forza", value: "strength" },
+    { label: "Mobilità", value: "mobility" },
+    { label: "Stretching", value: "stretching" },
+  ];
 
 export function NewExercise() {
   const navigate = useNavigate();
@@ -121,29 +120,7 @@ export function NewExercise() {
   };
 
   return (
-    <div className="mx-auto box-border w-full min-w-0 px-4 pb-12 pt-4 text-text-primary">
-      {/* Navigation */}
-      <Link
-        to="/exercises"
-        className="mb-6 inline-flex items-center gap-1 text-sm text-text-secondary transition-colors hover:text-text-primary"
-      >
-        <ChevronLeft size={18} aria-hidden="true" />
-        Catalogo
-      </Link>
-
-      {/* Header */}
-      <div className="mb-8 flex items-center justify-center gap-2">
-        <Plus
-          size={18}
-          aria-hidden="true"
-          className="text-primary"
-        />
-
-        <h1 className="text-lg font-semibold">
-          Nuovo esercizio
-        </h1>
-      </div>
-
+    <div className="mx-auto box-border w-full min-w-0 px-4 pb-36 pt-0 text-text-primary">
       <form onSubmit={handleSubmit} noValidate>
         <div className="space-y-6">
           {/* Name */}
@@ -185,11 +162,10 @@ export function NewExercise() {
                     type="button"
                     onClick={() => setType(option.value)}
                     aria-pressed={selected}
-                    className={`rounded-full px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                      selected
+                    className={`rounded-full px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected
                         ? "bg-primary text-app-bg"
                         : "bg-surface text-text-secondary hover:text-text-primary"
-                    }`}
+                      }`}
                   >
                     {option.label}
                   </button>
