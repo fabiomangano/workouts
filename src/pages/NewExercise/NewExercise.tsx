@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { useCreateExercise } from "../../hooks/useCreateExercise";
+import { isShortTikTokUrl } from "../../utils/video";
 import {
   EQUIPMENT_LABELS,
   MUSCLE_GROUP_LABELS,
@@ -43,6 +44,7 @@ export function NewExercise() {
   const [equipment, setEquipment] = useState("");
 
   const [videoUrl, setVideoUrl] = useState("");
+  const hasShortTikTokUrl = isShortTikTokUrl(videoUrl.trim());
   const [image, setImage] = useState<Blob | undefined>();
   const [imageName, setImageName] = useState("");
   const [description, setDescription] = useState("");
@@ -99,6 +101,14 @@ export function NewExercise() {
 
     if (!muscleGroup) {
       setValidationError("Seleziona un gruppo muscolare.");
+      return;
+    }
+
+    if (hasShortTikTokUrl) {
+      setMediaOpen(true);
+      setValidationError(
+        "Il link TikTok è abbreviato. Inserisci l’URL completo per riprodurre il video nell’app.",
+      );
       return;
     }
 
@@ -163,8 +173,8 @@ export function NewExercise() {
                     onClick={() => setType(option.value)}
                     aria-pressed={selected}
                     className={`rounded-full px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected
-                        ? "bg-primary text-app-bg"
-                        : "bg-surface text-text-secondary hover:text-text-primary"
+                      ? "bg-primary text-app-bg"
+                      : "bg-surface text-text-secondary hover:text-text-primary"
                       }`}
                   >
                     {option.label}
@@ -293,7 +303,7 @@ export function NewExercise() {
                     className="flex items-center gap-2 text-sm text-text-secondary"
                   >
                     <Video size={16} aria-hidden="true" />
-                    Video YouTube
+                    Video YouTube o TikTok
                   </label>
 
                   <input
@@ -303,10 +313,23 @@ export function NewExercise() {
                     onChange={(event) =>
                       setVideoUrl(event.target.value)
                     }
-                    placeholder="https://youtube.com/watch?v=..."
+                    placeholder="https://www.tiktok.com/@utente/video/..."
                     inputMode="url"
+                    aria-invalid={hasShortTikTokUrl}
+                    aria-describedby={hasShortTikTokUrl ? "exercise-video-help" : undefined}
                     className="block w-full rounded-control border border-border-subtle bg-surface px-4 py-3 text-base text-text-primary outline-none placeholder:text-text-secondary/70 focus:border-primary"
                   />
+                  {hasShortTikTokUrl && (
+                    <p
+                      id="exercise-video-help"
+                      role="alert"
+                      className="text-xs leading-relaxed text-danger"
+                    >
+                      Questo link TikTok è abbreviato. Per riprodurre il video
+                      dentro Gym Tracker, inserisci l’URL completo del video
+                      (www.tiktok.com/@utente/video/...).
+                    </p>
+                  )}
                 </div>
 
                 {/* Image */}

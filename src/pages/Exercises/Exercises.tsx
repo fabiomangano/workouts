@@ -247,7 +247,7 @@ export function Exercises() {
             {exercises.map((exercise) => (
               <li key={exercise.id} className="min-w-0">
                 <Link
-                  to={`/exercises/${exercise.id}`}
+                  to={`/exercise/${exercise.id}`}
                   className="group flex w-full min-w-0 items-center justify-between gap-3 rounded-card border border-border-subtle bg-surface px-4 py-4 transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <div className="min-w-0 flex-1">

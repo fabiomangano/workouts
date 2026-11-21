@@ -24,6 +24,8 @@ const NewExercise = lazy(() =>
   import("./pages/NewExercise").then((m) => ({ default: m.NewExercise }))
 );
 
+const Exercise = lazy(() => import("./pages/Exercise").then((m) => ({ default: m.Exercise })))
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -35,6 +37,7 @@ export default function App() {
             <Route path="workout-plans" element={<WorkoutPlans />} />
             <Route path="settings" element={<Settings />} />
             <Route path="/exercises/new" element={<NewExercise />} />
+            <Route path="/exercise/:id" element = {<Exercise/>}></Route>
           </Route>
         </Routes>
       </Suspense>
