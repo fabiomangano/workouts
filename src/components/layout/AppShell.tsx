@@ -1,6 +1,7 @@
 
 import { useCallback, useState } from "react";
 import { Outlet, useLocation, matchPath } from "react-router-dom";
+
 import { useStandalone } from "../../hooks/useStandalone";
 import { AppHeader } from "./AppHeader";
 import { BottomNav } from "./BottomNav";
@@ -39,11 +40,32 @@ export function AppShell() {
   const isHome = pathname === "/";
   const isExercises = pathname === "/exercises";
 
-  const isExerciseDetail = matchPath("/exercise/:id", pathname);
+  const exerciseDetailMatch = matchPath(
+    "/exercise/:id",
+    pathname,
+  );
 
-  const currentPage = isExerciseDetail
-    ? { title: "Dettaglio esercizio", backTo: "/exercises" }
-    : (pageConfig[pathname] ?? pageConfig["/"]);
+  const exerciseEditMatch = matchPath(
+    "/exercises/:id/edit",
+    pathname,
+  );
+
+  let currentPage: PageConfig =
+    pageConfig[pathname] ?? pageConfig["/"];
+
+  if (exerciseDetailMatch) {
+    currentPage = {
+      title: "Dettaglio esercizio",
+      backTo: "/exercises",
+    };
+  }
+
+  if (exerciseEditMatch) {
+    currentPage = {
+      title: "Modifica esercizio",
+      backTo: `/exercise/${exerciseEditMatch.params.id}`,
+    };
+  }
 
   const openMenu = useCallback(() => {
     setIsMenuOpen(true);

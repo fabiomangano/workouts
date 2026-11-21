@@ -1,14 +1,12 @@
 
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { Pencil } from "lucide-react";
 
 import { exerciseApi } from "../../apis/exercise";
 import type { Exercise as ExerciseModel } from "../../db";
 
-import { Pencil } from "lucide-react";
-
 import { ExerciseMedia } from "../../components/shared/ExerciseMedia";
-
 
 import {
   EQUIPMENT_LABELS,
@@ -63,7 +61,10 @@ export function Exercise() {
 
   if (isLoading) {
     return (
-      <div className="px-4 py-12 text-center text-sm text-text-secondary" role="status">
+      <div
+        className="px-4 py-12 text-center text-sm text-text-secondary"
+        role="status"
+      >
         Caricamento esercizio...
       </div>
     );
@@ -86,13 +87,15 @@ export function Exercise() {
           Esercizio non trovato.
         </p>
 
-        <Link to="/exercises" className="text-sm font-semibold text-primary">
+        <Link
+          to="/exercises"
+          className="text-sm font-semibold text-primary"
+        >
           Torna al catalogo
         </Link>
       </div>
     );
   }
-
 
   return (
     <div className="mx-auto flex w-full min-w-0 flex-col gap-6 px-4 pb-36 pt-4 text-text-primary">
@@ -121,8 +124,8 @@ export function Exercise() {
         </div>
       </section>
 
-      {/* Media placeholder - replaced in Step 3 */}
-     <ExerciseMedia exercise={exercise} />
+      {/* Exercise media */}
+      <ExerciseMedia exercise={exercise} />
 
       {/* Optional description */}
       {exercise.description?.trim() && (
@@ -137,15 +140,14 @@ export function Exercise() {
         </section>
       )}
 
-      {/* Edit action - enabled in a later step */}
-      <button
-        type="button"
-        disabled
-        className="flex w-full items-center justify-center gap-2 rounded-control bg-primary px-4 py-3.5 text-sm font-semibold text-app-bg disabled:opacity-60"
+      {/* Edit action */}
+      <Link
+        to={`/exercises/${exercise.id}/edit`}
+        className="flex w-full items-center justify-center gap-2 rounded-control bg-primary px-4 py-3.5 text-sm font-semibold text-app-bg transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         <Pencil size={17} aria-hidden="true" />
         Modifica esercizio
-      </button>
+      </Link>
     </div>
   );
 }

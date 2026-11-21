@@ -1,7 +1,7 @@
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import {
   ChevronDown,
   ImagePlus,
@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 
 import { useCreateExercise } from "../../hooks/useCreateExercise";
+import { useUpdateExercise } from "../../hooks/useUpdateExercise";
+import { exerciseApi } from "../../apis/exercise";
 import { isShortTikTokUrl } from "../../utils/video";
 import {
   EQUIPMENT_LABELS,
@@ -28,7 +30,9 @@ const EXERCISE_TYPES: {
     { label: "Stretching", value: "stretching" },
   ];
 
-export function NewExercise() {
+export function CreateEditExercise() {
+  const { id } = useParams<{ id: string }>();
+  const isEditing = Boolean(id);
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -37,6 +41,12 @@ export function NewExercise() {
     isCreating,
     error,
   } = useCreateExercise();
+
+  const { updateExercise, isUpdating, error: updateError } = useUpdateExercise();
+  const [isLoading, setIsLoading] = useState(isEditing);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [existingImage, setExistingImage] = useState(false);
+  const [removeExistingImage, setRemoveExistingImage] = useState(false);
 
   const [name, setName] = useState("");
   const [type, setType] = useState<ExerciseType>("strength");
@@ -56,6 +66,37 @@ export function NewExercise() {
     null,
   );
 
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    setIsLoading(true);
+    setLoadError(null);
+    exerciseApi.getById(id).then((exercise) => {
+      if (cancelled) return;
+      if (!exercise) {
+        setLoadError("Esercizio non trovato.");
+        return;
+      }
+      setName(exercise.name);
+      setType(exercise.type);
+      setMuscleGroup(exercise.muscleGroup);
+      setEquipment(exercise.equipment ?? "");
+      setVideoUrl(exercise.videoUrl ?? "");
+      setDescription(exercise.description ?? "");
+      setExistingImage(Boolean(exercise.imageId));
+      setRemoveExistingImage(false);
+      setImage(undefined);
+      setImageName("");
+      setMediaOpen(Boolean(exercise.videoUrl || exercise.imageId));
+      setDescriptionOpen(Boolean(exercise.description));
+    }).catch(() => {
+      if (!cancelled) setLoadError("Impossibile caricare l’esercizio.");
+    }).finally(() => {
+      if (!cancelled) setIsLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [id]);
+
   const handleImageChange = (
     event: ChangeEvent<HTMLInputElement>,
   ) => {
@@ -70,6 +111,7 @@ export function NewExercise() {
     }
 
     setImage(file);
+    setRemoveExistingImage(false);
     setImageName(file.name);
     setValidationError(null);
   };
@@ -77,6 +119,7 @@ export function NewExercise() {
   const removeImage = () => {
     setImage(undefined);
     setImageName("");
+    if (existingImage) setRemoveExistingImage(true);
 
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -88,7 +131,7 @@ export function NewExercise() {
   ) => {
     event.preventDefault();
 
-    if (isCreating) return;
+    if (isCreating || isUpdating || isLoading || loadError) return;
 
     setValidationError(null);
 
@@ -113,7 +156,7 @@ export function NewExercise() {
     }
 
     try {
-      await createExercise({
+      const input = {
         name: trimmedName,
         type,
         muscleGroup,
@@ -121,13 +164,22 @@ export function NewExercise() {
         description: description.trim() || undefined,
         videoUrl: videoUrl.trim() || undefined,
         image,
-      });
+      };
 
-      navigate("/exercises");
+      if (id) {
+        await updateExercise(id, { ...input, removeImage: removeExistingImage && !image });
+        navigate(`/exercise/${id}`);
+      } else {
+        await createExercise(input);
+        navigate("/exercises");
+      }
     } catch {
-      // L'errore di persistenza è gestito da useCreateExercise.
+      // L’errore di persistenza è gestito dal relativo hook.
     }
   };
+
+  if (isLoading) return <p role="status" className="px-4 py-6 text-text-secondary">Caricamento esercizio...</p>;
+  if (loadError) return <p role="alert" className="px-4 py-6 text-danger">{loadError}</p>;
 
   return (
     <div className="mx-auto box-border w-full min-w-0 px-4 pb-36 pt-0 text-text-primary">
@@ -348,10 +400,10 @@ export function NewExercise() {
                     aria-label="Seleziona immagine esercizio"
                   />
 
-                  {image ? (
+                  {image || (existingImage && !removeExistingImage) ? (
                     <div className="flex items-center justify-between gap-3 rounded-control border border-border-subtle bg-surface px-4 py-3">
                       <span className="min-w-0 truncate text-sm">
-                        {imageName}
+                        {image ? imageName : "Immagine attuale"}
                       </span>
 
                       <button
@@ -438,12 +490,12 @@ export function NewExercise() {
         </div>
 
         {/* Errors */}
-        {(validationError || error) && (
+        {(validationError || error || updateError) && (
           <p
             role="alert"
             className="mt-6 rounded-control border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
           >
-            {validationError || error}
+            {validationError || error || updateError}
           </p>
         )}
 
@@ -451,12 +503,12 @@ export function NewExercise() {
         <div className="mt-8">
           <button
             type="submit"
-            disabled={isCreating}
+            disabled={isCreating || isUpdating}
             className="flex w-full items-center justify-center rounded-control bg-primary px-4 py-4 text-sm font-semibold text-app-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            {isCreating
+            {isCreating || isUpdating
               ? "Salvataggio..."
-              : "Salva esercizio"}
+              : isEditing ? "Salva modifiche" : "Salva esercizio"}
           </button>
         </div>
       </form>
