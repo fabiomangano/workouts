@@ -2,7 +2,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import type { Workout, WorkoutPlan, WorkoutSession } from "../../db";
+import type {
+  Workout,
+  WorkoutPlan,
+  WorkoutSession,
+} from "../../db";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import { workoutApi } from "../../apis/workout";
 import { workoutSessionApi } from "../../apis/workout-session";
@@ -16,6 +20,7 @@ type HomeData = {
   plan?: WorkoutPlan;
   workout?: Workout;
   session?: WorkoutSession;
+  completedSession?: WorkoutSession;
   exerciseCount: number;
 };
 
@@ -52,6 +57,7 @@ export function Home() {
         const activeSession = await workoutSessionApi.getInProgress();
         const activePlan = await workoutPlanApi.getActive();
 
+        // 1. Sessione in corso: priorità assoluta
         if (activeSession) {
           const exercises = await workoutSessionApi.getExercises(
             activeSession.id,
@@ -68,6 +74,7 @@ export function Home() {
           return;
         }
 
+        // 2. Nessuna scheda attiva
         if (!activePlan) {
           if (!cancelled) {
             setData({ exerciseCount: 0 });
@@ -76,6 +83,7 @@ export function Home() {
           return;
         }
 
+        // 3. Allenamento programmato oggi
         const workouts = await workoutApi.getByWeekday(
           activePlan.id,
           getTodayWeekday(),
@@ -94,15 +102,33 @@ export function Home() {
           return;
         }
 
-        const configurations =
-          await exerciseConfigurationApi.getByWorkoutId(
+        // 4. Verifica sessioni completate oggi
+        const [configurations, sessions] = await Promise.all([
+          exerciseConfigurationApi.getByWorkoutId(
             todayWorkout.id,
-          );
+          ),
+          workoutSessionApi.getByWorkoutId(todayWorkout.id),
+        ]);
+
+        const today = getToday();
+
+        const completedSession = sessions
+          .filter(
+            (session) =>
+              session.status === "completed" &&
+              session.scheduledDate === today,
+          )
+          .sort((a, b) =>
+            (b.endedAt ?? b.startedAt).localeCompare(
+              a.endedAt ?? a.startedAt,
+            ),
+          )[0];
 
         if (!cancelled) {
           setData({
             plan: activePlan,
             workout: todayWorkout,
+            completedSession,
             exerciseCount: configurations.length,
           });
         }
@@ -135,11 +161,21 @@ export function Home() {
     setError(null);
 
     try {
+      // Riprendi sessione
       if (data.session) {
         navigate(`/sessions/${data.session.id}`);
         return;
       }
 
+      // Visualizza riepilogo
+      if (data.completedSession) {
+        navigate(
+          `/sessions/${data.completedSession.id}/summary`,
+        );
+        return;
+      }
+
+      // Avvia nuovo allenamento
       if (!data.workout) {
         return;
       }
@@ -172,18 +208,20 @@ export function Home() {
       );
     }
 
+    // Sessione in corso
     if (data.session) {
       return (
         <ActiveWorkout
           workoutName={data.session.workoutName}
           planName={data.plan?.name ?? "Allenamento"}
           exerciseCount={data.exerciseCount}
-          isInProgress
+          status="in_progress"
           onAction={() => void handleWorkoutAction()}
         />
       );
     }
 
+    // Nessuna scheda attiva
     if (!data.plan) {
       return (
         <NoWorkoutPlan
@@ -198,6 +236,7 @@ export function Home() {
       );
     }
 
+    // Giorno di riposo
     if (!data.workout) {
       return (
         <NoWorkoutPlan
@@ -208,11 +247,26 @@ export function Home() {
       );
     }
 
+    // Allenamento completato oggi
+    if (data.completedSession) {
+      return (
+        <ActiveWorkout
+          workoutName={data.completedSession.workoutName}
+          planName={data.plan.name}
+          exerciseCount={data.exerciseCount}
+          status="completed"
+          onAction={() => void handleWorkoutAction()}
+        />
+      );
+    }
+
+    // Allenamento da iniziare
     return (
       <ActiveWorkout
         workoutName={data.workout.name}
         planName={data.plan.name}
         exerciseCount={data.exerciseCount}
+        status="scheduled"
         onAction={() => void handleWorkoutAction()}
       />
     );
