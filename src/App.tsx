@@ -28,7 +28,11 @@ const CreateEditExercise = lazy(() =>
 
 const Exercise = lazy(() => import("./pages/Exercise").then((m) => ({ default: m.Exercise })))
 
-
+const WorkoutPlan = lazy(() =>
+  import("./pages/WorkoutPlan").then((m) => ({
+    default: m.WorkoutPlan,
+  })),
+);
 
 export default function App() {
   return (
@@ -52,6 +56,10 @@ export default function App() {
               element={<CreateEditWorkoutPlan />}
             />
           </Route>
+          <Route
+            path="workout-plans/:id"
+            element={<WorkoutPlan />}
+          />
         </Routes>
       </Suspense>
     </BrowserRouter>

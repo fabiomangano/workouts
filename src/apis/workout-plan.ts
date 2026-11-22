@@ -1,4 +1,5 @@
 import { db, type WorkoutPlan } from "../db";
+import { v4 as uuidv4 } from "uuid";
 
 type PlanInput = Omit<
   WorkoutPlan,
@@ -64,7 +65,7 @@ export const workoutPlanApi = {
 
     const plan: WorkoutPlan = {
       ...data,
-      id: crypto.randomUUID(),
+      id: uuidv4(),
       isActive: false,
       createdAt: now,
       updatedAt: now,

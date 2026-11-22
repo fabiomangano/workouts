@@ -104,8 +104,8 @@ export function AppShell() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-app-bg">
-      <div className="relative mx-auto flex min-h-screen w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-app-bg">
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
         <AppHeader
           title={currentPage.title}
           backTo={currentPage.backTo}
@@ -116,7 +116,7 @@ export function AppShell() {
           onMenuClick={openMenu}
         />
 
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <main className="flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col">
           <Outlet />
         </main>
 
