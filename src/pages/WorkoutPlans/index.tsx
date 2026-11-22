@@ -1,3 +1,1 @@
-export function WorkoutPlans() { 
-    return <div></div>
-}
+export { WorkoutPlans } from './WorkoutPlans'

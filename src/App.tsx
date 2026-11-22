@@ -1,6 +1,8 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/layout";
+import { CreateEditWorkoutPlan } from "./pages/CreateUpdateWorkoutPlan";
+
 
 const Home = lazy(() =>
   import("./pages/Home").then((m) => ({ default: m.Home }))
@@ -26,6 +28,8 @@ const CreateEditExercise = lazy(() =>
 
 const Exercise = lazy(() => import("./pages/Exercise").then((m) => ({ default: m.Exercise })))
 
+
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -37,8 +41,16 @@ export default function App() {
             <Route path="workout-plans" element={<WorkoutPlans />} />
             <Route path="settings" element={<Settings />} />
             <Route path="/exercises/new" element={<CreateEditExercise />} />
-             <Route path="/exercises/:id/edit" element={<CreateEditExercise />} />
-            <Route path="/exercise/:id" element = {<Exercise/>}></Route>
+            <Route path="/exercises/:id/edit" element={<CreateEditExercise />} />
+            <Route path="/exercise/:id" element={<Exercise />}></Route>
+            <Route
+              path="/workout-plans/new"
+              element={<CreateEditWorkoutPlan />}
+            />
+            <Route
+              path="/workout-plans/:id/edit"
+              element={<CreateEditWorkoutPlan />}
+            />
           </Route>
         </Routes>
       </Suspense>

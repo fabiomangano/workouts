@@ -26,6 +26,10 @@ const pageConfig: Record<string, PageConfig> = {
   "/workout-plans": {
     title: "Schede",
   },
+  "/workout-plans/new": {
+    title: "Nuova scheda",
+    backTo: "/workout-plans",
+  },
   "/settings": {
     title: "Impostazioni",
   },
@@ -50,6 +54,16 @@ export function AppShell() {
     pathname,
   );
 
+  const planDetailMatch = matchPath(
+    "/workout-plans/:id",
+    pathname,
+  );
+
+  const planEditMatch = matchPath(
+    "/workout-plans/:id/edit",
+    pathname,
+  );
+
   let currentPage: PageConfig =
     pageConfig[pathname] ?? pageConfig["/"];
 
@@ -64,6 +78,20 @@ export function AppShell() {
     currentPage = {
       title: "Modifica esercizio",
       backTo: `/exercise/${exerciseEditMatch.params.id}`,
+    };
+  }
+
+  if (planDetailMatch) {
+    currentPage = {
+      title: "Dettaglio scheda",
+      backTo: "/workout-plans",
+    };
+  }
+
+  if (planEditMatch) {
+    currentPage = {
+      title: "Modifica scheda",
+      backTo: `/workout-plans/${planEditMatch.params.id}`,
     };
   }
 
