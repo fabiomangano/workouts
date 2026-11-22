@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
+  ArrowDown,
+  ArrowUp,
   CalendarDays,
   ChevronRight,
   Dumbbell,
@@ -9,6 +11,7 @@ import {
   Plus,
 } from "lucide-react";
 
+import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 import { workoutApi } from "../../apis/workout";
 import {
   db,
@@ -43,6 +46,7 @@ export function Workout() {
   const [exercises, setExercises] = useState<ConfiguredExercise[]>([]);
 
   const [isLoading, setIsLoading] = useState(true);
+  const [isReordering, setIsReordering] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,10 +63,8 @@ export function Workout() {
         throw new Error("Allenamento non trovato.");
       }
 
-      const configurations = await db.exerciseConfigurations
-        .where("workoutId")
-        .equals(workoutId)
-        .sortBy("order");
+      const configurations =
+        await exerciseConfigurationApi.getByWorkoutId(workoutId);
 
       const exerciseData = await Promise.all(
         configurations.map((configuration) =>
@@ -115,9 +117,63 @@ export function Workout() {
     };
   }, [planId, workoutId]);
 
+  async function moveExercise(
+    configurationId: string,
+    direction: -1 | 1,
+  ) {
+    if (!workoutId || isReordering) return;
+
+    const currentIndex = exercises.findIndex(
+      ({ configuration }) =>
+        configuration.id === configurationId,
+    );
+
+    const targetIndex = currentIndex + direction;
+
+    if (
+      currentIndex === -1 ||
+      targetIndex < 0 ||
+      targetIndex >= exercises.length
+    ) {
+      return;
+    }
+
+    const reordered = [...exercises];
+
+    [reordered[currentIndex], reordered[targetIndex]] = [
+      reordered[targetIndex],
+      reordered[currentIndex],
+    ];
+
+    setIsReordering(true);
+    setError(null);
+
+    try {
+      await exerciseConfigurationApi.reorder(
+        workoutId,
+        reordered.map(
+          ({ configuration }) => configuration.id,
+        ),
+      );
+
+      setExercises(reordered);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Impossibile riordinare gli esercizi.",
+      );
+    } finally {
+      setIsReordering(false);
+    }
+  }
+
   if (isLoading) {
     return (
-      <p role="status" className="px-4 py-6 text-text-secondary">
+      <p
+        role="status"
+        className="px-4 py-6 text-text-secondary"
+      >
         Caricamento allenamento...
       </p>
     );
@@ -125,7 +181,10 @@ export function Workout() {
 
   if (!workout) {
     return (
-      <p role="alert" className="px-4 py-6 text-danger">
+      <p
+        role="alert"
+        className="px-4 py-6 text-danger"
+      >
         {error ?? "Allenamento non trovato."}
       </p>
     );
@@ -222,43 +281,78 @@ export function Workout() {
           </div>
         ) : (
           <div className="space-y-3">
-            {exercises.map(({ configuration, exercise }) => (
-              <Link
-                key={configuration.id}
-                to={`${workoutBaseUrl}/exercises/${configuration.id}/edit`}
-                className="flex min-w-0 items-center justify-between gap-3 rounded-card border border-border-subtle bg-surface p-4"
-              >
-                <div className="min-w-0">
-                  <p className="break-words font-semibold">
-                    {exercise.name}
-                  </p>
+            {exercises.map(
+              ({ configuration, exercise }, index) => (
+                <div
+                  key={configuration.id}
+                  className="flex min-w-0 items-center gap-2 rounded-card border border-border-subtle bg-surface p-3"
+                >
+                  <div className="flex shrink-0 flex-col gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        moveExercise(configuration.id, -1)
+                      }
+                      disabled={index === 0 || isReordering}
+                      aria-label={`Sposta ${exercise.name} in alto`}
+                      className="flex h-10 w-10 items-center justify-center rounded-control border border-border-subtle disabled:opacity-30"
+                    >
+                      <ArrowUp size={18} aria-hidden="true" />
+                    </button>
 
-                  <p className="mt-2 text-sm text-text-secondary">
-                    {configuration.sets.length} serie
-                    {" · "}
-                    {configuration.restSeconds}s recupero
-                  </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        moveExercise(configuration.id, 1)
+                      }
+                      disabled={
+                        index === exercises.length - 1 ||
+                        isReordering
+                      }
+                      aria-label={`Sposta ${exercise.name} in basso`}
+                      className="flex h-10 w-10 items-center justify-center rounded-control border border-border-subtle disabled:opacity-30"
+                    >
+                      <ArrowDown size={18} aria-hidden="true" />
+                    </button>
+                  </div>
 
-                  <p className="mt-1 break-words text-xs text-text-secondary">
-                    {configuration.sets
-                      .map(
-                        (set) =>
-                          `${set.reps} rip. × ${set.weightKg === null
-                            ? "—"
-                            : `${set.weightKg} kg`
-                          }`,
-                      )
-                      .join(" · ")}
-                  </p>
+                  <Link
+                    to={`${workoutBaseUrl}/exercises/${configuration.id}/edit`}
+                    className="flex min-w-0 flex-1 items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold">
+                        {exercise.name}
+                      </p>
+
+                      <p className="mt-2 text-sm text-text-secondary">
+                        {configuration.sets.length} serie
+                        {" · "}
+                        {configuration.restSeconds}s recupero
+                      </p>
+
+                      <p className="mt-1 break-words text-xs text-text-secondary">
+                        {configuration.sets
+                          .map(
+                            (set) =>
+                              `${set.reps} rip. × ${set.weightKg === null
+                                ? "—"
+                                : `${set.weightKg} kg`
+                              }`,
+                          )
+                          .join(" · ")}
+                      </p>
+                    </div>
+
+                    <ChevronRight
+                      size={20}
+                      aria-hidden="true"
+                      className="shrink-0 text-text-secondary"
+                    />
+                  </Link>
                 </div>
-
-                <ChevronRight
-                  size={20}
-                  aria-hidden="true"
-                  className="shrink-0 text-text-secondary"
-                />
-              </Link>
-            ))}
+              ),
+            )}
           </div>
         )}
       </section>

@@ -31,19 +31,19 @@ function validateSets(sets: ExerciseSet[]): void {
           (!Number.isFinite(set.weightKg) || set.weightKg < 0)),
     )
   ) {
-    throw new Error("Invalid set data");
-  }
-}
-
-function validateOrder(order: number): void {
-  if (!Number.isInteger(order) || order < 0) {
-    throw new Error("Order must be a non-negative integer");
+    throw new Error("Invalid exercise sets");
   }
 }
 
 function validateRestSeconds(restSeconds: number): void {
   if (!Number.isInteger(restSeconds) || restSeconds < 0) {
     throw new Error("Rest seconds must be a non-negative integer");
+  }
+}
+
+function validateOrder(order: number): void {
+  if (!Number.isInteger(order) || order < 0) {
+    throw new Error("Exercise order must be a non-negative integer");
   }
 }
 
@@ -85,37 +85,41 @@ export const exerciseConfigurationApi = {
           throw new Error("Exercise not found");
         }
 
-        const configurations = await db.exerciseConfigurations
+        const existing = await db.exerciseConfigurations
           .where("workoutId")
           .equals(input.workoutId)
           .toArray();
 
-        const alreadyConfigured = configurations.some(
-          (config) => config.exerciseId === input.exerciseId,
-        );
-
-        if (alreadyConfigured) {
-          throw new Error("Exercise already configured in this workout");
+        if (
+          existing.some(
+            (configuration) => configuration.exerciseId === input.exerciseId,
+          )
+        ) {
+          throw new Error("Exercise already exists in this workout");
         }
 
-        const order = configurations.length
-          ? Math.max(...configurations.map((config) => config.order)) + 1
+        const order = existing.length
+          ? Math.max(...existing.map((configuration) => configuration.order)) +
+            1
           : 0;
 
         const now = new Date().toISOString();
 
-        const config: ExerciseConfiguration = {
-          ...input,
+        const configuration: ExerciseConfiguration = {
           id: uuidv4(),
+          workoutId: input.workoutId,
+          exerciseId: input.exerciseId,
           order,
+          restSeconds: input.restSeconds,
+          notes: input.notes,
           sets: cloneSets(input.sets),
           createdAt: now,
           updatedAt: now,
         };
 
-        await db.exerciseConfigurations.add(config);
+        await db.exerciseConfigurations.add(configuration);
 
-        return config;
+        return configuration;
       },
     );
   },
@@ -128,12 +132,12 @@ export const exerciseConfigurationApi = {
       validateSets(changes.sets);
     }
 
-    if (changes.order !== undefined) {
-      validateOrder(changes.order);
-    }
-
     if (changes.restSeconds !== undefined) {
       validateRestSeconds(changes.restSeconds);
+    }
+
+    if (changes.order !== undefined) {
+      validateOrder(changes.order);
     }
 
     return db.transaction(
@@ -151,34 +155,40 @@ export const exerciseConfigurationApi = {
           ...current,
           ...changes,
           sets:
-            changes.sets !== undefined ? cloneSets(changes.sets) : current.sets,
+            changes.sets !== undefined
+              ? cloneSets(changes.sets)
+              : cloneSets(current.sets),
           updatedAt: new Date().toISOString(),
         };
 
         await db.exerciseConfigurations.put(updated);
 
+        // Keep completed sets consistent with the new
+        // configuration if the set list changes.
         if (changes.sets !== undefined) {
-          const allowed = new Set(changes.sets.map((set) => set.id));
+          const validSetIds = new Set(updated.sets.map((set) => set.id));
 
-          const sessions = await db.workoutSessions
+          const activeSessions = await db.workoutSessions
             .where("workoutId")
             .equals(current.workoutId)
             .filter((session) => session.status === "in_progress")
             .toArray();
 
-          for (const session of sessions) {
-            const completed = (session.completedSets[id] ?? []).filter(
-              (setId) => allowed.has(setId),
-            );
+          for (const session of activeSessions) {
+            const completedSets = {
+              ...session.completedSets,
+            };
 
-            await db.workoutSessions.put({
-              ...session,
-              completedSets: {
-                ...session.completedSets,
-                [id]: completed,
-              },
-              updatedAt: new Date().toISOString(),
-            });
+            if (completedSets[id]) {
+              completedSets[id] = completedSets[id].filter((setId) =>
+                validSetIds.has(setId),
+              );
+
+              await db.workoutSessions.update(session.id, {
+                completedSets,
+                updatedAt: new Date().toISOString(),
+              });
+            }
           }
         }
 
@@ -193,24 +203,64 @@ export const exerciseConfigurationApi = {
       db.exerciseConfigurations,
       db.workoutSessions,
       async () => {
-        const current = await db.exerciseConfigurations.get(id);
+        const configuration = await db.exerciseConfigurations.get(id);
 
-        if (!current) return;
+        if (!configuration) return;
 
-        const active = await db.workoutSessions
+        const activeSessions = await db.workoutSessions
           .where("workoutId")
-          .equals(current.workoutId)
+          .equals(configuration.workoutId)
           .filter((session) => session.status === "in_progress")
           .count();
 
-        if (active > 0) {
+        if (activeSessions > 0) {
           throw new Error(
-            "Cannot remove an exercise configuration during an active session",
+            "Cannot remove an exercise during an active workout session",
           );
         }
 
         await db.exerciseConfigurations.delete(id);
       },
     );
+  },
+
+  async reorder(workoutId: string, configurationIds: string[]): Promise<void> {
+    await db.transaction("rw", db.exerciseConfigurations, async () => {
+      const configurations = await db.exerciseConfigurations
+        .where("workoutId")
+        .equals(workoutId)
+        .toArray();
+
+      if (
+        configurations.length !== configurationIds.length ||
+        new Set(configurationIds).size !== configurationIds.length
+      ) {
+        throw new Error("Invalid exercise configuration order");
+      }
+
+      const existingIds = new Set(
+        configurations.map((configuration) => configuration.id),
+      );
+
+      if (configurationIds.some((id) => !existingIds.has(id))) {
+        throw new Error(
+          "Exercise configurations do not belong to this workout",
+        );
+      }
+
+      const orderById = new Map(
+        configurationIds.map((id, index) => [id, index]),
+      );
+
+      const now = new Date().toISOString();
+
+      await db.exerciseConfigurations.bulkPut(
+        configurations.map((configuration) => ({
+          ...configuration,
+          order: orderById.get(configuration.id)!,
+          updatedAt: now,
+        })),
+      );
+    });
   },
 };
