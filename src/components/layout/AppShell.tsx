@@ -1,6 +1,10 @@
 
 import { useCallback, useState } from "react";
-import { matchPath, Outlet, useLocation } from "react-router-dom";
+import {
+  matchPath,
+  Outlet,
+  useLocation,
+} from "react-router-dom";
 
 import { useStandalone } from "../../hooks/useStandalone";
 import { AppHeader } from "./AppHeader";
@@ -42,18 +46,52 @@ function getPageConfig(pathname: string): PageConfig {
     return staticPage;
   }
 
+  // Edit workout exercise configuration
+  const configurationEditMatch = matchPath(
+    "/workout-plans/:planId/workouts/:workoutId/exercises/:configurationId/edit",
+    pathname,
+  );
+
+  if (configurationEditMatch) {
+    const { planId, workoutId } = configurationEditMatch.params;
+
+    return {
+      title: "Modifica esercizio",
+      backTo: `/workout-plans/${planId}/workouts/${workoutId}`,
+    };
+  }
+
+  // Create workout exercise configuration
+  const configurationCreateMatch = matchPath(
+    "/workout-plans/:planId/workouts/:workoutId/exercises/new",
+    pathname,
+  );
+
+  if (configurationCreateMatch) {
+    const { planId, workoutId } = configurationCreateMatch.params;
+
+    return {
+      title: "Aggiungi esercizio",
+      backTo: `/workout-plans/${planId}/workouts/${workoutId}`,
+    };
+  }
+
+  // Edit workout
   const workoutEditMatch = matchPath(
     "/workout-plans/:planId/workouts/:workoutId/edit",
     pathname,
   );
 
   if (workoutEditMatch) {
+    const { planId, workoutId } = workoutEditMatch.params;
+
     return {
       title: "Modifica allenamento",
-      backTo: `/workout-plans/${workoutEditMatch.params.planId}`,
+      backTo: `/workout-plans/${planId}/workouts/${workoutId}`,
     };
   }
 
+  // Create workout
   const workoutCreateMatch = matchPath(
     "/workout-plans/:planId/workouts/new",
     pathname,
@@ -66,6 +104,20 @@ function getPageConfig(pathname: string): PageConfig {
     };
   }
 
+  // Workout detail
+  const workoutDetailMatch = matchPath(
+    "/workout-plans/:planId/workouts/:workoutId",
+    pathname,
+  );
+
+  if (workoutDetailMatch) {
+    return {
+      title: "Dettaglio allenamento",
+      backTo: `/workout-plans/${workoutDetailMatch.params.planId}`,
+    };
+  }
+
+  // Edit catalog exercise
   const exerciseEditMatch = matchPath(
     "/exercises/:id/edit",
     pathname,
@@ -78,6 +130,7 @@ function getPageConfig(pathname: string): PageConfig {
     };
   }
 
+  // Catalog exercise detail
   const exerciseDetailMatch = matchPath(
     "/exercise/:id",
     pathname,
@@ -90,6 +143,7 @@ function getPageConfig(pathname: string): PageConfig {
     };
   }
 
+  // Edit workout plan
   const planEditMatch = matchPath(
     "/workout-plans/:id/edit",
     pathname,
@@ -102,6 +156,7 @@ function getPageConfig(pathname: string): PageConfig {
     };
   }
 
+  // Workout plan detail
   const planDetailMatch = matchPath(
     "/workout-plans/:id",
     pathname,

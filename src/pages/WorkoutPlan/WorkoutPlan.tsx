@@ -274,9 +274,9 @@ export function WorkoutPlan() {
         ) : (
           <div className="space-y-3">
             {workouts.map((workout) => {
-              const editUrl =
+              const detailUrl =
                 `/workout-plans/${plan.id}` +
-                `/workouts/${workout.id}/edit`;
+                `/workouts/${workout.id}`;
 
               const isDeleting =
                 deletingWorkoutId === workout.id;
@@ -287,7 +287,7 @@ export function WorkoutPlan() {
                   className="flex min-w-0 items-center gap-2 rounded-card border border-border-subtle bg-surface p-3"
                 >
                   <Link
-                    to={editUrl}
+                    to={detailUrl}
                     className="flex min-w-0 flex-1 items-center justify-between gap-3 px-1 py-1"
                   >
                     <div className="min-w-0">

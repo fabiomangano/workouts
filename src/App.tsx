@@ -9,7 +9,9 @@ const Home = lazy(() =>
 );
 
 const Exercises = lazy(() =>
-  import("./pages/Exercises").then((m) => ({ default: m.Exercises })),
+  import("./pages/Exercises").then((m) => ({
+    default: m.Exercises,
+  })),
 );
 
 const WorkoutPlans = lazy(() =>
@@ -24,8 +26,16 @@ const WorkoutPlan = lazy(() =>
   })),
 );
 
+const Workout = lazy(() =>
+  import("./pages/Workout").then((m) => ({
+    default: m.Workout,
+  })),
+);
+
 const Settings = lazy(() =>
-  import("./pages/Settings").then((m) => ({ default: m.Settings })),
+  import("./pages/Settings").then((m) => ({
+    default: m.Settings,
+  })),
 );
 
 const CreateEditExercise = lazy(() =>
@@ -52,23 +62,45 @@ const CreateEditWorkout = lazy(() =>
   })),
 );
 
+const CreateEditWorkoutExercise = lazy(() =>
+  import("./pages/CreateEditWorkoutExercise").then((m) => ({
+    default: m.CreateEditWorkoutExercise,
+  })),
+);
+
 export default function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<div className="min-h-dvh bg-app-bg" />}>
+      <Suspense
+        fallback={<div className="min-h-screen bg-app-bg" />}
+      >
         <Routes>
           <Route element={<AppShell />}>
             <Route index element={<Home />} />
 
-            <Route path="exercises" element={<Exercises />} />
-            <Route path="exercises/new" element={<CreateEditExercise />} />
+            {/* Exercise catalog */}
+            <Route
+              path="exercises"
+              element={<Exercises />}
+            />
+            <Route
+              path="exercises/new"
+              element={<CreateEditExercise />}
+            />
             <Route
               path="exercises/:id/edit"
               element={<CreateEditExercise />}
             />
-            <Route path="exercise/:id" element={<Exercise />} />
+            <Route
+              path="exercise/:id"
+              element={<Exercise />}
+            />
 
-            <Route path="workout-plans" element={<WorkoutPlans />} />
+            {/* Workout plans */}
+            <Route
+              path="workout-plans"
+              element={<WorkoutPlans />}
+            />
             <Route
               path="workout-plans/new"
               element={<CreateEditWorkoutPlan />}
@@ -82,6 +114,7 @@ export default function App() {
               element={<WorkoutPlan />}
             />
 
+            {/* Workouts */}
             <Route
               path="workout-plans/:planId/workouts/new"
               element={<CreateEditWorkout />}
@@ -90,8 +123,26 @@ export default function App() {
               path="workout-plans/:planId/workouts/:workoutId/edit"
               element={<CreateEditWorkout />}
             />
+            <Route
+              path="workout-plans/:planId/workouts/:workoutId"
+              element={<Workout />}
+            />
 
-            <Route path="settings" element={<Settings />} />
+            {/* Workout exercise configurations */}
+            <Route
+              path="workout-plans/:planId/workouts/:workoutId/exercises/new"
+              element={<CreateEditWorkoutExercise />}
+            />
+            <Route
+              path="workout-plans/:planId/workouts/:workoutId/exercises/:configurationId/edit"
+              element={<CreateEditWorkoutExercise />}
+            />
+
+            {/* Settings */}
+            <Route
+              path="settings"
+              element={<Settings />}
+            />
           </Route>
         </Routes>
       </Suspense>

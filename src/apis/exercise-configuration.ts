@@ -1,9 +1,11 @@
+import { v4 as uuidv4 } from "uuid";
+
 import { db } from "../db";
 import type { ExerciseConfiguration, ExerciseSet } from "../db";
 
 type ConfigurationInput = Omit<
   ExerciseConfiguration,
-  "id" | "createdAt" | "updatedAt"
+  "id" | "order" | "createdAt" | "updatedAt"
 >;
 
 type ConfigurationChanges = Partial<
@@ -33,6 +35,22 @@ function validateSets(sets: ExerciseSet[]): void {
   }
 }
 
+function validateOrder(order: number): void {
+  if (!Number.isInteger(order) || order < 0) {
+    throw new Error("Order must be a non-negative integer");
+  }
+}
+
+function validateRestSeconds(restSeconds: number): void {
+  if (!Number.isInteger(restSeconds) || restSeconds < 0) {
+    throw new Error("Rest seconds must be a non-negative integer");
+  }
+}
+
+function cloneSets(sets: ExerciseSet[]): ExerciseSet[] {
+  return sets.map((set) => ({ ...set }));
+}
+
 export const exerciseConfigurationApi = {
   getById(id: string): Promise<ExerciseConfiguration | undefined> {
     return db.exerciseConfigurations.get(id);
@@ -47,6 +65,7 @@ export const exerciseConfigurationApi = {
 
   async create(input: ConfigurationInput): Promise<ExerciseConfiguration> {
     validateSets(input.sets);
+    validateRestSeconds(input.restSeconds);
 
     return db.transaction(
       "rw",
@@ -54,29 +73,42 @@ export const exerciseConfigurationApi = {
       db.exercises,
       db.exerciseConfigurations,
       async () => {
-        if (!(await db.workouts.get(input.workoutId))) {
+        const workout = await db.workouts.get(input.workoutId);
+
+        if (!workout) {
           throw new Error("Workout not found");
         }
 
-        if (!(await db.exercises.get(input.exerciseId))) {
+        const exercise = await db.exercises.get(input.exerciseId);
+
+        if (!exercise) {
           throw new Error("Exercise not found");
         }
 
-        const existing = await db.exerciseConfigurations
+        const configurations = await db.exerciseConfigurations
           .where("workoutId")
           .equals(input.workoutId)
-          .filter((config) => config.exerciseId === input.exerciseId)
-          .first();
+          .toArray();
 
-        if (existing) {
+        const alreadyConfigured = configurations.some(
+          (config) => config.exerciseId === input.exerciseId,
+        );
+
+        if (alreadyConfigured) {
           throw new Error("Exercise already configured in this workout");
         }
+
+        const order = configurations.length
+          ? Math.max(...configurations.map((config) => config.order)) + 1
+          : 0;
 
         const now = new Date().toISOString();
 
         const config: ExerciseConfiguration = {
           ...input,
-          id: crypto.randomUUID(),
+          id: uuidv4(),
+          order,
+          sets: cloneSets(input.sets),
           createdAt: now,
           updatedAt: now,
         };
@@ -92,8 +124,16 @@ export const exerciseConfigurationApi = {
     id: string,
     changes: ConfigurationChanges,
   ): Promise<ExerciseConfiguration> {
-    if (changes.sets) {
+    if (changes.sets !== undefined) {
       validateSets(changes.sets);
+    }
+
+    if (changes.order !== undefined) {
+      validateOrder(changes.order);
+    }
+
+    if (changes.restSeconds !== undefined) {
+      validateRestSeconds(changes.restSeconds);
     }
 
     return db.transaction(
@@ -110,12 +150,14 @@ export const exerciseConfigurationApi = {
         const updated: ExerciseConfiguration = {
           ...current,
           ...changes,
+          sets:
+            changes.sets !== undefined ? cloneSets(changes.sets) : current.sets,
           updatedAt: new Date().toISOString(),
         };
 
         await db.exerciseConfigurations.put(updated);
 
-        if (changes.sets) {
+        if (changes.sets !== undefined) {
           const allowed = new Set(changes.sets.map((set) => set.id));
 
           const sessions = await db.workoutSessions
@@ -161,7 +203,7 @@ export const exerciseConfigurationApi = {
           .filter((session) => session.status === "in_progress")
           .count();
 
-        if (active) {
+        if (active > 0) {
           throw new Error(
             "Cannot remove an exercise configuration during an active session",
           );

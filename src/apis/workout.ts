@@ -24,13 +24,13 @@ function normalizeWeekdays(weekdays: number[]): number[] {
 }
 
 function validateName(name: string): string {
-  const trimmedName = name.trim();
+  const normalized = name.trim();
 
-  if (!trimmedName) {
+  if (!normalized) {
     throw new Error("Workout name is required");
   }
 
-  return trimmedName;
+  return normalized;
 }
 
 function validateOrder(order: number): void {
@@ -78,15 +78,14 @@ export const workoutApi = {
         throw new Error("Workout plan not found");
       }
 
-      const existingWorkouts = await db.workouts
+      const existing = await db.workouts
         .where("planId")
         .equals(input.planId)
         .toArray();
 
-      const nextOrder =
-        existingWorkouts.length > 0
-          ? Math.max(...existingWorkouts.map((workout) => workout.order)) + 1
-          : 0;
+      const order = existing.length
+        ? Math.max(...existing.map((workout) => workout.order)) + 1
+        : 0;
 
       const now = new Date().toISOString();
 
@@ -95,7 +94,7 @@ export const workoutApi = {
         planId: input.planId,
         name,
         weekdays,
-        order: nextOrder,
+        order,
         createdAt: now,
         updatedAt: now,
       };
@@ -151,17 +150,18 @@ export const workoutApi = {
 
         if (!workout) return;
 
-        const activeSessions = await db.workoutSessions
+        const active = await db.workoutSessions
           .where("workoutId")
           .equals(id)
           .filter((session) => session.status === "in_progress")
           .count();
 
-        if (activeSessions > 0) {
+        if (active > 0) {
           throw new Error("Cannot delete a workout with an active session");
         }
 
-        // Preserve historical sessions in the calendar.
+        // Preserve session history without referencing
+        // a workout that no longer exists.
         await db.workoutSessions
           .where("workoutId")
           .equals(id)
@@ -169,9 +169,10 @@ export const workoutApi = {
             delete session.workoutId;
           });
 
-        // Remove exercise configurations belonging to the workout.
+        // Remove exercise configurations.
         await db.exerciseConfigurations.where("workoutId").equals(id).delete();
 
+        // Remove the workout.
         await db.workouts.delete(id);
       },
     );
