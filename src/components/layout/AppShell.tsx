@@ -46,6 +46,32 @@ function getPageConfig(pathname: string): PageConfig {
     return staticPage;
   }
 
+  // Workout session summary
+  const summaryMatch = matchPath(
+    "/sessions/:sessionId/summary",
+    pathname,
+  );
+
+  if (summaryMatch) {
+    return {
+      title: "Riepilogo allenamento",
+      backTo: "/",
+    };
+  }
+
+  // Workout session
+  const sessionMatch = matchPath(
+    "/sessions/:sessionId",
+    pathname,
+  );
+
+  if (sessionMatch) {
+    return {
+      title: "Allenamento in corso",
+      backTo: "/",
+    };
+  }
+
   // Edit workout exercise configuration
   const configurationEditMatch = matchPath(
     "/workout-plans/:planId/workouts/:workoutId/exercises/:configurationId/edit",
@@ -183,6 +209,11 @@ export function AppShell() {
   const isHome = pathname === "/";
   const isExercises = pathname === "/exercises";
 
+  const isWorkoutSession = Boolean(
+    matchPath("/sessions/:sessionId", pathname) ||
+    matchPath("/sessions/:sessionId/summary", pathname),
+  );
+
   const openMenu = useCallback(() => {
     setIsMenuOpen(true);
   }, []);
@@ -199,7 +230,7 @@ export function AppShell() {
           backTo={currentPage.backTo}
           overlay={isHome}
           sticky={!isStandalone}
-          showMenu={!isStandalone}
+          showMenu={!isStandalone && !isWorkoutSession}
           showAddExercise={isExercises}
           onMenuClick={openMenu}
         />
@@ -208,14 +239,15 @@ export function AppShell() {
           <Outlet />
         </main>
 
-        {isStandalone ? (
-          <BottomNav />
-        ) : (
-          <BrowserNav
-            isOpen={isMenuOpen}
-            onClose={closeMenu}
-          />
-        )}
+        {!isWorkoutSession &&
+          (isStandalone ? (
+            <BottomNav />
+          ) : (
+            <BrowserNav
+              isOpen={isMenuOpen}
+              onClose={closeMenu}
+            />
+          ))}
       </div>
     </div>
   );

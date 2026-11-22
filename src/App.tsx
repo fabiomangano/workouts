@@ -32,6 +32,18 @@ const Workout = lazy(() =>
   })),
 );
 
+const WorkoutSession = lazy(() =>
+  import("./pages/WorkoutSession").then((m) => ({
+    default: m.WorkoutSession,
+  })),
+);
+
+const SessionSummary = lazy(() =>
+  import("./pages/SessionSummary").then((m) => ({
+    default: m.SessionSummary,
+  })),
+);
+
 const Settings = lazy(() =>
   import("./pages/Settings").then((m) => ({
     default: m.Settings,
@@ -136,6 +148,16 @@ export default function App() {
             <Route
               path="workout-plans/:planId/workouts/:workoutId/exercises/:configurationId/edit"
               element={<CreateEditWorkoutExercise />}
+            />
+
+            {/* Workout sessions */}
+            <Route
+              path="sessions/:sessionId"
+              element={<WorkoutSession />}
+            />
+            <Route
+              path="sessions/:sessionId/summary"
+              element={<SessionSummary />}
             />
 
             {/* Settings */}
