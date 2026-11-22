@@ -1,7 +1,9 @@
+import { v4 as uuidv4 } from "uuid";
+
 import { db } from "../db";
 import type { Workout } from "../db";
 
-type WorkoutInput = Omit<Workout, "id" | "createdAt" | "updatedAt">;
+type WorkoutInput = Pick<Workout, "planId" | "name" | "weekdays">;
 
 type WorkoutChanges = Partial<Pick<Workout, "name" | "order" | "weekdays">>;
 
@@ -12,6 +14,28 @@ function validateWeekdays(weekdays: number[]): void {
 
   if (new Set(weekdays).size !== weekdays.length) {
     throw new Error("Duplicate weekdays are not allowed");
+  }
+}
+
+function normalizeWeekdays(weekdays: number[]): number[] {
+  validateWeekdays(weekdays);
+
+  return [...weekdays].sort((a, b) => a - b);
+}
+
+function validateName(name: string): string {
+  const trimmedName = name.trim();
+
+  if (!trimmedName) {
+    throw new Error("Workout name is required");
+  }
+
+  return trimmedName;
+}
+
+function validateOrder(order: number): void {
+  if (!Number.isInteger(order) || order < 0) {
+    throw new Error("Workout order must be a non-negative integer");
   }
 }
 
@@ -32,6 +56,10 @@ export const workoutApi = {
   },
 
   getByWeekday(planId: string, weekday: number): Promise<Workout[]> {
+    if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) {
+      throw new Error("Weekday must be between 1 and 7");
+    }
+
     return db.workouts
       .where("planId")
       .equals(planId)
@@ -40,13 +68,8 @@ export const workoutApi = {
   },
 
   async create(input: WorkoutInput): Promise<Workout> {
-    const name = input.name.trim();
-
-    if (!name) {
-      throw new Error("Workout name is required");
-    }
-
-    validateWeekdays(input.weekdays);
+    const name = validateName(input.name);
+    const weekdays = normalizeWeekdays(input.weekdays);
 
     return db.transaction("rw", db.workoutPlans, db.workouts, async () => {
       const plan = await db.workoutPlans.get(input.planId);
@@ -55,12 +78,24 @@ export const workoutApi = {
         throw new Error("Workout plan not found");
       }
 
+      const existingWorkouts = await db.workouts
+        .where("planId")
+        .equals(input.planId)
+        .toArray();
+
+      const nextOrder =
+        existingWorkouts.length > 0
+          ? Math.max(...existingWorkouts.map((workout) => workout.order)) + 1
+          : 0;
+
       const now = new Date().toISOString();
 
       const workout: Workout = {
-        ...input,
-        id: crypto.randomUUID(),
+        id: uuidv4(),
+        planId: input.planId,
         name,
+        weekdays,
+        order: nextOrder,
         createdAt: now,
         updatedAt: now,
       };
@@ -79,18 +114,25 @@ export const workoutApi = {
         throw new Error("Workout not found");
       }
 
+      const name =
+        changes.name !== undefined ? validateName(changes.name) : current.name;
+
+      const weekdays =
+        changes.weekdays !== undefined
+          ? normalizeWeekdays(changes.weekdays)
+          : current.weekdays;
+
+      const order = changes.order ?? current.order;
+
+      validateOrder(order);
+
       const updated: Workout = {
         ...current,
-        ...changes,
-        name: changes.name !== undefined ? changes.name.trim() : current.name,
+        name,
+        weekdays,
+        order,
         updatedAt: new Date().toISOString(),
       };
-
-      if (!updated.name) {
-        throw new Error("Workout name is required");
-      }
-
-      validateWeekdays(updated.weekdays);
 
       await db.workouts.put(updated);
 

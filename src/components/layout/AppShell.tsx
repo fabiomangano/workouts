@@ -1,6 +1,6 @@
 
 import { useCallback, useState } from "react";
-import { Outlet, useLocation, matchPath } from "react-router-dom";
+import { matchPath, Outlet, useLocation } from "react-router-dom";
 
 import { useStandalone } from "../../hooks/useStandalone";
 import { AppHeader } from "./AppHeader";
@@ -35,65 +35,98 @@ const pageConfig: Record<string, PageConfig> = {
   },
 };
 
-export function AppShell() {
-  const { pathname } = useLocation();
-  const isStandalone = useStandalone();
+function getPageConfig(pathname: string): PageConfig {
+  const staticPage = pageConfig[pathname];
 
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  if (staticPage) {
+    return staticPage;
+  }
 
-  const isHome = pathname === "/";
-  const isExercises = pathname === "/exercises";
-
-  const exerciseDetailMatch = matchPath(
-    "/exercise/:id",
+  const workoutEditMatch = matchPath(
+    "/workout-plans/:planId/workouts/:workoutId/edit",
     pathname,
   );
+
+  if (workoutEditMatch) {
+    return {
+      title: "Modifica allenamento",
+      backTo: `/workout-plans/${workoutEditMatch.params.planId}`,
+    };
+  }
+
+  const workoutCreateMatch = matchPath(
+    "/workout-plans/:planId/workouts/new",
+    pathname,
+  );
+
+  if (workoutCreateMatch) {
+    return {
+      title: "Nuovo allenamento",
+      backTo: `/workout-plans/${workoutCreateMatch.params.planId}`,
+    };
+  }
 
   const exerciseEditMatch = matchPath(
     "/exercises/:id/edit",
     pathname,
   );
 
-  const planDetailMatch = matchPath(
-    "/workout-plans/:id",
+  if (exerciseEditMatch) {
+    return {
+      title: "Modifica esercizio",
+      backTo: `/exercise/${exerciseEditMatch.params.id}`,
+    };
+  }
+
+  const exerciseDetailMatch = matchPath(
+    "/exercise/:id",
     pathname,
   );
+
+  if (exerciseDetailMatch) {
+    return {
+      title: "Dettaglio esercizio",
+      backTo: "/exercises",
+    };
+  }
 
   const planEditMatch = matchPath(
     "/workout-plans/:id/edit",
     pathname,
   );
 
-  let currentPage: PageConfig =
-    pageConfig[pathname] ?? pageConfig["/"];
-
-  if (exerciseDetailMatch) {
-    currentPage = {
-      title: "Dettaglio esercizio",
-      backTo: "/exercises",
+  if (planEditMatch) {
+    return {
+      title: "Modifica scheda",
+      backTo: `/workout-plans/${planEditMatch.params.id}`,
     };
   }
 
-  if (exerciseEditMatch) {
-    currentPage = {
-      title: "Modifica esercizio",
-      backTo: `/exercise/${exerciseEditMatch.params.id}`,
-    };
-  }
+  const planDetailMatch = matchPath(
+    "/workout-plans/:id",
+    pathname,
+  );
 
   if (planDetailMatch) {
-    currentPage = {
+    return {
       title: "Dettaglio scheda",
       backTo: "/workout-plans",
     };
   }
 
-  if (planEditMatch) {
-    currentPage = {
-      title: "Modifica scheda",
-      backTo: `/workout-plans/${planEditMatch.params.id}`,
-    };
-  }
+  return pageConfig["/"];
+}
+
+export function AppShell() {
+  const { pathname } = useLocation();
+  const isStandalone = useStandalone();
+
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const currentPage = getPageConfig(pathname);
+
+  const isHome = pathname === "/";
+  const isExercises = pathname === "/exercises";
 
   const openMenu = useCallback(() => {
     setIsMenuOpen(true);
@@ -104,8 +137,8 @@ export function AppShell() {
   }, []);
 
   return (
-    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-app-bg">
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-app-bg">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
         <AppHeader
           title={currentPage.title}
           backTo={currentPage.backTo}

@@ -8,10 +8,15 @@ import {
   Dumbbell,
   Pencil,
   Plus,
+  Trash2,
 } from "lucide-react";
 
 import { workoutPlanApi } from "../../apis/workout-plan";
-import { db, type Workout, type WorkoutPlan as WorkoutPlanEntity } from "../../db";
+import { workoutApi } from "../../apis/workout";
+import type {
+  Workout,
+  WorkoutPlan as WorkoutPlanEntity,
+} from "../../db";
 
 const WEEKDAYS = [
   "",
@@ -34,21 +39,39 @@ function formatDate(value: string): string {
   }).format(new Date(year, month - 1, day));
 }
 
+function formatWeekdays(weekdays: number[]): string {
+  if (weekdays.length === 0) {
+    return "Nessun giorno assegnato";
+  }
+
+  return [...weekdays]
+    .sort((a, b) => a - b)
+    .map((day) => WEEKDAYS[day])
+    .join(" · ");
+}
+
 export function WorkoutPlan() {
   const { id } = useParams<{ id: string }>();
 
   const [plan, setPlan] = useState<WorkoutPlanEntity | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
+
   const [isLoading, setIsLoading] = useState(true);
   const [isActivating, setIsActivating] = useState(false);
+  const [deletingWorkoutId, setDeletingWorkoutId] = useState<
+    string | null
+  >(null);
+
   const [error, setError] = useState<string | null>(null);
 
   const loadPlan = useCallback(async () => {
-    if (!id) return;
+    if (!id) {
+      throw new Error("Identificativo scheda mancante.");
+    }
 
     const [planData, workoutData] = await Promise.all([
       workoutPlanApi.getById(id),
-      db.workouts.where("planId").equals(id).sortBy("order"),
+      workoutApi.getByPlanId(id),
     ]);
 
     if (!planData) {
@@ -65,11 +88,11 @@ export function WorkoutPlan() {
     setError(null);
 
     loadPlan()
-      .then((result) => {
-        if (cancelled || !result) return;
+      .then(({ planData, workoutData }) => {
+        if (cancelled) return;
 
-        setPlan(result.planData);
-        setWorkouts(result.workoutData);
+        setPlan(planData);
+        setWorkouts(workoutData);
       })
       .catch((error) => {
         if (!cancelled) {
@@ -81,7 +104,9 @@ export function WorkoutPlan() {
         }
       })
       .finally(() => {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       });
 
     return () => {
@@ -114,6 +139,39 @@ export function WorkoutPlan() {
     }
   };
 
+  const handleDeleteWorkout = async (workout: Workout) => {
+    if (deletingWorkoutId) return;
+
+    const confirmed = window.confirm(
+      `Vuoi eliminare "${workout.name}"?\n\n` +
+      "Verranno eliminate anche le configurazioni degli esercizi " +
+      "associate a questo allenamento. " +
+      "Le sessioni completate resteranno nello storico.",
+    );
+
+    if (!confirmed) return;
+
+    setDeletingWorkoutId(workout.id);
+    setError(null);
+
+    try {
+      await workoutApi.remove(workout.id);
+
+      if (id) {
+        const updatedWorkouts = await workoutApi.getByPlanId(id);
+        setWorkouts(updatedWorkouts);
+      }
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Impossibile eliminare l'allenamento.",
+      );
+    } finally {
+      setDeletingWorkoutId(null);
+    }
+  };
+
   if (isLoading) {
     return (
       <p role="status" className="px-4 py-6 text-text-secondary">
@@ -141,7 +199,9 @@ export function WorkoutPlan() {
             </h1>
 
             <p className="mt-2 text-sm text-text-secondary">
-              {plan.isActive ? "Scheda corrente" : "Scheda non attiva"}
+              {plan.isActive
+                ? "Scheda corrente"
+                : "Scheda non attiva"}
             </p>
           </div>
 
@@ -207,40 +267,63 @@ export function WorkoutPlan() {
             </p>
 
             <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-              Aggiungi il primo allenamento, configura
-              gli esercizi e assegna i giorni della settimana.
+              Aggiungi il primo allenamento, configura gli
+              esercizi e assegna i giorni della settimana.
             </p>
           </div>
         ) : (
           <div className="space-y-3">
-            {workouts.map((workout) => (
-              <Link
-                key={workout.id}
-                to={`/workouts/${workout.id}`}
-                className="flex items-center justify-between gap-3 rounded-card border border-border-subtle bg-surface p-4"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold">
-                    {workout.name}
-                  </p>
+            {workouts.map((workout) => {
+              const editUrl =
+                `/workout-plans/${plan.id}` +
+                `/workouts/${workout.id}/edit`;
 
-                  <p className="mt-1 text-xs text-text-secondary">
-                    {workout.weekdays.length > 0
-                      ? [...workout.weekdays]
-                        .sort((a, b) => a - b)
-                        .map((day) => WEEKDAYS[day])
-                        .join(" · ")
-                      : "Nessun giorno assegnato"}
-                  </p>
+              const isDeleting =
+                deletingWorkoutId === workout.id;
+
+              return (
+                <div
+                  key={workout.id}
+                  className="flex min-w-0 items-center gap-2 rounded-card border border-border-subtle bg-surface p-3"
+                >
+                  <Link
+                    to={editUrl}
+                    className="flex min-w-0 flex-1 items-center justify-between gap-3 px-1 py-1"
+                  >
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold">
+                        {workout.name}
+                      </p>
+
+                      <p className="mt-1 text-xs text-text-secondary">
+                        {formatWeekdays(workout.weekdays)}
+                      </p>
+                    </div>
+
+                    <ChevronRight
+                      size={20}
+                      aria-hidden="true"
+                      className="shrink-0 text-text-secondary"
+                    />
+                  </Link>
+
+                  <button
+                    type="button"
+                    aria-label={`Elimina ${workout.name}`}
+                    title="Elimina allenamento"
+                    disabled={deletingWorkoutId !== null}
+                    onClick={() => handleDeleteWorkout(workout)}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border-subtle text-text-secondary transition-colors hover:border-danger hover:text-danger disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Trash2
+                      size={18}
+                      aria-hidden="true"
+                      className={isDeleting ? "animate-pulse" : ""}
+                    />
+                  </button>
                 </div>
-
-                <ChevronRight
-                  size={20}
-                  aria-hidden="true"
-                  className="shrink-0 text-text-secondary"
-                />
-              </Link>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
@@ -250,6 +333,7 @@ export function WorkoutPlan() {
         {plan.isActive ? (
           <div className="flex items-center gap-3 rounded-card border border-primary/30 bg-primary/10 p-4 text-primary">
             <CheckCircle2 size={22} aria-hidden="true" />
+
             <p className="text-sm font-semibold">
               Questa è la tua scheda corrente
             </p>
