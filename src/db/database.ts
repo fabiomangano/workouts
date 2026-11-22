@@ -6,6 +6,7 @@ import type {
   Exercise,
   ExerciseConfiguration,
   WorkoutSession,
+  SessionExercise,
   AppSettings,
   ExerciseImage,
 } from "./entities";
@@ -16,6 +17,7 @@ export type AppDatabase = Dexie & {
   exercises: EntityTable<Exercise, "id">;
   exerciseConfigurations: EntityTable<ExerciseConfiguration, "id">;
   workoutSessions: EntityTable<WorkoutSession, "id">;
+  sessionExercises: EntityTable<SessionExercise, "id">;
   appSettings: EntityTable<AppSettings, "id">;
   exerciseImages: EntityTable<ExerciseImage, "id">;
 };
@@ -25,17 +27,12 @@ export function createDatabase(name: string): AppDatabase {
 
   database.version(1).stores({
     workoutPlans: "id, startDate",
-
     workouts: "id, planId, [planId+order], *weekdays",
-
     exercises: "id, name, muscleGroup, equipment, imageId, type",
-
     exerciseConfigurations: "id, workoutId, exerciseId, [workoutId+order]",
-
     workoutSessions: "id, workoutId, status, startedAt, scheduledDate",
-
+    sessionExercises: "id, sessionId, [sessionId+order]",
     appSettings: "id",
-
     exerciseImages: "id",
   });
 

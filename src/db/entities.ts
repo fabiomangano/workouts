@@ -78,9 +78,24 @@ export interface ExerciseConfiguration {
 }
 
 /**
+ * Represents an exercise performed during a workout session.
+ * Stores a snapshot independent of the original workout configuration.
+ */
+export interface SessionExercise {
+  id: string;
+  sessionId: string;
+  exerciseId: string;
+  exerciseName: string;
+  order: number;
+  restSeconds: number;
+  notes?: string;
+  sets: SessionSet[];
+}
+
+/**
  * Represents an individual workout session.
- * Tracks its lifecycle and completed sets without storing
- * historical exercise performance data.
+ * Tracks its lifecycle and the last visited exercise.
+ * Exercise performance is stored separately in SessionExercise.
  */
 export interface WorkoutSession {
   id: string;
@@ -93,10 +108,8 @@ export interface WorkoutSession {
   startedAt: string;
   endedAt?: string;
   status: "in_progress" | "completed" | "cancelled";
-  /** Last visited exercise configuration, used to resume a session. */
-  lastExerciseConfigId?: string;
-  /** Maps exercise configuration IDs to completed set IDs. */
-  completedSets: Record<string, string[]>;
+  /** Last visited session exercise, used to resume a session. */
+  lastSessionExerciseId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -121,4 +134,15 @@ export interface ExerciseImage {
   id: string;
   data: Uint8Array;
   mimeType: string;
+}
+
+/**
+ * Represents a set performed during a workout session.
+ * Stores actual performance independently of the planned set.
+ */
+export interface SessionSet {
+  id: string;
+  reps: number;
+  weightKg: number | null;
+  completed: boolean;
 }

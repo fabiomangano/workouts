@@ -140,61 +140,27 @@ export const exerciseConfigurationApi = {
       validateOrder(changes.order);
     }
 
-    return db.transaction(
-      "rw",
-      db.exerciseConfigurations,
-      db.workoutSessions,
-      async () => {
-        const current = await db.exerciseConfigurations.get(id);
+    return db.transaction("rw", db.exerciseConfigurations, async () => {
+      const current = await db.exerciseConfigurations.get(id);
 
-        if (!current) {
-          throw new Error("Exercise configuration not found");
-        }
+      if (!current) {
+        throw new Error("Exercise configuration not found");
+      }
 
-        const updated: ExerciseConfiguration = {
-          ...current,
-          ...changes,
-          sets:
-            changes.sets !== undefined
-              ? cloneSets(changes.sets)
-              : cloneSets(current.sets),
-          updatedAt: new Date().toISOString(),
-        };
+      const updated: ExerciseConfiguration = {
+        ...current,
+        ...changes,
+        sets:
+          changes.sets !== undefined
+            ? cloneSets(changes.sets)
+            : cloneSets(current.sets),
+        updatedAt: new Date().toISOString(),
+      };
 
-        await db.exerciseConfigurations.put(updated);
+      await db.exerciseConfigurations.put(updated);
 
-        // Keep completed sets consistent with the new
-        // configuration if the set list changes.
-        if (changes.sets !== undefined) {
-          const validSetIds = new Set(updated.sets.map((set) => set.id));
-
-          const activeSessions = await db.workoutSessions
-            .where("workoutId")
-            .equals(current.workoutId)
-            .filter((session) => session.status === "in_progress")
-            .toArray();
-
-          for (const session of activeSessions) {
-            const completedSets = {
-              ...session.completedSets,
-            };
-
-            if (completedSets[id]) {
-              completedSets[id] = completedSets[id].filter((setId) =>
-                validSetIds.has(setId),
-              );
-
-              await db.workoutSessions.update(session.id, {
-                completedSets,
-                updatedAt: new Date().toISOString(),
-              });
-            }
-          }
-        }
-
-        return updated;
-      },
-    );
+      return updated;
+    });
   },
 
   async remove(id: string): Promise<void> {
