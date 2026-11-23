@@ -14,7 +14,7 @@ import {
 } from "../utils/backup";
 
 const BACKUP_TYPE = "gym-tracker-backup";
-const BACKUP_VERSION = 3;
+const BACKUP_VERSION = 4;
 
 async function readBackup(file: File) {
   if (file.size > backupLimits.archive) {
@@ -30,14 +30,12 @@ async function readBackup(file: File) {
   const manifestJson: unknown = JSON.parse(
     new TextDecoder("utf-8", { fatal: true }).decode(manifestBytes),
   );
-
   const dataJson: unknown = JSON.parse(
     new TextDecoder("utf-8", { fatal: true }).decode(dataBytes),
   );
 
   backupManifestSchema.parse(manifestJson);
   const data = backupDataSchema.parse(dataJson);
-
   validateZipEntries(zip, data);
 
   return { data, reader };
@@ -56,6 +54,7 @@ function validateBackupIntegrity(data: BackupData): void {
     exercises: data.exercises,
     exerciseConfigurations: data.exerciseConfigurations,
     workoutSessions: data.workoutSessions,
+    sessionExercises: data.sessionExercises,
     appSettings: data.appSettings,
     exerciseImages: data.exerciseImages,
   };
@@ -71,6 +70,8 @@ function validateBackupIntegrity(data: BackupData): void {
   const workoutIds = new Set(data.workouts.map((workout) => workout.id));
   const exerciseIds = new Set(data.exercises.map((exercise) => exercise.id));
   const imageIds = new Set(data.exerciseImages.map((image) => image.id));
+  const sessionIds = new Set(data.workoutSessions.map((session) => session.id));
+  const sessionExerciseIds = new Map<string, Set<string>>();
 
   for (const workout of data.workouts) {
     if (!planIds.has(workout.planId)) {
@@ -84,13 +85,11 @@ function validateBackupIntegrity(data: BackupData): void {
         `Configuration ${configuration.id} references a missing workout`,
       );
     }
-
     if (!exerciseIds.has(configuration.exerciseId)) {
       throw new Error(
         `Configuration ${configuration.id} references a missing exercise`,
       );
     }
-
     assertUniqueIds(
       configuration.sets.map((set) => set.id),
       `sets of configuration ${configuration.id}`,
@@ -103,7 +102,34 @@ function validateBackupIntegrity(data: BackupData): void {
     }
   }
 
-  // Historical sessions may reference deleted workouts.
+  for (const sessionExercise of data.sessionExercises) {
+    if (!sessionIds.has(sessionExercise.sessionId)) {
+      throw new Error(
+        `Session exercise ${sessionExercise.id} references a missing session`,
+      );
+    }
+    assertUniqueIds(
+      sessionExercise.sets.map((set) => set.id),
+      `sets of session exercise ${sessionExercise.id}`,
+    );
+    const ids =
+      sessionExerciseIds.get(sessionExercise.sessionId) ?? new Set<string>();
+    ids.add(sessionExercise.id);
+    sessionExerciseIds.set(sessionExercise.sessionId, ids);
+  }
+
+  for (const session of data.workoutSessions) {
+    if (
+      session.lastSessionExerciseId &&
+      !sessionExerciseIds.get(session.id)?.has(session.lastSessionExerciseId)
+    ) {
+      throw new Error(
+        `Session ${session.id} references a missing last session exercise`,
+      );
+    }
+  }
+
+  // Historical sessions and session exercises may reference deleted workouts/exercises.
 }
 
 async function readBackupImages(
@@ -117,14 +143,12 @@ async function readBackupImages(
       `images/${metadata.id}`,
       backupLimits.image,
     );
-
     if (
       bytes.byteLength === 0 ||
       !validateImageContent(bytes, metadata.mimeType)
     ) {
       throw new Error(`Invalid image content: ${metadata.id}`);
     }
-
     images.push({
       id: metadata.id,
       mimeType: metadata.mimeType,
@@ -147,6 +171,7 @@ export function createBackupApi(database: AppDatabase) {
         database.exercises,
         database.exerciseConfigurations,
         database.workoutSessions,
+        database.sessionExercises,
         database.appSettings,
         database.exerciseImages,
       ],
@@ -157,6 +182,7 @@ export function createBackupApi(database: AppDatabase) {
           exercises,
           exerciseConfigurations,
           workoutSessions,
+          sessionExercises,
           appSettings,
           exerciseImages,
         ] = await Promise.all([
@@ -165,6 +191,7 @@ export function createBackupApi(database: AppDatabase) {
           database.exercises.toArray(),
           database.exerciseConfigurations.toArray(),
           database.workoutSessions.toArray(),
+          database.sessionExercises.toArray(),
           database.appSettings.toArray(),
           database.exerciseImages.toArray(),
         ]);
@@ -175,6 +202,7 @@ export function createBackupApi(database: AppDatabase) {
           exercises,
           exerciseConfigurations,
           workoutSessions,
+          sessionExercises,
           appSettings,
           exerciseImages,
         };
@@ -183,7 +211,6 @@ export function createBackupApi(database: AppDatabase) {
 
     const { exerciseImages, ...records } = data;
 
-    // Ensure the builtin catalog has been initialized
     if (
       records.appSettings.length !== 1 ||
       records.appSettings[0].builtinCatalogVersion === undefined
@@ -191,7 +218,6 @@ export function createBackupApi(database: AppDatabase) {
       throw new Error("Database not initialized for backup");
     }
 
-    // Validate and normalize backup data
     const backupData = backupDataSchema.parse({
       ...records,
       exerciseImages: exerciseImages.map(({ id, mimeType }) => ({
@@ -200,7 +226,6 @@ export function createBackupApi(database: AppDatabase) {
       })),
     });
 
-    // Validate references between entities
     validateBackupIntegrity(backupData);
 
     zip.file(
@@ -211,7 +236,6 @@ export function createBackupApi(database: AppDatabase) {
         exportedAt: new Date().toISOString(),
       }),
     );
-
     zip.file("data.json", JSON.stringify(backupData));
 
     for (const image of exerciseImages) {
@@ -222,17 +246,13 @@ export function createBackupApi(database: AppDatabase) {
     return zip.generateAsync({
       type: "blob",
       compression: "DEFLATE",
-      compressionOptions: {
-        level: 6,
-      },
+      compressionOptions: { level: 6 },
     });
   }
 
   async function restoreAll(file: File): Promise<void> {
     const { data, reader } = await readBackup(file);
-
     validateBackupIntegrity(data);
-
     const exerciseImages = await readBackupImages(reader, data);
 
     await database.transaction(
@@ -243,6 +263,7 @@ export function createBackupApi(database: AppDatabase) {
         database.exercises,
         database.exerciseConfigurations,
         database.workoutSessions,
+        database.sessionExercises,
         database.appSettings,
         database.exerciseImages,
       ],
@@ -253,6 +274,7 @@ export function createBackupApi(database: AppDatabase) {
           database.exercises.clear(),
           database.exerciseConfigurations.clear(),
           database.workoutSessions.clear(),
+          database.sessionExercises.clear(),
           database.appSettings.clear(),
           database.exerciseImages.clear(),
         ]);
@@ -264,16 +286,14 @@ export function createBackupApi(database: AppDatabase) {
           data.exerciseConfigurations,
         );
         await database.workoutSessions.bulkAdd(data.workoutSessions);
+        await database.sessionExercises.bulkAdd(data.sessionExercises);
         await database.appSettings.bulkAdd(data.appSettings);
         await database.exerciseImages.bulkAdd(exerciseImages);
       },
     );
   }
 
-  return {
-    exportAll,
-    restoreAll,
-  };
+  return { exportAll, restoreAll };
 }
 
 export const backupApi = createBackupApi(db);

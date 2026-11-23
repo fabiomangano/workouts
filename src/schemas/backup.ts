@@ -65,10 +65,24 @@ const workoutSessionSchema = z.strictObject({
   startedAt: timestampSchema,
   endedAt: timestampSchema.optional(),
   status: z.enum(["in_progress", "completed", "cancelled"]),
-  lastExerciseConfigId: idSchema.optional(),
-  completedSets: z.record(z.string(), z.array(idSchema)),
+  lastSessionExerciseId: idSchema.optional(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
+});
+
+const sessionSetSchema = exerciseSetSchema.extend({
+  completed: z.boolean(),
+});
+
+const sessionExerciseSchema = z.strictObject({
+  id: idSchema,
+  sessionId: idSchema,
+  exerciseId: idSchema,
+  exerciseName: z.string(),
+  order: z.number().int().nonnegative(),
+  restSeconds: z.number().int().nonnegative(),
+  notes: z.string().optional(),
+  sets: z.array(sessionSetSchema),
 });
 
 const appSettingsSchema = z.strictObject({
@@ -90,7 +104,7 @@ const exerciseImageMetadataSchema = z.strictObject({
 
 export const backupManifestSchema = z.strictObject({
   type: z.literal("gym-tracker-backup"),
-  formatVersion: z.literal(3),
+  formatVersion: z.literal(4),
   exportedAt: timestampSchema,
 });
 
@@ -100,6 +114,7 @@ export const backupDataSchema = z.strictObject({
   exercises: z.array(exerciseSchema),
   exerciseConfigurations: z.array(exerciseConfigurationSchema),
   workoutSessions: z.array(workoutSessionSchema),
+  sessionExercises: z.array(sessionExerciseSchema),
   appSettings: z.array(appSettingsSchema),
   exerciseImages: z.array(exerciseImageMetadataSchema),
 });

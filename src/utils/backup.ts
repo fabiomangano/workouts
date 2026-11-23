@@ -12,10 +12,6 @@ export const backupLimits = {
   image: MAX_IMAGE_SIZE,
 };
 
-/**
- * Ensures that an identifier can safely be used
- * as a filename inside the backup archive.
- */
 export function assertSafeImageId(id: string): void {
   if (
     !id ||
@@ -29,88 +25,89 @@ export function assertSafeImageId(id: string): void {
   }
 }
 
-/**
- * Rejects unexpected files and invalid archive paths.
- */
 export function validateZipEntries(zip: JSZip, data: BackupData): void {
   const expectedFiles = new Set(["manifest.json", "data.json"]);
-
   for (const image of data.exerciseImages) {
     assertSafeImageId(image.id);
     expectedFiles.add(`images/${image.id}`);
   }
-
   for (const entry of Object.values(zip.files)) {
     if (entry.dir) {
-      if (entry.name !== "images/") {
+      if (entry.name !== "images/")
         throw new Error(`Unexpected directory: ${entry.name}`);
-      }
       continue;
     }
-
-    if (!expectedFiles.has(entry.name)) {
+    if (!expectedFiles.has(entry.name))
       throw new Error(`Unexpected file: ${entry.name}`);
-    }
   }
-
   for (const filename of expectedFiles) {
-    if (!zip.file(filename)) {
+    if (!zip.file(filename))
       throw new Error(`Missing backup file: ${filename}`);
-    }
   }
 }
 
-/**
- * Reads a ZIP entry incrementally, enforcing both
- * a per-file limit and a cumulative extraction limit.
- */
-
+/** Stream decompression so limits are checked before accumulating oversized entries. */
 export function createBackupReader(zip: JSZip) {
   let totalBytes = 0;
 
-  async function read(filename: string, maxBytes: number): Promise<Uint8Array> {
+  function read(filename: string, maxBytes: number): Promise<Uint8Array> {
     const entry = zip.file(filename);
+    if (!entry)
+      return Promise.reject(new Error(`Missing backup file: ${filename}`));
 
-    if (!entry) {
-      throw new Error(`Missing backup file: ${filename}`);
-    }
-
-    const bytes = await entry.async("uint8array");
-
-    if (bytes.byteLength > maxBytes) {
-      throw new Error(`Backup entry exceeds size limit: ${filename}`);
-    }
-
-    totalBytes += bytes.byteLength;
-
-    if (totalBytes > MAX_UNCOMPRESSED_SIZE) {
-      throw new Error("Backup exceeds the total extraction limit");
-    }
-
-    return bytes;
+    return new Promise<Uint8Array>((resolve, reject) => {
+      const chunks: Uint8Array[] = [];
+      let entryBytes = 0;
+      let settled = false;
+      const stream = entry.internalStream("uint8array");
+      function fail(error: Error) {
+        if (settled) return;
+        settled = true;
+        stream.pause();
+        reject(error);
+      }
+      stream.on("data", (chunk: Uint8Array) => {
+        if (settled) return;
+        entryBytes += chunk.byteLength;
+        totalBytes += chunk.byteLength;
+        if (entryBytes > maxBytes)
+          return fail(
+            new Error(`Backup entry exceeds size limit: ${filename}`),
+          );
+        if (totalBytes > MAX_UNCOMPRESSED_SIZE)
+          return fail(new Error("Backup exceeds the total extraction limit"));
+        chunks.push(chunk);
+      });
+      stream.on("error", (error: Error) => fail(error));
+      stream.on("end", () => {
+        if (settled) return;
+        settled = true;
+        const result = new Uint8Array(entryBytes);
+        let offset = 0;
+        for (const chunk of chunks) {
+          result.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        resolve(result);
+      });
+      stream.resume();
+    });
   }
 
   return { read };
 }
 
-/**
- * Checks that the binary header matches the declared MIME type.
- * This is a signature check, not a full image decoder.
- */
 export function validateImageContent(
   bytes: Uint8Array,
   mimeType: string,
 ): boolean {
   const startsWith = (signature: number[]) =>
     signature.every((byte, index) => bytes[index] === byte);
-
   switch (mimeType) {
     case "image/png":
       return startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-
     case "image/jpeg":
       return startsWith([0xff, 0xd8, 0xff]);
-
     case "image/webp":
       return (
         bytes.length >= 12 &&
@@ -120,7 +117,6 @@ export function validateImageContent(
         bytes[10] === 0x42 &&
         bytes[11] === 0x50
       );
-
     default:
       return false;
   }
