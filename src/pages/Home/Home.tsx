@@ -1,12 +1,7 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import type {
-  Workout,
-  WorkoutPlan,
-  WorkoutSession,
-} from "../../db";
+import type { Workout, WorkoutPlan, WorkoutSession } from "../../db";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import { workoutApi } from "../../apis/workout";
 import { workoutSessionApi } from "../../apis/workout-session";
@@ -24,14 +19,16 @@ type HomeData = {
   exerciseCount: number;
 };
 
-function getToday(): string {
-  const now = new Date();
-
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
+function getLocalDateKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
 
   return `${year}-${month}-${day}`;
+}
+
+function getToday(): string {
+  return getLocalDateKey(new Date());
 }
 
 function getTodayWeekday(): number {
@@ -41,10 +38,7 @@ function getTodayWeekday(): number {
 export function Home() {
   const navigate = useNavigate();
 
-  const [data, setData] = useState<HomeData>({
-    exerciseCount: 0,
-  });
-
+  const [data, setData] = useState<HomeData>({ exerciseCount: 0 });
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +51,7 @@ export function Home() {
         const activeSession = await workoutSessionApi.getInProgress();
         const activePlan = await workoutPlanApi.getActive();
 
-        // 1. Sessione in corso: priorità assoluta
+        // Una sessione in corso ha sempre la priorità.
         if (activeSession) {
           const exercises = await workoutSessionApi.getExercises(
             activeSession.id,
@@ -70,53 +64,42 @@ export function Home() {
               exerciseCount: exercises.length,
             });
           }
-
           return;
         }
 
-        // 2. Nessuna scheda attiva
         if (!activePlan) {
           if (!cancelled) {
             setData({ exerciseCount: 0 });
           }
-
           return;
         }
 
-        // 3. Allenamento programmato oggi
         const workouts = await workoutApi.getByWeekday(
           activePlan.id,
           getTodayWeekday(),
         );
-
         const todayWorkout = workouts[0];
 
         if (!todayWorkout) {
           if (!cancelled) {
-            setData({
-              plan: activePlan,
-              exerciseCount: 0,
-            });
+            setData({ plan: activePlan, exerciseCount: 0 });
           }
-
           return;
         }
 
-        // 4. Verifica sessioni completate oggi
+        const today = getToday();
         const [configurations, sessions] = await Promise.all([
-          exerciseConfigurationApi.getByWorkoutId(
-            todayWorkout.id,
-          ),
-          workoutSessionApi.getByWorkoutId(todayWorkout.id),
+          exerciseConfigurationApi.getByWorkoutId(todayWorkout.id),
+          workoutSessionApi.getByScheduledDate(today),
         ]);
 
-        const today = getToday();
-
+        // La data programmata, non la data di esecuzione, identifica
+        // la ricorrenza. Questo comprende gli allenamenti anticipati.
         const completedSession = sessions
           .filter(
             (session) =>
-              session.status === "completed" &&
-              session.scheduledDate === today,
+              session.workoutId === todayWorkout.id &&
+              session.status === "completed",
           )
           .sort((a, b) =>
             (b.endedAt ?? b.startedAt).localeCompare(
@@ -161,24 +144,17 @@ export function Home() {
     setError(null);
 
     try {
-      // Riprendi sessione
       if (data.session) {
         navigate(`/sessions/${data.session.id}`);
         return;
       }
 
-      // Visualizza riepilogo
       if (data.completedSession) {
-        navigate(
-          `/sessions/${data.completedSession.id}/summary`,
-        );
+        navigate(`/sessions/${data.completedSession.id}/summary`);
         return;
       }
 
-      // Avvia nuovo allenamento
-      if (!data.workout) {
-        return;
-      }
+      if (!data.workout) return;
 
       const session = await workoutSessionApi.start({
         workoutId: data.workout.id,
@@ -201,14 +177,11 @@ export function Home() {
     if (loading) {
       return (
         <div className="relative z-10 flex flex-1 items-center justify-center">
-          <p className="text-sm text-text-secondary">
-            Caricamento...
-          </p>
+          <p className="text-sm text-text-secondary">Caricamento...</p>
         </div>
       );
     }
 
-    // Sessione in corso
     if (data.session) {
       return (
         <ActiveWorkout
@@ -221,7 +194,6 @@ export function Home() {
       );
     }
 
-    // Nessuna scheda attiva
     if (!data.plan) {
       return (
         <NoWorkoutPlan
@@ -236,7 +208,6 @@ export function Home() {
       );
     }
 
-    // Giorno di riposo
     if (!data.workout) {
       return (
         <NoWorkoutPlan
@@ -247,20 +218,25 @@ export function Home() {
       );
     }
 
-    // Allenamento completato oggi
     if (data.completedSession) {
+      const executionDate = getLocalDateKey(
+        new Date(data.completedSession.startedAt),
+      );
+      const today = getToday();
+      const anticipated = executionDate < today;
+
       return (
         <ActiveWorkout
           workoutName={data.completedSession.workoutName}
           planName={data.plan.name}
           exerciseCount={data.exerciseCount}
-          status="completed"
+          status={anticipated ? "anticipated" : "completed"}
+          executionDate={anticipated ? data.completedSession.startedAt : undefined}
           onAction={() => void handleWorkoutAction()}
         />
       );
     }
 
-    // Allenamento da iniziare
     return (
       <ActiveWorkout
         workoutName={data.workout.name}
@@ -275,9 +251,7 @@ export function Home() {
   return (
     <section className="relative flex min-h-screen flex-1 flex-col overflow-hidden bg-app-bg">
       <PageBackground src="/images/woman-squat.jpg" />
-
       {renderContent()}
-
       {error && (
         <div
           role="alert"

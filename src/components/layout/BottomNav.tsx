@@ -1,12 +1,12 @@
 
 import { useEffect, useState } from "react";
 import {
+  CalendarDays,
   ChevronRight,
   Dumbbell,
   House,
   ListChecks,
   Plus,
-  Settings,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -31,6 +31,11 @@ const navigationItems: NavigationItem[] = [
     end: true,
   },
   {
+    to: "/sessions",
+    label: "Sessioni",
+    icon: CalendarDays,
+  },
+  {
     to: "/exercises",
     label: "Esercizi",
     icon: Dumbbell,
@@ -39,11 +44,6 @@ const navigationItems: NavigationItem[] = [
     to: "/workout-plans",
     label: "Schede",
     icon: ListChecks,
-  },
-  {
-    to: "/settings",
-    label: "Impostazioni",
-    icon: Settings,
   },
 ];
 
@@ -92,12 +92,10 @@ export function BottomNav() {
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
-  // Close the sheet when the route changes.
   useEffect(() => {
     setIsCreateOpen(false);
   }, [pathname]);
 
-  // Close with Escape and prevent background scrolling.
   useEffect(() => {
     if (!isCreateOpen) return;
 
@@ -125,7 +123,6 @@ export function BottomNav() {
 
   return (
     <>
-      {/* Overlay */}
       {isCreateOpen && (
         <div
           className="fixed inset-0 z-60 bg-black/65"
@@ -134,7 +131,6 @@ export function BottomNav() {
         />
       )}
 
-      {/* Create bottom sheet */}
       {isCreateOpen && (
         <div
           role="dialog"
@@ -156,7 +152,6 @@ export function BottomNav() {
           "
         >
           <div className="mx-auto w-full max-w-99.5">
-            {/* Drag indicator */}
             <div
               className="mx-auto mb-5 h-1 w-10 rounded-full bg-text-secondary/40"
               aria-hidden="true"
@@ -191,7 +186,6 @@ export function BottomNav() {
             </div>
 
             <div className="space-y-2">
-              {/* New workout plan */}
               <button
                 type="button"
                 onClick={() =>
@@ -237,7 +231,6 @@ export function BottomNav() {
                 />
               </button>
 
-              {/* New exercise */}
               <button
                 type="button"
                 onClick={() =>
@@ -287,7 +280,6 @@ export function BottomNav() {
         </div>
       )}
 
-      {/* Bottom navigation */}
       <div
         className="
           fixed
@@ -304,7 +296,7 @@ export function BottomNav() {
           className="
             bottom-navigation
             grid
-            grid-cols-[1fr_1fr_44px_1fr_1.25fr]
+            grid-cols-[1fr_1fr_44px_1fr_1fr]
             items-center
             gap-0
             px-2

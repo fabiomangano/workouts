@@ -10,6 +10,7 @@ interface BrowserNavProps {
 
 const NAV_ITEMS = [
   { label: "Home", to: "/", end: true },
+  { label: "Sessioni", to: "/sessions" },
   { label: "Esercizi", to: "/exercises" },
   { label: "Schede", to: "/workout-plans" },
   { label: "Impostazioni", to: "/settings" },
@@ -84,7 +85,6 @@ export function BrowserNav({
 
   return createPortal(
     <div className="fixed inset-0 z-50">
-      {/* Backdrop */}
       <button
         type="button"
         aria-label="Chiudi menu"
@@ -93,7 +93,6 @@ export function BrowserNav({
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
 
-      {/* Drawer */}
       <aside
         ref={drawerRef}
         role="dialog"
@@ -139,10 +138,9 @@ export function BrowserNav({
               end={"end" in item ? item.end : false}
               onClick={onClose}
               className={({ isActive }) =>
-                `flex items-center rounded-control px-4 py-3.5 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-surface-elevated text-primary"
-                    : "text-text-secondary hover:bg-surface hover:text-text-primary"
+                `flex items-center rounded-control px-4 py-3.5 text-sm font-medium transition-colors ${isActive
+                  ? "bg-surface-elevated text-primary"
+                  : "text-text-secondary hover:bg-surface hover:text-text-primary"
                 }`
               }
             >

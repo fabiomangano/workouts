@@ -32,6 +32,12 @@ const Workout = lazy(() =>
   })),
 );
 
+const Sessions = lazy(() =>
+  import("./pages/Sessions").then((m) => ({
+    default: m.Sessions,
+  })),
+);
+
 const WorkoutSession = lazy(() =>
   import("./pages/WorkoutSession").then((m) => ({
     default: m.WorkoutSession,
@@ -151,6 +157,10 @@ export default function App() {
             />
 
             {/* Workout sessions */}
+            <Route
+              path="sessions"
+              element={<Sessions />}
+            />
             <Route
               path="sessions/:sessionId"
               element={<WorkoutSession />}

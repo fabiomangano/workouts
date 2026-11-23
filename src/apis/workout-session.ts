@@ -1,7 +1,13 @@
 import { v4 as uuidv4 } from "uuid";
 
 import { db } from "../db";
-import type { WorkoutSession, SessionExercise, SessionSet } from "../db";
+import type {
+  Workout,
+  WorkoutPlan,
+  WorkoutSession,
+  SessionExercise,
+  SessionSet,
+} from "../db";
 
 type SessionStatus = WorkoutSession["status"];
 
@@ -12,6 +18,13 @@ type StartSessionInput = {
 
 type ExerciseChanges = Partial<Pick<SessionExercise, "restSeconds" | "sets">>;
 
+export interface ScheduledOccurrence {
+  workoutId: string;
+  scheduledDate: string;
+  status: "available" | "assigned";
+  sessionId?: string;
+}
+
 function createSessionSets(
   sets: Pick<SessionSet, "reps" | "weightKg">[],
 ): SessionSet[] {
@@ -21,6 +34,101 @@ function createSessionSets(
     weightKg: set.weightKg,
     completed: false,
   }));
+}
+
+function parseLocalDate(value: string): Date {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error("Invalid scheduled date");
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    throw new Error("Invalid scheduled date");
+  }
+
+  return date;
+}
+
+function toLocalDateKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function getIsoWeekday(date: Date): number {
+  return ((date.getDay() + 6) % 7) + 1;
+}
+
+function getWeekStart(date: Date): Date {
+  const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+  result.setDate(result.getDate() - (getIsoWeekday(result) - 1));
+
+  return result;
+}
+
+function isSameIsoWeek(a: Date, b: Date): boolean {
+  return toLocalDateKey(getWeekStart(a)) === toLocalDateKey(getWeekStart(b));
+}
+
+function isWithinPlanPeriod(dateKey: string, plan: WorkoutPlan): boolean {
+  return (
+    dateKey >= plan.startDate && (!plan.endDate || dateKey <= plan.endDate)
+  );
+}
+
+async function validateScheduledOccurrence(
+  workout: Workout,
+  scheduledDate: string,
+  executionDate: Date,
+  excludeSessionId?: string,
+): Promise<void> {
+  const scheduled = parseLocalDate(scheduledDate);
+
+  if (!isSameIsoWeek(scheduled, executionDate)) {
+    throw new Error("Scheduled date must belong to the execution week");
+  }
+
+  if (!workout.weekdays.includes(getIsoWeekday(scheduled))) {
+    throw new Error("Workout is not scheduled for the selected date");
+  }
+
+  const plan = await db.workoutPlans.get(workout.planId);
+
+  if (!plan) {
+    throw new Error("Workout plan not found");
+  }
+
+  if (!isWithinPlanPeriod(scheduledDate, plan)) {
+    throw new Error("Scheduled date is outside the workout plan period");
+  }
+
+  const sessions = await db.workoutSessions
+    .where("scheduledDate")
+    .equals(scheduledDate)
+    .toArray();
+
+  const alreadyAssigned = sessions.some(
+    (session) =>
+      session.id !== excludeSessionId &&
+      session.workoutId === workout.id &&
+      session.status !== "cancelled",
+  );
+
+  if (alreadyAssigned) {
+    throw new Error(
+      "This scheduled workout is already assigned to another session",
+    );
+  }
 }
 
 export const workoutSessionApi = {
@@ -48,11 +156,146 @@ export const workoutSessionApi = {
     return db.workoutSessions.where("scheduledDate").equals(date).toArray();
   },
 
+  async getScheduledOccurrences(
+    workoutId: string,
+    referenceDate: string,
+  ): Promise<ScheduledOccurrence[]> {
+    const reference = parseLocalDate(referenceDate);
+
+    return db.transaction(
+      "r",
+      db.workouts,
+      db.workoutPlans,
+      db.workoutSessions,
+      async () => {
+        const workout = await db.workouts.get(workoutId);
+
+        if (!workout) {
+          throw new Error("Workout not found");
+        }
+
+        const plan = await db.workoutPlans.get(workout.planId);
+
+        if (!plan) {
+          throw new Error("Workout plan not found");
+        }
+
+        const weekStart = getWeekStart(reference);
+
+        const occurrences: ScheduledOccurrence[] = [];
+
+        for (let offset = 0; offset < 7; offset++) {
+          const date = new Date(
+            weekStart.getFullYear(),
+            weekStart.getMonth(),
+            weekStart.getDate() + offset,
+          );
+
+          const weekday = getIsoWeekday(date);
+          const dateKey = toLocalDateKey(date);
+
+          if (!workout.weekdays.includes(weekday)) {
+            continue;
+          }
+
+          if (!isWithinPlanPeriod(dateKey, plan)) {
+            continue;
+          }
+
+          const sessions = await db.workoutSessions
+            .where("scheduledDate")
+            .equals(dateKey)
+            .toArray();
+
+          const assignedSession = sessions.find(
+            (session) =>
+              session.workoutId === workoutId && session.status !== "cancelled",
+          );
+
+          occurrences.push({
+            workoutId,
+            scheduledDate: dateKey,
+            status: assignedSession ? "assigned" : "available",
+            sessionId: assignedSession?.id,
+          });
+        }
+
+        return occurrences;
+      },
+    );
+  },
+
   getExercises(sessionId: string): Promise<SessionExercise[]> {
     return db.sessionExercises
       .where("[sessionId+order]")
       .between([sessionId, -Infinity], [sessionId, Infinity])
       .toArray();
+  },
+
+  async assignScheduledDate(
+    sessionId: string,
+    scheduledDate: string,
+  ): Promise<WorkoutSession> {
+    return db.transaction(
+      "rw",
+      db.workouts,
+      db.workoutPlans,
+      db.workoutSessions,
+      async () => {
+        const session = await db.workoutSessions.get(sessionId);
+
+        if (!session || session.status === "cancelled") {
+          throw new Error("Session not found or cancelled");
+        }
+
+        if (!session.workoutId) {
+          throw new Error("Session has no associated workout");
+        }
+
+        const workout = await db.workouts.get(session.workoutId);
+
+        if (!workout) {
+          throw new Error("Workout not found");
+        }
+
+        await validateScheduledOccurrence(
+          workout,
+          scheduledDate,
+          new Date(session.startedAt),
+          session.id,
+        );
+
+        const updated: WorkoutSession = {
+          ...session,
+          scheduledDate,
+          updatedAt: new Date().toISOString(),
+        };
+
+        await db.workoutSessions.put(updated);
+
+        return updated;
+      },
+    );
+  },
+
+  async clearScheduledDate(sessionId: string): Promise<WorkoutSession> {
+    return db.transaction("rw", db.workoutSessions, async () => {
+      const session = await db.workoutSessions.get(sessionId);
+
+      if (!session || session.status === "cancelled") {
+        throw new Error("Session not found or cancelled");
+      }
+
+      const updated: WorkoutSession = {
+        ...session,
+        scheduledDate: undefined,
+        updatedAt: new Date().toISOString(),
+      };
+
+      await db.workoutSessions.put(updated);
+
+      return updated;
+    });
   },
 
   async updateExercise(
@@ -112,9 +355,7 @@ export const workoutSessionApi = {
         const updated: SessionExercise = {
           ...exercise,
           ...changes,
-          sets: (changes.sets ?? exercise.sets).map((set) => ({
-            ...set,
-          })),
+          sets: (changes.sets ?? exercise.sets).map((set) => ({ ...set })),
         };
 
         await db.sessionExercises.put(updated);
@@ -127,11 +368,14 @@ export const workoutSessionApi = {
   async start(input: StartSessionInput): Promise<WorkoutSession> {
     return db.transaction(
       "rw",
-      db.workouts,
-      db.workoutSessions,
-      db.exerciseConfigurations,
-      db.exercises,
-      db.sessionExercises,
+      [
+        db.workoutPlans,
+        db.workouts,
+        db.workoutSessions,
+        db.exerciseConfigurations,
+        db.exercises,
+        db.sessionExercises,
+      ],
       async () => {
         const existing = await db.workoutSessions
           .where("status")
@@ -148,6 +392,12 @@ export const workoutSessionApi = {
           throw new Error("Workout not found");
         }
 
+        const now = new Date();
+
+        if (input.scheduledDate !== undefined) {
+          await validateScheduledOccurrence(workout, input.scheduledDate, now);
+        }
+
         const configurations = await db.exerciseConfigurations
           .where("[workoutId+order]")
           .between([workout.id, -Infinity], [workout.id, Infinity])
@@ -157,8 +407,6 @@ export const workoutSessionApi = {
           throw new Error("Workout has no exercises");
         }
 
-        // Find the most recent completed session
-        // belonging to the same workout.
         const completedSessions = await db.workoutSessions
           .where("workoutId")
           .equals(workout.id)
@@ -169,7 +417,6 @@ export const workoutSessionApi = {
           (b.endedAt ?? b.startedAt).localeCompare(a.endedAt ?? a.startedAt),
         )[0];
 
-        // Load the exercises performed in the previous session.
         const previousExercises = lastCompletedSession
           ? await db.sessionExercises
               .where("sessionId")
@@ -181,17 +428,17 @@ export const workoutSessionApi = {
           previousExercises.map((exercise) => [exercise.exerciseId, exercise]),
         );
 
-        const now = new Date().toISOString();
+        const timestamp = now.toISOString();
 
         const session: WorkoutSession = {
           id: uuidv4(),
           workoutId: workout.id,
           workoutName: workout.name,
           scheduledDate: input.scheduledDate,
-          startedAt: now,
+          startedAt: timestamp,
           status: "in_progress",
-          createdAt: now,
-          updatedAt: now,
+          createdAt: timestamp,
+          updatedAt: timestamp,
         };
 
         const sessionExercises: SessionExercise[] = [];
@@ -225,6 +472,7 @@ export const workoutSessionApi = {
         }
 
         await db.workoutSessions.add(session);
+
         await db.sessionExercises.bulkAdd(sessionExercises);
 
         return session;

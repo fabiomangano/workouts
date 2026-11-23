@@ -20,6 +20,9 @@ const pageConfig: Record<string, PageConfig> = {
   "/": {
     title: "Workouts",
   },
+  "/sessions": {
+    title: "Sessioni",
+  },
   "/exercises": {
     title: "Esercizi",
   },
@@ -36,6 +39,7 @@ const pageConfig: Record<string, PageConfig> = {
   },
   "/settings": {
     title: "Impostazioni",
+    backTo: "/",
   },
 };
 
@@ -214,6 +218,13 @@ export function AppShell() {
     matchPath("/sessions/:sessionId/summary", pathname),
   );
 
+  const showSettings =
+    !isWorkoutSession &&
+    (isHome ||
+      pathname === "/sessions" ||
+      isExercises ||
+      pathname === "/workout-plans");
+
   const openMenu = useCallback(() => {
     setIsMenuOpen(true);
   }, []);
@@ -232,6 +243,7 @@ export function AppShell() {
           sticky={!isStandalone}
           showMenu={!isStandalone && !isWorkoutSession}
           showAddExercise={isExercises}
+          showSettings={showSettings}
           onMenuClick={openMenu}
         />
 

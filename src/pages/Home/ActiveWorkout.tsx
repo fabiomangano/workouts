@@ -1,14 +1,10 @@
-
-import {
-  CheckCircle2,
-  Play,
-  RotateCcw,
-} from "lucide-react";
+import { CheckCircle2, Play, RotateCcw } from "lucide-react";
 
 export type WorkoutStatus =
   | "scheduled"
   | "in_progress"
-  | "completed";
+  | "completed"
+  | "anticipated";
 
 interface ActiveWorkoutProps {
   workoutName: string;
@@ -16,6 +12,7 @@ interface ActiveWorkoutProps {
   exerciseCount: number;
   status: WorkoutStatus;
   onAction: () => void;
+  executionDate?: string;
 }
 
 const statusConfig = {
@@ -34,7 +31,18 @@ const statusConfig = {
     actionLabel: "Visualizza riepilogo",
     Icon: CheckCircle2,
   },
+  anticipated: {
+    eyebrow: "Allenamento già anticipato",
+    actionLabel: "Visualizza riepilogo",
+    Icon: CheckCircle2,
+  },
 } as const;
+
+const EXECUTION_DATE_FORMATTER = new Intl.DateTimeFormat("it-IT", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
 
 export function ActiveWorkout({
   workoutName,
@@ -42,6 +50,7 @@ export function ActiveWorkout({
   exerciseCount,
   status,
   onAction,
+  executionDate,
 }: ActiveWorkoutProps) {
   const { eyebrow, actionLabel, Icon } = statusConfig[status];
 
@@ -55,14 +64,17 @@ export function ActiveWorkout({
         {workoutName}
       </h1>
 
-      <p className="mt-3 text-sm text-text-secondary">
-        {planName}
-      </p>
+      <p className="mt-3 text-sm text-text-secondary">{planName}</p>
 
       <p className="mt-2 text-sm text-text-secondary">
-        {exerciseCount}{" "}
-        {exerciseCount === 1 ? "esercizio" : "esercizi"}
+        {exerciseCount} {exerciseCount === 1 ? "esercizio" : "esercizi"}
       </p>
+
+      {status === "anticipated" && executionDate && (
+        <p className="mt-3 text-sm font-medium text-primary">
+          Eseguito in anticipo {EXECUTION_DATE_FORMATTER.format(new Date(executionDate))}
+        </p>
+      )}
 
       <button
         type="button"

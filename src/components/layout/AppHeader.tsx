@@ -1,6 +1,6 @@
 
 import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Settings } from "lucide-react";
 
 interface AppHeaderProps {
   title: string;
@@ -9,6 +9,7 @@ interface AppHeaderProps {
   sticky?: boolean;
   showMenu?: boolean;
   showAddExercise?: boolean;
+  showSettings?: boolean;
   onMenuClick?: () => void;
 }
 
@@ -19,17 +20,17 @@ export function AppHeader({
   sticky = false,
   showMenu = false,
   showAddExercise = false,
+  showSettings = false,
   onMenuClick,
 }: AppHeaderProps) {
   return (
     <header
-      className={`z-20 flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-[calc(20px+env(safe-area-inset-top))] ${
-        overlay
+      className={`z-20 flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-[calc(20px+env(safe-area-inset-top))] ${overlay
           ? "absolute inset-x-0 top-0"
           : sticky
             ? "sticky top-0 bg-app-bg"
             : "relative"
-      }`}
+        }`}
     >
       <div className="flex min-w-0 items-center gap-1">
         {backTo && (
@@ -38,7 +39,11 @@ export function AppHeader({
             aria-label="Torna indietro"
             className="-ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
+            <ArrowLeft
+              size={20}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
           </Link>
         )}
 
@@ -67,6 +72,21 @@ export function AppHeader({
               <path d="M12 5v14M5 12h14" />
             </svg>
             Nuovo
+          </Link>
+        )}
+
+        {showSettings && (
+          <Link
+            to="/settings"
+            aria-label="Apri impostazioni"
+            title="Impostazioni"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border-subtle bg-surface text-text-primary transition-colors hover:bg-surface-elevated hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <Settings
+              size={20}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
           </Link>
         )}
 
