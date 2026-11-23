@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom";
 import { ArrowLeft, Settings } from "lucide-react";
 
@@ -25,11 +24,11 @@ export function AppHeader({
 }: AppHeaderProps) {
   return (
     <header
-      className={`z-20 flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-[calc(20px+env(safe-area-inset-top))] ${overlay
-          ? "absolute inset-x-0 top-0"
+      className={`z-20 flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-[calc(0px+env(safe-area-inset-top))] ${overlay
+          ? "absolute inset-x-0 top-0 bg-transparent [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.65))]"
           : sticky
             ? "sticky top-0 bg-app-bg"
-            : "relative"
+            : "relative bg-app-bg"
         }`}
     >
       <div className="flex min-w-0 items-center gap-1">
@@ -39,11 +38,7 @@ export function AppHeader({
             aria-label="Torna indietro"
             className="-ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <ArrowLeft
-              size={20}
-              strokeWidth={2}
-              aria-hidden="true"
-            />
+            <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
           </Link>
         )}
 
@@ -80,13 +75,9 @@ export function AppHeader({
             to="/settings"
             aria-label="Apri impostazioni"
             title="Impostazioni"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border-subtle bg-surface text-text-primary transition-colors hover:bg-surface-elevated hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-primary transition-colors hover:bg-white/10 hover:text-primary active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <Settings
-              size={20}
-              strokeWidth={1.8}
-              aria-hidden="true"
-            />
+            <Settings size={24} strokeWidth={2} aria-hidden="true" />
           </Link>
         )}
 
@@ -96,7 +87,7 @@ export function AppHeader({
             onClick={onMenuClick}
             aria-label="Apri menu di navigazione"
             aria-haspopup="dialog"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border-subtle bg-surface text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border-subtle bg-surface text-text-primary transition-colors hover:bg-surface-elevated hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <svg
               aria-hidden="true"
