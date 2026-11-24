@@ -100,6 +100,7 @@ export function useExerciseReorder(enabled: boolean, ids: string[], onMove: (id:
         const next = rows[target + 1];
         const previous = rows[target - 1];
         const gap = next ? next.top - row.bottom : previous ? row.top - previous.bottom : 0;
+        if (event.pointerType === "touch") event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
         drag.current = {
           id, pointer: event.pointerId, y: event.clientY, startY: event.clientY,

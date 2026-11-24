@@ -186,6 +186,8 @@ export function ExerciseConfigurationStep({ exercises, settings, reordering, onC
           }
           return (
             <div key={id} data-reorder-dragging={dragging || undefined}
+              onContextMenu={dragging ? (event) => event.preventDefault() : undefined}
+              onDragStart={dragging ? (event) => event.preventDefault() : undefined}
               style={offset ? { transform: `translateY(${offset}px)` } : undefined}
               className={dragging ? "relative z-10 rounded-card shadow-lg ring-2 ring-primary" : reordering ? "motion-safe:transition-transform" : undefined}>
               <ExerciseCard item={item} settings={settings} expanded={!reordering && id === openId}
@@ -193,7 +195,9 @@ export function ExerciseConfigurationStep({ exercises, settings, reordering, onC
                 onChange={(value) => onChange(exercises.map((row) => row.exercise.id === id ? value : row))}
                 onRemove={() => { setOpenId(undefined); onRemove(index); }}
                 reorderHandle={reordering ? (
-                  <button type="button" className={`${iconButton} touch-none cursor-grab active:cursor-grabbing`}
+                  <button type="button" data-reorder-handle className={`${iconButton} cursor-grab active:cursor-grabbing`}
+                    onContextMenu={(event) => event.preventDefault()}
+                    onDragStart={(event) => event.preventDefault()}
                     aria-label={`Sposta ${name}`} aria-describedby="exercise-reorder-help exercise-reorder-keyboard"
                     aria-keyshortcuts="ArrowUp ArrowDown Home End" {...handle(id, name)}>
                     <GripVertical size={20} aria-hidden="true" />

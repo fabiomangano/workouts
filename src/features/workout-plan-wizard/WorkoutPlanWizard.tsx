@@ -185,7 +185,8 @@ export default function WorkoutPlanWizard() {
         const last = workouts.at(-1);
         if (last) {
           setCurrentId(last.id);
-          setWorkoutFromSummary(true);
+          // Back from the summary follows the wizard toward its first step.
+          setWorkoutFromSummary(false);
           go("configuration");
         } else {
           setPlanFromSummary(false);
@@ -229,7 +230,8 @@ export default function WorkoutPlanWizard() {
         setPlanFromSummary(false);
         go("summary");
       } else {
-        openNewWorkout(false);
+        if (current) openWorkout(current, false);
+        else openNewWorkout(false);
       }
     } else if (step === "workout") {
       go("selection");

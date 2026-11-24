@@ -201,6 +201,17 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await button("Aggiungi esercizi").count(), 0);
       assert.equal(await button("Rimuovi Affondi").count(), 0);
       const handles = page.getByRole("button", { name: /^Sposta / });
+      const gestures = await handles.first().evaluate((handle) => {
+        const style = getComputedStyle(handle);
+        const row = handle.closest("article");
+        return {
+          touchAction: style.touchAction,
+          userSelect: style.userSelect,
+          menuSuppressed: !handle.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })),
+          rowTouchAction: getComputedStyle(row).touchAction,
+        };
+      });
+      assert.deepEqual(gestures, { touchAction: "none", userSelect: "none", menuSuppressed: true, rowTouchAction: "auto" });
       await button("Sposta Affondi").press("ArrowDown");
       assert.equal(await handles.last().getAttribute("aria-label"), "Sposta Affondi");
       const from = await handles.last().boundingBox();

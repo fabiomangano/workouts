@@ -7,6 +7,18 @@
   }
 }
 
+/* Long-press on a reorder handle belongs to the app, including before drag activation. */
+[data-reorder-handle] {
+  touch-action: none;
+}
+
+[data-reorder-handle],
+[data-reorder-dragging] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 /* Native date inputs - iOS Safari / PWA */
 
 .native-date-input {
