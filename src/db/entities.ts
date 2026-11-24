@@ -5,8 +5,8 @@
 export interface WorkoutPlan {
   id: string;
   name: string;
-  startDate: string;
-  endDate?: string;
+  durationWeeks: number | null;
+  startDate?: string;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;

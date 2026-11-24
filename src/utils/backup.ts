@@ -59,6 +59,7 @@ export function createBackupReader(zip: JSZip) {
       const chunks: Uint8Array[] = [];
       let entryBytes = 0;
       let settled = false;
+           // @ts-ignore
       const stream = entry.internalStream("uint8array");
       function fail(error: Error) {
         if (settled) return;

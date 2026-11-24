@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -207,6 +206,7 @@ export function WorkoutPlan() {
 
           <Link
             to={`/workout-plans/${plan.id}/edit`}
+            state={{ returnTo: `/workout-plans/${plan.id}` }}
             aria-label="Modifica scheda"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border-subtle bg-surface text-text-primary"
           >
@@ -224,14 +224,12 @@ export function WorkoutPlan() {
 
             <div className="space-y-1">
               <p className="text-sm font-medium">
-                Periodo di validità
+                Durata
               </p>
 
               <p className="text-sm text-text-secondary">
-                Dal {formatDate(plan.startDate)}
-                {plan.endDate
-                  ? ` al ${formatDate(plan.endDate)}`
-                  : " · Senza scadenza"}
+                {plan.durationWeeks === null ? "Senza scadenza" : `${plan.durationWeeks} settimane`}
+                {plan.startDate ? ` · Dal ${formatDate(plan.startDate)}` : " · Non ancora iniziata"}
               </p>
             </div>
           </div>

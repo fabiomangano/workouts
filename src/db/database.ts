@@ -1,14 +1,8 @@
 import Dexie, { type EntityTable } from "dexie";
 
 import type {
-  WorkoutPlan,
-  Workout,
-  Exercise,
-  ExerciseConfiguration,
-  WorkoutSession,
-  SessionExercise,
-  AppSettings,
-  ExerciseImage,
+  WorkoutPlan, Workout, Exercise, ExerciseConfiguration,
+  WorkoutSession, SessionExercise, AppSettings, ExerciseImage,
 } from "./entities";
 
 export type AppDatabase = Dexie & {
@@ -26,7 +20,7 @@ export function createDatabase(name: string): AppDatabase {
   const database = new Dexie(name) as AppDatabase;
 
   database.version(1).stores({
-    workoutPlans: "id, startDate",
+    workoutPlans: "id, createdAt",
     workouts: "id, planId, [planId+order], *weekdays",
     exercises: "id, name, muscleGroup, equipment, imageId, type",
     exerciseConfigurations: "id, workoutId, exerciseId, [workoutId+order]",

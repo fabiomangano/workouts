@@ -1,257 +1,154 @@
-
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-
+import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { workoutPlanApi } from "../../apis/workout-plan";
 
-function getToday(): string {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
+import { planDurations } from "../../hooks/useWorkoutPlanCreation";
+import type { PlanFormDraft, WorkoutPlanCreation } from "../../hooks/useWorkoutPlanCreation";
 
-  return `${year}-${month}-${day}`;
-}
+type Duration = PlanFormDraft["duration"];
 
 export function CreateEditWorkoutPlan() {
   const { id } = useParams<{ id: string }>();
-  const isEditing = Boolean(id);
   const navigate = useNavigate();
-
-  const [name, setName] = useState("");
-  const [startDate, setStartDate] = useState(getToday);
-  const [endDate, setEndDate] = useState("");
-
-  const [isLoading, setIsLoading] = useState(isEditing);
+  const creation = useOutletContext<WorkoutPlanCreation | undefined>();
+  const [restoredDraft] = useState(creation?.plan);
+  const [name, setName] = useState(restoredDraft?.name ?? "");
+  const [defaultName, setDefaultName] = useState(restoredDraft?.defaultName ?? "Scheda 1");
+  const [duration, setDuration] = useState<Duration>(restoredDraft ? restoredDraft.duration : 8);
+  const [custom, setCustom] = useState(restoredDraft?.custom ?? "");
+  const [isLoading, setIsLoading] = useState(!restoredDraft);
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [validationError, setValidationError] = useState<string | null>(
-    null,
-  );
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!id) return;
-
+    if (restoredDraft) return;
     let cancelled = false;
-
     setIsLoading(true);
     setLoadError(null);
-
-    workoutPlanApi
-      .getById(id)
-      .then((plan) => {
-        if (cancelled) return;
-
-        if (!plan) {
-          setLoadError("Scheda non trovata.");
-          return;
-        }
-
-        setName(plan.name);
-        setStartDate(plan.startDate);
-        setEndDate(plan.endDate ?? "");
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setLoadError("Impossibile caricare la scheda.");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-
-  const handleSubmit = async (
-    event: FormEvent<HTMLFormElement>,
-  ) => {
-    event.preventDefault();
-
-    if (isLoading || isSaving || loadError) return;
-
     setValidationError(null);
+    async function load() {
+      try {
+        if (id) {
+          const plan = await workoutPlanApi.getById(id);
+          if (cancelled) return;
+          if (!plan) throw new Error("Scheda non trovata.");
+          setName(plan.name);
+          setDefaultName(plan.name);
+          const weeks = plan.durationWeeks;
+          if (weeks === null || weeks === 4 || weeks === 6 || weeks === 8 || weeks === 12) {
+            setDuration(weeks);
+            setCustom("");
+          } else {
+            setDuration("custom");
+            setCustom(String(weeks));
+          }
+        } else {
+          const plans = await workoutPlanApi.getAll();
+          if (cancelled) return;
+          const names = new Set(plans.map((plan) => plan.name.trim().toLowerCase()));
+          let next = plans.length + 1;
+          while (names.has(`scheda ${next}`)) next++;
+          const suggested = `Scheda ${next}`;
+          setDefaultName(suggested);
+          setName(suggested);
+          setDuration(8);
+          setCustom("");
+        }
+      } catch (error) {
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : "Impossibile caricare la scheda.");
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+    void load();
+    return () => { cancelled = true; };
+  }, [id, restoredDraft]);
 
-    const trimmedName = name.trim();
+  const formDisabled = isSaving || creation?.busy;
+  const form = { name, defaultName, duration, custom };
 
-    if (!trimmedName) {
-      setValidationError("Inserisci il nome della scheda.");
+  function updateForm(changes: Partial<PlanFormDraft>) {
+    const next = { ...form, ...changes };
+    setName(next.name);
+    setDuration(next.duration);
+    setCustom(next.custom);
+    creation?.setPlan(next);
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isLoading || formDisabled || loadError) return;
+    setValidationError(null);
+    const durationWeeks = duration === "custom" ? Number(custom) : duration;
+    if (durationWeeks !== null && (!Number.isSafeInteger(durationWeeks) || durationWeeks <= 0)) {
+      setValidationError("Inserisci un numero intero positivo di settimane.");
       return;
     }
-
-    if (!startDate) {
-      setValidationError("Inserisci la data di inizio.");
-      return;
-    }
-
-    if (endDate && endDate < startDate) {
-      setValidationError(
-        "La data di fine non può precedere quella di inizio.",
-      );
-      return;
-    }
-
+    if (creation && !creation.beginSave()) return;
     setIsSaving(true);
-
+    let advanced = false;
     try {
-      const input = {
-        name: trimmedName,
-        startDate,
-        endDate: endDate || undefined,
-      };
-
+      const input = { name: name.trim() || defaultName, durationWeeks };
       if (id) {
         await workoutPlanApi.update(id, input);
-        navigate(`/workout-plans/${id}`);
-      } else {
-        const plan = await workoutPlanApi.create(input);
-        navigate(`/workout-plans/${plan.id}`);
+        navigate(`/workout-plans/${id}`, { replace: true });
+      } else if (creation) {
+        const plan = creation.planId
+          ? await workoutPlanApi.update(creation.planId, input)
+          : await workoutPlanApi.create(input);
+        creation.setPlan(form);
+        creation.continueWith(plan.id);
+        advanced = true;
       }
     } catch (error) {
-      setValidationError(
-        error instanceof Error
-          ? error.message
-          : "Impossibile salvare la scheda.",
-      );
+      setValidationError(error instanceof Error ? error.message : "Impossibile salvare la scheda.");
     } finally {
-      setIsSaving(false);
+      creation?.endSave();
+      if (!advanced) setIsSaving(false);
     }
-  };
-
-  if (isLoading) {
-    return (
-      <p role="status" className="px-4 py-6 text-text-secondary">
-        Caricamento scheda...
-      </p>
-    );
   }
 
-  if (loadError) {
-    return (
-      <p role="alert" className="px-4 py-6 text-danger">
-        {loadError}
-      </p>
-    );
-  }
+  if (isLoading) return <p role="status" className="px-4 py-6 text-text-secondary">Caricamento scheda...</p>;
+  if (loadError) return <p role="alert" className="px-4 py-6 text-danger">{loadError}</p>;
 
-  const inputClassName =
-    "block box-border w-full min-w-0 max-w-full rounded-control border border-border-subtle bg-surface px-4 py-3 text-base text-text-primary outline-none transition-colors focus:border-primary";
+  const inputClassName = "block w-full min-w-0 rounded-control border border-border-subtle bg-surface px-4 py-3 text-base text-text-primary outline-none focus:border-primary";
 
   return (
-    <div className="mx-auto box-border w-full min-w-0 max-w-full px-4 pb-44 text-text-primary">
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="w-full min-w-0 max-w-full"
-      >
-        <div className="space-y-6">
-          {/* Name */}
-          <div className="min-w-0 space-y-2">
-            <label
-              htmlFor="plan-name"
-              className="block text-sm font-medium text-text-primary"
-            >
-              Nome scheda
-              <span className="ml-1 text-primary">*</span>
-            </label>
-
-            <input
-              id="plan-name"
-              type="text"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Es. Full Body 3 giorni"
-              autoComplete="off"
-              required
-              className={`${inputClassName} placeholder:text-text-secondary/70`}
-            />
-          </div>
-
-          {/* Dates */}
-          <div className="flex min-w-0 flex-col gap-6">
-            <div className="min-w-0 space-y-2">
-              <label
-                htmlFor="plan-start-date"
-                className="block text-sm font-medium text-text-primary"
-              >
-                Data inizio
-                <span className="ml-1 text-primary">*</span>
-              </label>
-
-              <input
-                id="plan-start-date"
-                type="date"
-                value={startDate}
-                onChange={(event) => setStartDate(event.target.value)}
-                required
-                className={`${inputClassName} native-date-input`}
-              />
-            </div>
-
-            <div className="min-w-0 space-y-2">
-              <label
-                htmlFor="plan-end-date"
-                className="block text-sm font-medium text-text-primary"
-              >
-                Data fine
-                <span className="ml-2 text-xs font-normal text-text-secondary">
-                  Opzionale
+    <form onSubmit={handleSubmit} noValidate className="flex w-full min-w-0 flex-1 flex-col px-4 pb-[calc(112px+env(safe-area-inset-bottom))] text-text-primary">
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <label htmlFor="plan-name" className="block text-sm font-medium">Nome</label>
+          <input id="plan-name" value={name} onChange={(event) => updateForm({ name: event.target.value })} placeholder={defaultName} autoComplete="off" disabled={formDisabled} className={inputClassName} />
+        </div>
+        <fieldset disabled={formDisabled} className="min-w-0 space-y-3">
+          <legend className="text-sm font-medium">Durata</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {planDurations.map((option) => (
+              <label key={String(option)} className="relative min-w-0 cursor-pointer">
+                <input type="radio" name="duration" checked={duration === option} onChange={() => updateForm({ duration: option })} className="peer sr-only" />
+                <span className={`flex min-h-12 items-center justify-center rounded-control border px-1 text-center text-sm font-semibold transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${duration === option ? "border-primary bg-primary text-app-bg" : "border-border-subtle bg-surface text-text-primary"}`}>
+                  {option === null ? "Illimitata" : option === "custom" ? "Altro" : `${option} sett.`}
                 </span>
               </label>
-
-              <input
-                id="plan-end-date"
-                type="date"
-                value={endDate}
-                min={startDate || undefined}
-                onChange={(event) => setEndDate(event.target.value)}
-                className={`${inputClassName} native-date-input`}
-              />
-            </div>
+            ))}
           </div>
-        </div>
-
-        {/* Workouts information */}
-        <div className="mt-8 min-w-0 rounded-card border border-border-subtle bg-surface px-4 py-4">
-          <p className="text-sm font-semibold text-text-primary">
-            Allenamenti
-          </p>
-
-          <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-            Dopo aver salvato la scheda potrai aggiungere
-            gli allenamenti, configurare gli esercizi
-            e assegnare i giorni della settimana.
-          </p>
-        </div>
-
-        {/* Errors */}
-        {validationError && (
-          <p
-            role="alert"
-            className="mt-6 rounded-control border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
-          >
-            {validationError}
-          </p>
-        )}
-
-        {/* Submit */}
-        <div className="mt-8">
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="flex w-full items-center justify-center rounded-control bg-primary px-4 py-4 text-sm font-semibold text-app-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            {isSaving
-              ? "Salvataggio..."
-              : isEditing
-                ? "Salva modifiche"
-                : "Salva scheda"}
-          </button>
-        </div>
-      </form>
-    </div>
+          {duration === "custom" && (
+            <div className="space-y-2">
+              <label htmlFor="custom-duration" className="block text-sm font-medium">Numero di settimane</label>
+              <input id="custom-duration" type="number" inputMode="numeric" min={1} step={1} value={custom} onChange={(event) => updateForm({ custom: event.target.value })} className={inputClassName} />
+            </div>
+          )}
+          <p className="text-sm text-text-secondary">{duration === null ? "La scheda non avrà una scadenza." : "La durata decorre dal primo allenamento completato."}</p>
+        </fieldset>
+        {validationError && <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">{validationError}</p>}
+      </div>
+      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-107.5 bg-app-bg px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))]">
+        <button type="submit" disabled={formDisabled} className="flex w-full items-center justify-center rounded-control bg-primary px-4 py-4 text-sm font-semibold text-app-bg disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          {isSaving ? "Salvataggio..." : id ? "Salva modifiche" : "Continua"}
+        </button>
+      </div>
+    </form>
   );
 }

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider } from "react-router-dom";
 import { AppShell, SplashScreen } from "./components/layout";
 
 
@@ -18,35 +18,44 @@ const CreateEditWorkoutPlan = lazy(() => import("./pages/CreateEditWorkoutPlan")
 const CreateEditWorkout = lazy(() => import("./pages/CreateEditWorkout").then((m) => ({ default: m.CreateEditWorkout })));
 const CreateEditWorkoutExercise = lazy(() => import("./pages/CreateEditWorkoutExercise").then((m) => ({ default: m.CreateEditWorkoutExercise })));
 
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <>
+      <Route
+        element={
+          <Suspense fallback={<div className="min-h-screen bg-app-bg" />}>
+            <AppShell />
+          </Suspense>
+        }
+      >
+        <Route index element={<Home />} />
+        <Route path="exercises" element={<Exercises />} />
+        <Route path="exercises/new" element={<CreateEditExercise />} />
+        <Route path="exercises/:id/edit" element={<CreateEditExercise />} />
+        <Route path="exercise/:id" element={<Exercise />} />
+        <Route path="workout-plans" element={<WorkoutPlans />} />
+        <Route path="workout-plans/new" element={<CreateEditWorkoutPlan />} />
+        <Route path="workout-plans/:id/edit" element={<CreateEditWorkoutPlan />} />
+        <Route path="workout-plans/:id" element={<WorkoutPlan />} />
+        <Route path="workout-plans/:planId/workouts/new" element={<CreateEditWorkout />} />
+        <Route path="workout-plans/:planId/workouts/:workoutId/edit" element={<CreateEditWorkout />} />
+        <Route path="workout-plans/:planId/workouts/:workoutId" element={<Workout />} />
+        <Route path="workout-plans/:planId/workouts/:workoutId/exercises/new" element={<CreateEditWorkoutExercise />} />
+        <Route path="workout-plans/:planId/workouts/:workoutId/exercises/:configurationId/edit" element={<CreateEditWorkoutExercise />} />
+        <Route path="sessions" element={<Sessions />} />
+        <Route path="sessions/:sessionId" element={<WorkoutSession />} />
+        <Route path="sessions/:sessionId/summary" element={<SessionSummary />} />
+        <Route path="settings" element={<Settings />} />
+      </Route>
+      <Route path="*" element={<></>} />
+    </>
+  ),
+);
+
 export default function App() {
   return (
     <SplashScreen>
-      <BrowserRouter>
-        <Suspense fallback={<div className="min-h-screen bg-app-bg" />}>
-          <Routes>
-            <Route element={<AppShell />}>
-              <Route index element={<Home />} />
-              <Route path="exercises" element={<Exercises />} />
-              <Route path="exercises/new" element={<CreateEditExercise />} />
-              <Route path="exercises/:id/edit" element={<CreateEditExercise />} />
-              <Route path="exercise/:id" element={<Exercise />} />
-              <Route path="workout-plans" element={<WorkoutPlans />} />
-              <Route path="workout-plans/new" element={<CreateEditWorkoutPlan />} />
-              <Route path="workout-plans/:id/edit" element={<CreateEditWorkoutPlan />} />
-              <Route path="workout-plans/:id" element={<WorkoutPlan />} />
-              <Route path="workout-plans/:planId/workouts/new" element={<CreateEditWorkout />} />
-              <Route path="workout-plans/:planId/workouts/:workoutId/edit" element={<CreateEditWorkout />} />
-              <Route path="workout-plans/:planId/workouts/:workoutId" element={<Workout />} />
-              <Route path="workout-plans/:planId/workouts/:workoutId/exercises/new" element={<CreateEditWorkoutExercise />} />
-              <Route path="workout-plans/:planId/workouts/:workoutId/exercises/:configurationId/edit" element={<CreateEditWorkoutExercise />} />
-              <Route path="sessions" element={<Sessions />} />
-              <Route path="sessions/:sessionId" element={<WorkoutSession />} />
-              <Route path="sessions/:sessionId/summary" element={<SessionSummary />} />
-              <Route path="settings" element={<Settings />} />
-            </Route>
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </SplashScreen>
   );
 }

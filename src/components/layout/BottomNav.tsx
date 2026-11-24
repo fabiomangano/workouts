@@ -20,10 +20,9 @@ interface NavigationItem {
 
 const navigationItems: NavigationItem[] = [
   { to: "/", label: "Home", icon: House, end: true },
+  { to: "/sessions", label: "Sessioni", icon: CalendarDays },
   { to: "/exercises", label: "Esercizi", icon: Dumbbell },
   { to: "/workout-plans", label: "Schede", icon: ListChecks },
-  { to: "/sessions", label: "Sessioni", icon: CalendarDays },
-
 ];
 
 function NavigationLink({ to, label, icon: Icon, end }: NavigationItem) {
@@ -77,8 +76,6 @@ export function BottomNav() {
   const [bubble, setBubble] = useState<{ left: number; width: number } | null>(null);
   const activeItem = getActiveItem(pathname);
 
-  const BUBBLE_INSET = 3;
-
   useLayoutEffect(() => {
     const nav = navRef.current;
     if (!nav) return;
@@ -91,10 +88,7 @@ export function BottomNav() {
         setBubble(null);
         return;
       }
-      setBubble({
-        left: link.offsetLeft + BUBBLE_INSET,
-        width: link.offsetWidth - BUBBLE_INSET * 2,
-      });
+      setBubble({ left: link.offsetLeft, width: link.offsetWidth });
     };
 
     updateBubble();
@@ -124,7 +118,7 @@ export function BottomNav() {
 
   function handleCreate(to: string) {
     setIsCreateOpen(false);
-    navigate(to);
+    navigate(to, { state: { returnTo: pathname } });
   }
 
   return (
@@ -211,7 +205,7 @@ export function BottomNav() {
             aria-label={isCreateOpen ? "Chiudi menu creazione" : "Apri menu creazione"}
             aria-expanded={isCreateOpen}
             aria-haspopup="dialog"
-            className="relative z-10 mx-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-app-bg transition-transform duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="relative z-10 mx-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-app-bg shadow-[0_4px_12px_rgba(0,0,0,0.35),0_0_28px_rgba(198,255,0,0.18)] transition-transform duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <Plus size={22} strokeWidth={2.5} aria-hidden="true" />
           </button>

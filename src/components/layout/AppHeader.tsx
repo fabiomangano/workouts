@@ -1,11 +1,14 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Settings } from "lucide-react";
-import { AppLogo } from "./AppLogo";
+import { ArrowLeft, Settings, X } from "lucide-react";
 
+const backClassName = "-ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 interface AppHeaderProps {
   title: string;
   backTo?: string;
+  closeTo?: string;
+  onBack?: () => void;
+  navigationDisabled?: boolean;
   overlay?: boolean;
   sticky?: boolean;
   showMenu?: boolean;
@@ -17,6 +20,9 @@ interface AppHeaderProps {
 export function AppHeader({
   title,
   backTo,
+  closeTo,
+  onBack,
+  navigationDisabled = false,
   overlay = false,
   sticky = false,
   showMenu = false,
@@ -26,36 +32,58 @@ export function AppHeader({
 }: AppHeaderProps) {
   return (
     <header
-      className={`z-20 flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-[calc(20px+env(safe-area-inset-top))] ${overlay
-        ? "absolute inset-x-0 top-0 bg-transparent [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.65))]"
-        : sticky
-          ? "sticky top-0 bg-app-bg"
-          : "relative bg-app-bg"
+      className={`z-20 flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-[calc(0px+env(safe-area-inset-top))] ${overlay
+          ? "absolute inset-x-0 top-0 bg-transparent [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.65))]"
+          : sticky
+            ? "sticky top-0 bg-app-bg"
+            : "relative bg-app-bg"
         }`}
     >
       <div className="flex min-w-0 items-center gap-1">
-        {backTo && (
-          <Link
-            to={backTo}
+        {onBack ? (
+          <button
+            type="button"
             aria-label="Torna indietro"
-            className="-ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            disabled={navigationDisabled}
+            onClick={onBack}
+            className={backClassName}
           >
             <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
-          </Link>
+          </button>
+        ) : (
+          backTo && (
+            <Link
+              to={backTo}
+              aria-label="Torna indietro"
+              className={backClassName}
+            >
+              <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
+            </Link>
+          )
         )}
-{/* 
-        {title === "Workouts" && !backTo && (
-          <AppLogo size={30} className="mr-2 shrink-0 text-primary" />
-        )} */}
+
         <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-text-primary">
           {title}
         </h1>
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        {closeTo && (
+          <Link
+            to={closeTo}
+            replace
+            aria-label="Chiudi"
+            aria-disabled={navigationDisabled || undefined}
+            onClick={navigationDisabled ? (event) => event.preventDefault() : undefined}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-primary transition-colors hover:bg-white/10 hover:text-primary active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <X size={23} strokeWidth={1.8} aria-hidden="true" />
+          </Link>
+        )}
         {showAddExercise && (
           <Link
             to="/exercises/new"
+            state={{ returnTo: "/exercises" }}
             className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <svg

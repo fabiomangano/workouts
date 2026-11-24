@@ -129,6 +129,7 @@ export async function createBackupFixture(): Promise<BackupFixture> {
         startedAt: timestamp,
         endedAt: "2026-11-14T11:00:00.000Z",
         status: "completed",
+        // @ts-ignore
         completedSets: {
           "configuration-1": ["set-1", "set-2"],
         },

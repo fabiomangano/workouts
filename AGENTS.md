@@ -1,0 +1,124 @@
+# Workouts
+
+Workouts è un diario personale di allenamento. La SPA gestisce catalogo esercizi, schede, allenamenti programmati, sessioni e storico. Questa guida descrive il codice nella working tree, comprese le modifiche già presenti al momento dell'analisi. Le indicazioni sull'ultimo commit sono esplicitate dove servono a spiegare una regressione.
+
+## Stack e organizzazione
+
+### Regole operative per gli agenti
+
+- Progettare mobile-first e considerare iPhone in modalità PWA standalone per layout, navigazione e interazioni. Ridurre i passaggi richiesti all'utente e mantenere conferme mirate per azioni distruttive, come la sostituzione dei dati durante un ripristino.
+- Trattare il funzionamento completamente offline come requisito di progetto. Ogni nuova funzione deve poter usare dati e risorse locali. Non introdurre backend, sincronizzazione o servizi remoti. Le lacune offline già presenti sono elencate nella sezione PWA.
+- Preferire soluzioni semplici e manutenibili. Riutilizzare componenti condivisi, API locali e design token esistenti. Introdurre astrazioni solo quando risolvono un'esigenza concreta del task.
+- Limitare le modifiche al task richiesto e preservare il lavoro già presente nella working tree. Non introdurre dipendenze senza approvazione e non effettuare commit automaticamente.
+- Al termine di ogni implementazione, eseguire build, lint e test disponibili. Riepilogare i file modificati, gli esiti dei controlli e gli eventuali impedimenti, distinguendo i problemi preesistenti dalle regressioni.
+
+### Stack e responsabilità
+
+- React 19, TypeScript 6 e Vite 8, con moduli ESM e gestione delle dipendenze tramite npm e `package-lock.json`. React Router DOM 7 gestisce le rotte.
+- Tailwind CSS 4 tramite il plugin Vite. Lucide React fornisce icone. Il manifest delle dipendenze include anche primitive Radix UI, Motion, Recharts, `clsx` e `tailwind-merge`.
+- IndexedDB tramite Dexie 4, con `dexie-react-hooks` per le query reattive. UUID v4 per gli ID generati dalle API, Zod per la validazione dei backup e JSZip per gli archivi.
+- `src/main.tsx` avvia l'inizializzazione del DB e monta React in `StrictMode`. `src/App.tsx` definisce le rotte.
+- `src/pages/` raggruppa le viste per funzionalità, di norma con un componente TSX e un `index.tsx` che lo riesporta. `src/components/layout/` contiene shell, header, navigazione e splash. `src/components/shared/` raccoglie soprattutto componenti per foto e video degli esercizi.
+- `src/apis/` contiene le operazioni applicative locali, incluse regole di dominio e transazioni. `src/db/` contiene tipi, schema e inizializzazione. `src/data/` contiene il catalogo incorporato e `src/constants/` le costanti del dominio esercizi.
+- `src/hooks/` contiene logica React riutilizzabile. `src/utils/` contiene helper per immagini, video, download e backup. `src/schemas/` contiene gli schemi Zod del backup. Gli asset statici sono in `public/`, gli stili di base in `src/styles/` e la configurazione di build, PWA e test in `vite.config.ts`.
+
+## Modello dati e persistenza
+
+`src/db/database.ts` espone `createDatabase(name)` e il singleton `db` con nome `Workouts`. Lo schema Dexie è alla versione 1. Tutte le tabelle usano `id` come chiave primaria.
+
+| Tabella | Contenuto e relazioni | Indici oltre a `id` |
+| --- | --- | --- |
+| `workoutPlans` | Scheda con nome, flag di attività, durata in settimane facoltativa a livello di valore (`number \| null`) e `startDate` opzionale. | `createdAt` |
+| `workouts` | Allenamento di una scheda tramite `planId`, con ordine e giorni da 1 (lunedì) a 7 (domenica). | `planId`, `[planId+order]`, `*weekdays` (multi-entry) |
+| `exercises` | Catalogo `builtin` o `custom`, con tipo `strength`, `mobility` o `stretching`, muscoli, attrezzatura e media opzionali. | `name`, `muscleGroup`, `equipment`, `imageId`, `type` |
+| `exerciseConfigurations` | Associazione tra allenamento ed esercizio, con ordine, recupero, note e serie pianificate incorporate. | `workoutId`, `exerciseId`, `[workoutId+order]` |
+| `workoutSessions` | Sessione con stato `in_progress`, `completed` o `cancelled`, nome dell'allenamento salvato al momento della sessione, data programmata opzionale e riferimento all'ultimo esercizio visitato. `workoutId` è opzionale per conservare lo storico. | `workoutId`, `status`, `startedAt`, `scheduledDate` |
+| `sessionExercises` | Copia dei dati dell'esercizio per la sessione, con serie effettive e flag `completed` per serie. | `sessionId`, `[sessionId+order]` |
+| `appSettings` | Record singleton `app` con valori predefiniti, incrementi e versione del catalogo. | |
+| `exerciseImages` | Immagini locali come `Uint8Array` e MIME type, collegate agli esercizi tramite `imageId`. | |
+
+- Le API gestiscono le relazioni con ID e applicano le regole di dominio. L'attivazione di una scheda disattiva le altre nella stessa transazione, richiede almeno un allenamento programmato, impedisce sovrapposizioni dei giorni e richiede esercizi per ciascun allenamento programmato. La rimozione di una scheda elimina allenamenti e configurazioni, scollega le sessioni storiche e si ferma se trova una sessione in corso.
+- Le serie memorizzano il peso in chilogrammi, con `null` per un peso non specificato. I recuperi sono in secondi. I timestamp sono stringhe ISO e `scheduledDate` usa una data di calendario `YYYY-MM-DD`.
+- `initializeDatabase` apre il DB e, in una transazione, crea le impostazioni mancanti e inserisce gli esercizi incorporati con ID assenti quando la versione del catalogo avanza. Il catalogo è alla versione 4, distinta dalla versione Dexie. A parità di versione, un esercizio incorporato eliminato resta assente al riavvio.
+
+## Convenzioni di sviluppo
+
+- Seguire i confini già presenti. Le pagine orchestrano viste e interazioni, le API applicano le regole di dominio e le transazioni, i tipi delle entità sono in `src/db/entities.ts`. Usare le transazioni Dexie quando più scritture formano una singola operazione.
+- Usare import relativi e `import type` per i tipi. Componenti e pagine usano PascalCase, gli hook il prefisso `use` e i moduli API nomi di dominio in kebab-case. I componenti pagina sono per lo più export nominati. `useExercises` è definito nel file `useEsercises.ts`.
+- `tsconfig.app.json` usa target ES2023, JSX automatico, risoluzione `bundler` e `verbatimModuleSyntax`. ESLint applica le configurazioni raccomandate JavaScript, TypeScript, React Hooks e React Refresh. Rispettare le dipendenze degli hook e derivare dal render i valori calcolabili da props e stato.
+- Le pagine usano stato e hook React. Il catalogo usa `useLiveQuery` tramite `useExercises`, mentre altre viste caricano i dati in modo asincrono attraverso le API e tengono in stato caricamento, dati ed errori.
+- Mantenere le etichette dell'interfaccia in italiano e riusare i token semantici. Per le immagini locali, seguire il flusso di ottimizzazione via canvas, persistenza in byte e rilascio degli URL oggetto al cleanup.
+- Quando cambia un'entità persistita, verificare insieme indici Dexie, lettura dei record già presenti, API che la consumano, validazione ZIP e fixture. I test usano database isolati creati con `createDatabase`.
+
+## Errori, caricamento e feedback
+
+- Distinguere caricamento, risultati vuoti, record mancanti, errori e salvataggi in corso. `Home` e `WorkoutSession` gestiscono gli errori nelle operazioni asincrone e mostrano un messaggio italiano di ripiego se l'eccezione non è un `Error`.
+- Per i caricamenti avviati da effetti, seguire il cleanup già usato nelle pagine per ignorare risultati arrivati dopo lo smontaggio o un cambio di parametri. `Settings` usa `busy` per evitare azioni sovrapposte e lo azzera in `finally`. Rende gli errori con `role="alert"` e gli esiti positivi con `role="status"`.
+- Il fallback di `Suspense` indica l'attesa del modulo della pagina. Gestire nella vista il caricamento dei dati e le operazioni utente. Nel catalogo, `useExercises` considera il risultato `undefined` come caricamento.
+
+## Design system
+
+`src/index.css` importa Tailwind e `theme.css`, `globals.css`, `effects.css`. I token sono definiti in `src/styles/theme.css` tramite `@theme` e alimentano utility come `bg-app-bg`, `text-text-secondary` e `rounded-control`.
+
+| Token | Valore |
+| --- | --- |
+| `app-bg`, `surface`, `surface-elevated` | `#090a09`, `#1b1d1b`, `#292c29` |
+| `text-primary`, `text-secondary` | `#f5f5f5`, `#a3a6a3` |
+| `primary`, `success`, `danger` | `#c6ff00`, `#42d89a`, `#ff555f` |
+| `border-subtle` | `#343834` |
+| raggi `card`, `control` | `1.25rem`, `0.875rem` |
+| testo da `xs` a `4xl` | `0.75rem`, `0.875rem`, `1rem`, `1.25rem`, `1.5625rem`, `1.9375rem`, `2.4375rem`, `3.0625rem` |
+
+La famiglia sans parte da Inter, con fallback di sistema e nessun caricamento esplicito di Inter nel progetto. Il layout è mobile-first e centrato con larghezza massima nella shell. Gli effetti condivisi includono `.surface-glass`, `.glow-primary` e `.bottom-navigation`. Alcune superfici e lo splash usano valori inline o letterali.
+
+Riusare `AppHeader`, `AppLogo` e `Breadcrumbs` per gli elementi di layout. Per i media degli esercizi, partire da `ExerciseMedia`, `ExerciseVideoPreview`, `ExerciseVideoOverlay`, `ExerciseVideoPlayer` e `PhotoCredit`. Le viste compongono card e controlli con utility Tailwind e token semantici.
+
+## Navigazione
+
+- `BrowserRouter` monta le pagine in lazy loading sotto `AppShell` via `Outlet`. `Suspense` usa uno sfondo a schermo intero. Le sezioni principali sono `/`, `/sessions`, `/exercises`, `/workout-plans` e `/settings`.
+- Il dettaglio del catalogo usa `/exercise/:id`, mentre creazione e modifica usano `/exercises/new` e `/exercises/:id/edit`. Allenamenti e configurazioni usano URL sotto `/workout-plans/:planId/workouts`. Sessione e riepilogo usano `/sessions/:sessionId` e `/sessions/:sessionId/summary`.
+- La shell definisce titolo, destinazione del ritorno e modalità `flow`. I flussi nascondono la navigazione principale. Per chiudere un form, la shell usa `location.state.returnTo` quando è un percorso interno accettato, con ripiego sulla destinazione configurata. Le sessioni usano il proprio ritorno esplicito.
+- In modalità standalone, `BottomNav` mostra Home, Sessioni, Esercizi, Schede e il pulsante centrale per creare una scheda o un esercizio. Nel browser, l'header apre il drawer `BrowserNav`, che include anche Impostazioni e gestisce focus, Escape e blocco dello scroll. Se si aggiunge una rotta, verificare anche i metadati della shell e i relativi link.
+- Con `BrowserRouter`, l'hosting deve servire `index.html` per gli URL dell'app aperti direttamente. Workbox fornisce il fallback per le navigazioni già sotto il controllo del service worker. La tabella delle rotte non contiene una pagina catch-all.
+
+## Backup e ripristino
+
+- `Settings` contiene il flusso di download ZIP e selezione del file da ripristinare. Dopo un ripristino riuscito aggiorna le preferenze visualizzate e chiede di ricaricare l'app per aggiornare le altre schermate.
+- L'ultimo commit espone `createBackupApi(database)` e `backupApi`. `exportAll` legge le tabelle in una transazione e genera un archivio ZIP v4 con `manifest.json`, `data.json` e immagini in `images/<id>`. `restoreAll` valida il contenuto prima di sostituire integralmente le tabelle in una transazione. I test verificano anche la conservazione dei dati in caso di backup non valido.
+- Gli schemi Zod verificano manifest e dati. Gli helper in `src/utils/backup.ts` applicano limiti di dimensione, controlli sui nomi e sulle voci ZIP e validazione dei contenuti delle immagini. Tenere allineati entità, schema ZIP, fixture e compatibilità del formato quando si interviene su dati persistiti.
+- Nella working tree gli export del backup sono assenti, quindi i flussi e i test che li importano sono bloccati. L'implementazione descritta sopra documenta il comportamento nel commit, mentre gli schemi e gli helper sono ancora presenti nella working tree.
+
+## PWA, offline e iOS
+
+- `vite-plugin-pwa` genera manifest e service worker in build, con registrazione `autoUpdate`. Il manifest usa `display: standalone`, `start_url: /`, `scope: /` e icone PNG da 192 e 512 px, con variante maskable.
+- Workbox configura il precache per JS, CSS, HTML, SVG, PNG, WebP e ICO, con `navigateFallback: /index.html`. I dati utente e le immagini caricate restano in IndexedDB. Il catalogo incorporato arriva con il bundle. Le funzioni locali dipendono dalla disponibilità del DB e, per il caricamento offline dell'app, da un precache già popolato. Il codice non configura un backend, sincronizzazione o cache a runtime.
+- I video YouTube e TikTok e le miniature YouTube richiedono rete. Anche la foto locale della Home, `public/images/woman-squat.jpg`, è esclusa dai glob di precache malgrado il preload HTML.
+- `index.html` imposta `viewport-fit=cover`, la modalità web app Apple, la status bar `black-translucent` e l'Apple touch icon. Shell, navigazione e overlay usano gli inset superiori o inferiori con `env(safe-area-inset-*)`. `useStandalone` riconosce sia `navigator.standalone` sia `display-mode: standalone`. Lo splash in modalità installata rispetta `prefers-reduced-motion`.
+- I test WebKit verificano operazioni sul DB e sul backup a livello browser. La configurazione non include controlli end-to-end per installazione, safe area o avvio offline su un dispositivo iOS.
+
+## Comandi e verifiche
+
+| Comando | Effetto |
+| --- | --- |
+| `npm ci` | Installa le dipendenze dal lockfile. |
+| `npm run dev` | Avvia Vite in sviluppo. |
+| `npm run build` | Esegue `tsc -b`, poi produce il bundle Vite e gli asset PWA in `dist/`. |
+| `npm run preview` | Serve localmente la build prodotta. |
+| `npm run lint` | Esegue ESLint per TypeScript e React, con `dist/` esclusa. |
+| `npm run test:install-browsers` | Installa Chromium e WebKit per Playwright. |
+| `npm test` | Esegue Vitest in modalità browser headless su Chromium e WebKit. |
+| `npm run test:watch` | Avvia Vitest in modalità watch. |
+| `npm run test:chromium` | Esegue Vitest limitando il browser a Chromium. |
+
+Vitest seleziona `src/**/*.test.ts`; le suite coprono IndexedDB, rollback, inizializzazione e backup. Le fixture e gli helper del DB sono sotto `src/db/__tests__/`, i test del backup sotto `src/apis/__tests__/`. Gli screenshot in `.vitest/attachments/` sono artefatti già versionati.
+
+## Incongruenze rilevate
+
+- **Build fallita.** `src/apis/backup.ts` contiene definizioni Zod equivalenti a quelle in `src/schemas/backup.ts`, ma ha perso `backupApi` e `createBackupApi`, ancora importati da Impostazioni e dai test.
+- **Pianificazione e compatibilità dei dati.** `workout-session.ts` tratta `startDate` come obbligatoria e legge `endDate`, rimossa dal tipo. La creazione e l'attivazione attuali non valorizzano `startDate`. Il modello e lo schema ZIP richiedono `durationWeeks`, che manca in una fixture. Dexie è ancora alla versione 1 senza conversione esplicita per i record precedenti. Lo schema ZIP stretto continua a dichiarare il formato v4 dopo il cambio dei campi della scheda.
+- **Avvio.** `main.tsx` avvia l'inizializzazione senza attenderla prima del render. In caso di errore, il bootstrap scrive in console. Lo splash è temporizzato e non rappresenta lo stato di inizializzazione.
+- **Feedback incompleto.** `useExercises` espone `error` e `isLoadingMore`, ma restituisce sempre `null` e `false` per quei campi. Le sezioni della lista dedicate a questi stati non ricevono indicazioni dall'hook. In `Settings`, un errore nel caricamento iniziale può lasciare visibile anche il messaggio «Caricamento...».
+- **Aspetto PWA.** `index.html` contiene due meta `theme-color` con valori diversi. Il manifest usa `#080909`, mentre il token `app-bg` usa `#090a09`.
+- **Lint fallito.** ESLint ha restituito nove errori, sette per aggiornamenti sincroni dello stato negli effetti e due per `@ts-ignore`.
+- **Test non eseguiti.** `npm test` si è fermato prima di avviare le suite perché l'ambiente ha negato a Vitest l'apertura della porta locale (`listen EPERM`).
+- **Documentazione e confini.** Il README è ancora quello del template Vite. `src/utils/index.ts` riesporta un helper da `src/db/__tests__/`.

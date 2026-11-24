@@ -1,4 +1,3 @@
-
 import { Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -9,6 +8,7 @@ interface NoWorkoutPlanProps {
   action?: {
     label: string;
     to: string;
+    state?: { returnTo: string };
   };
 }
 
@@ -25,20 +25,18 @@ export function NoWorkoutPlan({
           {eyebrow}
         </p>
       )}
-
       <h1 className="text-3xl font-bold leading-[1.1] tracking-tight">
         {title}
       </h1>
-
       {description && (
         <p className="mt-4 text-sm text-text-secondary">
           {description}
         </p>
       )}
-
       {action && (
         <Link
           to={action.to}
+          state={action.state}
           aria-label={action.label}
           className="mt-7 flex size-16 items-center justify-center rounded-full bg-primary text-app-bg shadow-[0_0_28px_rgba(198,255,0,0.18)] transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >

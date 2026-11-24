@@ -23,7 +23,6 @@ function getLocalDateKey(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-
   return `${year}-${month}-${day}`;
 }
 
@@ -37,7 +36,6 @@ function getTodayWeekday(): number {
 
 export function Home() {
   const navigate = useNavigate();
-
   const [data, setData] = useState<HomeData>({ exerciseCount: 0 });
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
@@ -45,129 +43,69 @@ export function Home() {
 
   useEffect(() => {
     let cancelled = false;
-
     async function loadHome() {
       try {
         const activeSession = await workoutSessionApi.getInProgress();
         const activePlan = await workoutPlanApi.getActive();
-
         // Una sessione in corso ha sempre la priorità.
         if (activeSession) {
-          const exercises = await workoutSessionApi.getExercises(
-            activeSession.id,
-          );
-
+          const exercises = await workoutSessionApi.getExercises(activeSession.id);
           if (!cancelled) {
-            setData({
-              plan: activePlan,
-              session: activeSession,
-              exerciseCount: exercises.length,
-            });
+            setData({ plan: activePlan, session: activeSession, exerciseCount: exercises.length });
           }
           return;
         }
-
         if (!activePlan) {
-          if (!cancelled) {
-            setData({ exerciseCount: 0 });
-          }
+          if (!cancelled) setData({ exerciseCount: 0 });
           return;
         }
-
-        const workouts = await workoutApi.getByWeekday(
-          activePlan.id,
-          getTodayWeekday(),
-        );
+        const workouts = await workoutApi.getByWeekday(activePlan.id, getTodayWeekday());
         const todayWorkout = workouts[0];
-
         if (!todayWorkout) {
-          if (!cancelled) {
-            setData({ plan: activePlan, exerciseCount: 0 });
-          }
+          if (!cancelled) setData({ plan: activePlan, exerciseCount: 0 });
           return;
         }
-
         const today = getToday();
         const [configurations, sessions] = await Promise.all([
           exerciseConfigurationApi.getByWorkoutId(todayWorkout.id),
           workoutSessionApi.getByScheduledDate(today),
         ]);
-
         // La data programmata, non la data di esecuzione, identifica
         // la ricorrenza. Questo comprende gli allenamenti anticipati.
         const completedSession = sessions
-          .filter(
-            (session) =>
-              session.workoutId === todayWorkout.id &&
-              session.status === "completed",
-          )
-          .sort((a, b) =>
-            (b.endedAt ?? b.startedAt).localeCompare(
-              a.endedAt ?? a.startedAt,
-            ),
-          )[0];
-
+          .filter((session) => session.workoutId === todayWorkout.id && session.status === "completed")
+          .sort((a, b) => (b.endedAt ?? b.startedAt).localeCompare(a.endedAt ?? a.startedAt))[0];
         if (!cancelled) {
-          setData({
-            plan: activePlan,
-            workout: todayWorkout,
-            completedSession,
-            exerciseCount: configurations.length,
-          });
+          setData({ plan: activePlan, workout: todayWorkout, completedSession, exerciseCount: configurations.length });
         }
       } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Impossibile caricare l'allenamento.",
-          );
-        }
+        if (!cancelled) setError(err instanceof Error ? err.message : "Impossibile caricare l'allenamento.");
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
-
     void loadHome();
-
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   async function handleWorkoutAction() {
     if (starting) return;
-
     setStarting(true);
     setError(null);
-
     try {
       if (data.session) {
         navigate(`/sessions/${data.session.id}`);
         return;
       }
-
       if (data.completedSession) {
         navigate(`/sessions/${data.completedSession.id}/summary`);
         return;
       }
-
       if (!data.workout) return;
-
-      const session = await workoutSessionApi.start({
-        workoutId: data.workout.id,
-        scheduledDate: getToday(),
-      });
-
+      const session = await workoutSessionApi.start({ workoutId: data.workout.id, scheduledDate: getToday() });
       navigate(`/sessions/${session.id}`);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Impossibile avviare l'allenamento.",
-      );
+      setError(err instanceof Error ? err.message : "Impossibile avviare l'allenamento.");
     } finally {
       setStarting(false);
     }
@@ -181,7 +119,6 @@ export function Home() {
         </div>
       );
     }
-
     if (data.session) {
       return (
         <ActiveWorkout
@@ -193,7 +130,6 @@ export function Home() {
         />
       );
     }
-
     if (!data.plan) {
       return (
         <NoWorkoutPlan
@@ -203,11 +139,11 @@ export function Home() {
           action={{
             label: "Crea la tua prima scheda",
             to: "/workout-plans/new",
+            state: { returnTo: "/" },
           }}
         />
       );
     }
-
     if (!data.workout) {
       return (
         <NoWorkoutPlan
@@ -217,14 +153,10 @@ export function Home() {
         />
       );
     }
-
     if (data.completedSession) {
-      const executionDate = getLocalDateKey(
-        new Date(data.completedSession.startedAt),
-      );
+      const executionDate = getLocalDateKey(new Date(data.completedSession.startedAt));
       const today = getToday();
       const anticipated = executionDate < today;
-
       return (
         <ActiveWorkout
           workoutName={data.completedSession.workoutName}
@@ -236,7 +168,6 @@ export function Home() {
         />
       );
     }
-
     return (
       <ActiveWorkout
         workoutName={data.workout.name}
@@ -253,10 +184,7 @@ export function Home() {
       <PageBackground src="/images/woman-squat.jpg" />
       {renderContent()}
       {error && (
-        <div
-          role="alert"
-          className="relative z-10 mx-6 mb-6 rounded-control border border-danger p-3 text-center text-sm text-danger"
-        >
+        <div role="alert" className="relative z-10 mx-6 mb-6 rounded-control border border-danger p-3 text-center text-sm text-danger">
           {error}
         </div>
       )}

@@ -7,8 +7,8 @@ const dateSchema = z.iso.date();
 const workoutPlanSchema = z.strictObject({
   id: idSchema,
   name: z.string().min(1),
-  startDate: dateSchema,
-  endDate: dateSchema.optional(),
+  durationWeeks: z.number().int().positive().nullable(),
+  startDate: dateSchema.optional(),
   isActive: z.boolean(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
