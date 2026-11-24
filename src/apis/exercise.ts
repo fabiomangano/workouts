@@ -9,6 +9,16 @@ export interface ExerciseFilters {
   equipment?: string;
 }
 
+export function matchesExerciseFilters(filters: ExerciseFilters) {
+  const { type, muscleGroup, equipment } = filters;
+  const search = filters.search?.trim().toLocaleLowerCase();
+  return (exercise: Exercise): boolean =>
+    (!type || exercise.type === type) &&
+    (!muscleGroup || exercise.muscleGroup === muscleGroup) &&
+    (!equipment || exercise.equipment === equipment) &&
+    (!search || exercise.name.toLocaleLowerCase().includes(search));
+}
+
 export interface ExercisePageParams {
   filters?: ExerciseFilters;
   offset?: number;
@@ -95,10 +105,7 @@ export const exerciseApi = {
       throw new Error("Invalid pagination parameters");
     }
 
-    const search = filters.search?.trim().toLocaleLowerCase();
-    const muscleGroup = filters.muscleGroup;
-    const equipment = filters.equipment;
-    const type = filters.type;
+    const { type, muscleGroup, equipment } = filters;
 
     // Use the most suitable available index as a starting point.
     let collection;
@@ -114,25 +121,7 @@ export const exerciseApi = {
     }
 
     // Apply all remaining filters before pagination.
-    const filtered = collection.filter((exercise) => {
-      if (type && exercise.type !== type) {
-        return false;
-      }
-
-      if (muscleGroup && exercise.muscleGroup !== muscleGroup) {
-        return false;
-      }
-
-      if (equipment && exercise.equipment !== equipment) {
-        return false;
-      }
-
-      if (search && !exercise.name.toLocaleLowerCase().includes(search)) {
-        return false;
-      }
-
-      return true;
-    });
+    const filtered = collection.filter(matchesExerciseFilters(filters));
 
     // Sorting is performed before pagination to ensure
     // consistent results across subsequent pages.

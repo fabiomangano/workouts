@@ -55,6 +55,32 @@ async function expectKeyboardLayout(page, field, nextField) {
   await page.locator("[data-form-footer]").waitFor({ state: "visible" });
 }
 
+async function expectFilterSheetLayout(page) {
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ ...viewport, height: 420 });
+  await page.getByRole("button", { name: /^Filtri(?:,|$)/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Filtri" });
+  await sheet.waitFor();
+  const layout = await sheet.evaluate((dialog) => {
+    const bounds = dialog.getBoundingClientRect();
+    const footer = dialog.querySelector("footer");
+    const body = footer.previousElementSibling;
+    const title = dialog.querySelector("h2");
+    const before = [title.getBoundingClientRect().top, footer.getBoundingClientRect().top];
+    body.scrollTop = body.scrollHeight;
+    return {
+      portalled: !dialog.closest("#root"),
+      anchored: Math.abs(bounds.bottom - window.innerHeight) <= 1 && bounds.top >= 0,
+      bodyScrolled: body.scrollTop > 0,
+      actionsFixed: title.getBoundingClientRect().top === before[0] && footer.getBoundingClientRect().top === before[1],
+    };
+  });
+  assert.deepEqual(layout, { portalled: true, anchored: true, bodyScrolled: true, actionsFixed: true });
+  await sheet.getByRole("button", { name: "Chiudi filtri" }).click();
+  await sheet.waitFor({ state: "hidden" });
+  await page.setViewportSize(viewport);
+}
+
 for (const engine of [chromium, webkit]) {
   test(`creazione, abbandono e attivazione su ${engine.name()}`, async () => {
     const browser = await engine.launch();
@@ -72,6 +98,7 @@ for (const engine of [chromium, webkit]) {
       const selectExercise = async () => {
         await heading("Seleziona esercizi").waitFor();
         await expectKeyboardLayout(page, page.getByRole("searchbox"));
+        await expectFilterSheetLayout(page);
         const results = page.locator("[data-form-scroll]");
         await results.locator("button[aria-pressed=false]").first().waitFor();
         const layout = await results.evaluate((list) => {
@@ -80,7 +107,7 @@ for (const engine of [chromium, webkit]) {
           const before = search.getBoundingClientRect().top;
           list.scrollTop = list.scrollHeight;
           const listBounds = list.getBoundingClientRect();
-          const filters = search.closest("label").nextElementSibling;
+          const filters = document.querySelector('[aria-label="Vista esercizi"]');
           const last = list.querySelector("button[aria-pressed]:last-of-type") ??
             [...list.querySelectorAll("button[aria-pressed]")].at(-1);
           const lastBounds = last.getBoundingClientRect();
@@ -93,10 +120,32 @@ for (const engine of [chromium, webkit]) {
           };
         });
         assert.deepEqual(layout, { scrolled: true, searchFixed: true, separateAreas: true, lastVisible: true });
-        await page.locator("button[aria-pressed=false]").filter({ has: page.locator("span.block.font-semibold") }).first().click();
-        await button("Selezionati").click();
-        assert.equal(await page.locator("button[aria-pressed=true]").filter({ has: page.locator("span.block.font-semibold") }).count(), 1);
-        await next();
+        const search = page.getByRole("searchbox");
+        const sheet = page.getByRole("dialog", { name: "Filtri" });
+        const byCategory = (name, option) => sheet.getByRole("group", { name }).getByRole("button", { name: option, exact: true });
+        await search.fill("Affondi");
+        await button("Filtri").click();
+        await byCategory("Tipologia", "Mobilità").click();
+        await button("Chiudi filtri").click();
+        const exercise = results.getByRole("button", { name: /Affondi.*Quadricipiti.*Forza/ });
+        await exercise.waitFor();
+        await button("Filtri").click();
+        await byCategory("Tipologia", "Forza").click();
+        await byCategory("Gruppo muscolare", "Quadricipiti").click();
+        await byCategory("Attrezzatura", "Manubri").click();
+        await button("Mostra esercizi").click();
+        assert.equal(await search.inputValue(), "Affondi");
+        await exercise.click();
+        await button("Selezionati (1)").click();
+        assert.equal(await exercise.getAttribute("aria-pressed"), "true");
+        await button("Filtri, 3 attivi").click();
+        await button("Reimposta").click();
+        await button("Mostra esercizi").click();
+        await button("Filtri").waitFor();
+        assert.equal(await exercise.getAttribute("aria-pressed"), "true");
+        assert.equal(await button("Selezionati (1)").getAttribute("aria-pressed"), "true");
+        assert.equal(await search.inputValue(), "Affondi");
+        await button("Configura esercizi").click();
         await heading("Configura esercizi").waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
         await page.locator("button[aria-controls^=configure-]").first().click();
@@ -127,7 +176,7 @@ for (const engine of [chromium, webkit]) {
       await next();
       assert.equal(await button("Lunedì").getAttribute("aria-pressed"), "true");
       await next();
-      assert.equal(await button("Continua").isDisabled(), true);
+      assert.equal(await button("Configura esercizi").isDisabled(), true);
       await selectExercise();
       await button("Completa allenamento").click();
       await button("Aggiungi allenamento").click();
@@ -141,8 +190,8 @@ for (const engine of [chromium, webkit]) {
       await button("Modifica Allenamento 2").click();
       await page.getByLabel("Nome allenamento").fill("Senza giorni");
       await next();
-      assert.equal(await button("Continua").isEnabled(), true);
-      await next();
+      assert.equal(await button("Configura esercizi").isEnabled(), true);
+      await button("Configura esercizi").click();
       await button("Completa allenamento").click();
       await page.locator("summary").filter({ hasText: "Senza giorni" }).click();
       await button("Elimina Senza giorni").click();
@@ -247,6 +296,8 @@ for (const engine of [chromium, webkit]) {
       await expectKeyboardLayout(page, page.getByLabel("Nome allenamento"));
       await page.goto(base + "exercises/new");
       await expectKeyboardLayout(page, page.getByLabel("Nome esercizio"));
+      await page.goto(base + "exercises");
+      await expectFilterSheetLayout(page);
       await page.goto(base + `exercises/${existing.exerciseId}/edit`);
       await expectKeyboardLayout(page, page.getByLabel("Nome esercizio"));
     } finally {

@@ -28,3 +28,10 @@ export const EQUIPMENT_LABELS: Record<string, string> = {
   bodyweight: "Corpo libero",
   foam_roller: "Foam roller",
 };
+
+
+export const EXERCISE_TYPE_OPTIONS = [
+  { label: "Forza", value: "strength" },
+  { label: "Mobilità", value: "mobility" },
+  { label: "Stretching", value: "stretching" },
+] as const;

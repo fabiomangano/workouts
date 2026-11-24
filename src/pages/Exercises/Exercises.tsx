@@ -1,26 +1,21 @@
 
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
-import { SlidersHorizontal, X } from "lucide-react";
+import { X } from "lucide-react";
 
 import type { ExerciseFilters } from "../../apis/exercise";
 import {
   EQUIPMENT_LABELS,
-  EXERCISE_TYPE_LABELS,
+  EXERCISE_TYPE_OPTIONS,
   MUSCLE_GROUP_LABELS,
 } from "../../constants";
 import { useExercises } from "../../hooks";
-import { ExerciseFiltersSheet } from "./ExerciseFiltersSheet";
+import { ExerciseCard } from "../../components/shared/ExerciseCard";
+import { ExerciseSearchBar } from "../../components/shared/ExerciseSearchBar";
 
 
 
 
-const EXERCISE_TYPES = [
-  { label: "Tutti", value: undefined },
-  { label: "Forza", value: "strength" },
-  { label: "Mobilità", value: "mobility" },
-  { label: "Stretching", value: "stretching" },
-] as const;
+const quickTypes = [{ label: "Tutti", value: undefined }, ...EXERCISE_TYPE_OPTIONS];
 
 export function Exercises() {
   const [search, setSearch] = useState("");
@@ -34,13 +29,7 @@ export function Exercises() {
   const [equipment, setEquipment] =
     useState<ExerciseFilters["equipment"]>();
 
-  const [filtersOpen, setFiltersOpen] = useState(false);
-
   const sentinelRef = useRef<HTMLDivElement>(null);
-
-  const activeSecondaryFiltersCount =
-    Number(muscleGroup !== undefined) +
-    Number(equipment !== undefined);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -95,58 +84,12 @@ export function Exercises() {
         className="mb-6 min-w-0 space-y-4"
         aria-label="Ricerca e filtri"
       >
-        {/* Search and filter button */}
-        <div className="flex min-w-0 items-stretch gap-2">
-          <label className="relative block min-w-0 flex-1">
-            <span className="sr-only">Cerca esercizi</span>
-
-            <svg
-              aria-hidden="true"
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-secondary"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-4-4" />
-            </svg>
-
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Cerca un esercizio..."
-              className="block w-full min-w-0 rounded-control border border-border-subtle bg-surface py-3 pl-11 pr-4 text-base font-normal text-text-primary outline-none transition-colors placeholder:font-normal placeholder:text-text-secondary/70 focus:border-primary"
-            />
-          </label>
-
-          <button
-            type="button"
-            onClick={() => setFiltersOpen(true)}
-            aria-haspopup="dialog"
-            aria-label={
-              activeSecondaryFiltersCount > 0
-                ? `Filtri, ${activeSecondaryFiltersCount} attivi`
-                : "Filtri"
-            }
-            className={`flex shrink-0 items-center justify-center gap-1.5 rounded-control border px-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${activeSecondaryFiltersCount > 0
-              ? "border-primary text-primary"
-              : "border-border-subtle bg-surface text-text-secondary hover:text-text-primary"
-              }`}
-          >
-            <SlidersHorizontal size={19} aria-hidden="true" />
-
-            {activeSecondaryFiltersCount > 0 && (
-              <span className="text-xs font-semibold">
-                {activeSecondaryFiltersCount}
-              </span>
-            )}
-          </button>
-        </div>
+        <ExerciseSearchBar search={search} filters={{ type, muscleGroup, equipment }} onSearch={setSearch}
+          onFilters={(value) => {
+            setType(value.type);
+            setMuscleGroup(value.muscleGroup);
+            setEquipment(value.equipment);
+          }} />
 
         {/* Exercise type quick filters */}
         <div
@@ -154,7 +97,7 @@ export function Exercises() {
           role="group"
           aria-label="Filtra per tipologia"
         >
-          {EXERCISE_TYPES.map((option) => {
+          {quickTypes.map((option) => {
             const selected = type === option.value;
 
             return (
@@ -246,47 +189,7 @@ export function Exercises() {
           <ul className="min-w-0 space-y-3">
             {exercises.map((exercise) => (
               <li key={exercise.id} className="min-w-0">
-                <Link
-                  to={`/exercise/${exercise.id}`}
-                  className="group flex w-full min-w-0 items-center justify-between gap-3 rounded-card border border-border-subtle bg-surface px-4 py-4 transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-sm font-semibold text-text-primary">
-                      {exercise.name}
-                    </h2>
-
-                    <p className="mt-1.5 truncate text-xs text-text-secondary">
-                      {MUSCLE_GROUP_LABELS[exercise.muscleGroup] ??
-                        exercise.muscleGroup}
-                      {exercise.equipment
-                        ? ` · ${EQUIPMENT_LABELS[exercise.equipment] ??
-                        exercise.equipment
-                        }`
-                        : ""}
-                    </p>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-3">
-                    <span className="hidden text-xs font-semibold tracking-wide text-text-secondary min-[360px]:inline">
-                      {EXERCISE_TYPE_LABELS[exercise.type]}
-                    </span>
-
-                    <svg
-                      aria-hidden="true"
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="text-text-secondary transition-colors group-hover:text-primary"
-                    >
-                      <path d="m9 18 6-6-6-6" />
-                    </svg>
-                  </div>
-                </Link>
+                <ExerciseCard exercise={exercise} />
               </li>
             ))}
           </ul>
@@ -327,17 +230,6 @@ export function Exercises() {
         />
       </section>
 
-      {/* Bottom sheet */}
-      <ExerciseFiltersSheet
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        type={type}
-        onTypeChange={setType}
-        muscleGroup={muscleGroup}
-        onMuscleGroupChange={setMuscleGroup}
-        equipment={equipment}
-        onEquipmentChange={setEquipment}
-      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Check } from "lucide-react";
+import { BottomSheetContent } from "../../components/shared/BottomSheetContent";
 import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
 
 export function ActivationSheet({ onClose, onActivate, busy, activeName, canActivate, error, checking, onFocusReturn }: {
@@ -14,9 +15,7 @@ export function ActivationSheet({ onClose, onActivate, busy, activeName, canActi
 }) {
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-60 bg-black/70" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-70 mx-auto max-w-107.5 rounded-t-card border border-border-subtle bg-surface px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-text-primary outline-none"
+      <BottomSheetContent className="text-center"
           onCloseAutoFocus={(event) => { event.preventDefault(); onFocusReturn(); }}
           onEscapeKeyDown={(event) => { if (busy) event.preventDefault(); }}>
           <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-primary text-app-bg"><Check aria-hidden="true" /></div>
@@ -33,8 +32,7 @@ export function ActivationSheet({ onClose, onActivate, busy, activeName, canActi
             <button type="button" onClick={onClose} disabled={busy}
               className="min-h-11 w-full rounded-control px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary">Non ora</button>
           </div>
-        </Dialog.Content>
-      </Dialog.Portal>
+      </BottomSheetContent>
     </Dialog.Root>
   );
 }

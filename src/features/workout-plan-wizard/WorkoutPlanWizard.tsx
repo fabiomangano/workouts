@@ -230,7 +230,7 @@ export default function WorkoutPlanWizard() {
   const disabled = !suggestedName || saving ||
     ((step === "selection" || step === "configuration") && selected === 0) ||
     (step === "summary" && workouts.length === 0);
-  const buttonLabel = saving ? "Salvataggio…" : step === "summary" ? "Salva scheda" : step === "configuration" ? "Completa allenamento" : "Continua";
+  const buttonLabel = saving ? "Salvataggio…" : step === "summary" ? "Salva scheda" : step === "configuration" ? "Completa allenamento" : step === "selection" ? "Configura esercizi" : "Continua";
 
   return (
     <FormViewport className="mx-auto flex h-dvh w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
