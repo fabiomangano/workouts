@@ -80,10 +80,14 @@ function isSameIsoWeek(a: Date, b: Date): boolean {
   return toLocalDateKey(getWeekStart(a)) === toLocalDateKey(getWeekStart(b));
 }
 
-function isWithinPlanPeriod(dateKey: string, plan: WorkoutPlan): boolean {
-  return (
-    dateKey >= plan.startDate && (!plan.endDate || dateKey <= plan.endDate)
-  );
+export function isWithinPlanPeriod(dateKey: string, plan: WorkoutPlan): boolean {
+  if (!plan.startDate) return true;
+  if (dateKey < plan.startDate) return false;
+  if (plan.durationWeeks == null) return true;
+
+  // Compare calendar days in UTC so daylight saving does not change the duration.
+  const day = 86_400_000;
+  return (Date.parse(dateKey) - Date.parse(plan.startDate)) / day < plan.durationWeeks * 7;
 }
 
 async function validateScheduledOccurrence(
@@ -198,10 +202,6 @@ export const workoutSessionApi = {
             continue;
           }
 
-          if (!isWithinPlanPeriod(dateKey, plan)) {
-            continue;
-          }
-
           const sessions = await db.workoutSessions
             .where("scheduledDate")
             .equals(dateKey)
@@ -211,6 +211,8 @@ export const workoutSessionApi = {
             (session) =>
               session.workoutId === workoutId && session.status !== "cancelled",
           );
+
+          if (!assignedSession && !isWithinPlanPeriod(dateKey, plan)) continue;
 
           occurrences.push({
             workoutId,
@@ -550,7 +552,7 @@ export const workoutSessionApi = {
   },
 
   async complete(id: string): Promise<WorkoutSession> {
-    return db.transaction("rw", db.workoutSessions, async () => {
+    return db.transaction("rw", db.workoutSessions, db.workouts, db.workoutPlans, async () => {
       const session = await db.workoutSessions.get(id);
 
       if (!session || session.status !== "in_progress") {
@@ -567,6 +569,15 @@ export const workoutSessionApi = {
       };
 
       await db.workoutSessions.put(updated);
+
+      const workout = session.workoutId ? await db.workouts.get(session.workoutId) : undefined;
+      const plan = workout ? await db.workoutPlans.get(workout.planId) : undefined;
+      if (plan && !plan.startDate) {
+        await db.workoutPlans.update(plan.id, {
+          startDate: toLocalDateKey(new Date(session.startedAt)),
+          updatedAt: now,
+        });
+      }
 
       return updated;
     });

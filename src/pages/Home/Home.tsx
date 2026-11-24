@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import type { Workout, WorkoutPlan, WorkoutSession } from "../../db";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import { workoutApi } from "../../apis/workout";
-import { workoutSessionApi } from "../../apis/workout-session";
+import { isWithinPlanPeriod, workoutSessionApi } from "../../apis/workout-session";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 
 import { PageBackground } from "./PageBackground";
@@ -59,13 +59,17 @@ export function Home() {
           if (!cancelled) setData({ exerciseCount: 0 });
           return;
         }
+        const today = getToday();
+        if (!isWithinPlanPeriod(today, activePlan)) {
+          if (!cancelled) setData({ plan: activePlan, exerciseCount: 0 });
+          return;
+        }
         const workouts = await workoutApi.getByWeekday(activePlan.id, getTodayWeekday());
         const todayWorkout = workouts[0];
         if (!todayWorkout) {
           if (!cancelled) setData({ plan: activePlan, exerciseCount: 0 });
           return;
         }
-        const today = getToday();
         const [configurations, sessions] = await Promise.all([
           exerciseConfigurationApi.getByWorkoutId(todayWorkout.id),
           workoutSessionApi.getByScheduledDate(today),

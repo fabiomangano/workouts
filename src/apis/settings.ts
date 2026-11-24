@@ -5,7 +5,7 @@ type SettingsChanges = Partial<
   Omit<AppSettings, "id" | "updatedAt" | "builtinCatalogVersion">
 >;
 
-const DEFAULT_SETTINGS: AppSettings = {
+export const DEFAULT_SETTINGS: AppSettings = {
   id: "app",
   weightIncrementKg: 2.5,
   repsIncrement: 1,

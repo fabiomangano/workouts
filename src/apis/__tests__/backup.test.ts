@@ -42,7 +42,7 @@ describe("backupApi", () => {
 
     expect(manifest).toMatchObject({
       type: "gym-tracker-backup",
-      formatVersion: 3,
+      formatVersion: 4,
     });
 
     expect(typeof manifest.exportedAt).toBe("string");
@@ -116,6 +116,23 @@ describe("backupApi", () => {
     expect(restoredImages[0].id).toBe(fixture.exerciseImages[0].id);
     expect(restoredImages[0].mimeType).toBe(fixture.exerciseImages[0].mimeType);
     expect(restoredImages[0].data).toEqual(fixture.exerciseImages[0].data);
+  });
+
+  it("restores a v4 backup without a goal and round-trips a plan with a goal", async () => {
+    const fixture = await createBackupFixture();
+    await seedDatabase(database, fixture);
+    const api = createBackupApi(database);
+    const legacy = await api.exportAll();
+    const plan = fixture.workoutPlans[0];
+
+    await database.workoutPlans.update(plan.id, { goal: "recomposition" });
+    const withGoal = await api.exportAll();
+
+    await api.restoreAll(new File([legacy], "legacy.zip"));
+    expect(await database.workoutPlans.get(plan.id)).not.toHaveProperty("goal");
+
+    await api.restoreAll(new File([withGoal], "goal.zip"));
+    expect(await database.workoutPlans.get(plan.id)).toMatchObject({ goal: "recomposition" });
   });
 
   it("preserves existing data when restoring an invalid backup", async () => {

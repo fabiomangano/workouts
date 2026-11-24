@@ -1,7 +1,11 @@
+import { FormViewport } from "./FormViewport";
+import { Pencil } from "lucide-react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { workoutPlanApi } from "../../apis/workout-plan";
+import { planIconClass } from "../shared/workout-plan-styles";
 import { useCallback, useState } from "react";
-import { matchPath, Outlet, useLocation } from "react-router-dom";
+import { Link, matchPath, Outlet, useLocation } from "react-router-dom";
 
-import { useWorkoutPlanCreation } from "../../hooks/useWorkoutPlanCreation";
 import { useStandalone } from "../../hooks/useStandalone";
 import { AppHeader } from "./AppHeader";
 import { BottomNav } from "./BottomNav";
@@ -25,11 +29,6 @@ const pageConfig: Record<string, PageConfig> = {
     mode: "flow",
   },
   "/workout-plans": { title: "Schede" },
-  "/workout-plans/new": {
-    title: "Nuova scheda",
-    backTo: "/workout-plans",
-    mode: "flow",
-  },
   "/settings": { title: "Impostazioni", backTo: "/" },
 };
 
@@ -134,7 +133,7 @@ function getPageConfig(pathname: string): PageConfig {
 
   const planDetailMatch = matchPath("/workout-plans/:id", pathname);
   if (planDetailMatch) {
-    return { title: "Dettaglio scheda", backTo: "/workout-plans" };
+    return { title: "Scheda", backTo: "/workout-plans" };
   }
 
   return pageConfig["/"];
@@ -145,17 +144,27 @@ export function AppShell() {
   const isStandalone = useStandalone();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+  const detailId = matchPath("/workout-plans/:id", pathname)?.params.id;
+  const detailHeader = useLiveQuery(async () => {
+    if (!detailId) return undefined;
+    try {
+      const plan = await workoutPlanApi.getById(detailId);
+      return plan && { id: plan.id, name: plan.name };
+    } catch {
+      // The detail page reports errors loading the plan.
+      return undefined;
+    }
+  }, [detailId]);
+  const detailName = detailId && detailHeader?.id === detailId ? detailHeader.name : undefined;
   const currentPage = getPageConfig(pathname);
   const showNavigation = currentPage.mode !== "flow";
   const isFormFlow = currentPage.mode === "flow" && !pathname.startsWith("/sessions/");
   const returnTo = (state as { returnTo?: unknown } | null)?.returnTo;
-  const { creation, closeTo: creationOrigin, backToPreviousStep, exitError } =
-    useWorkoutPlanCreation(pathname, returnTo);
-  const closeTo = creationOrigin ?? (isFormFlow
+  const closeTo = isFormFlow
     ? typeof returnTo === "string" && returnTo.startsWith("/") && !returnTo.startsWith("//") && !returnTo.includes("\\") && returnTo !== pathname
       ? returnTo
       : currentPage.backTo ?? "/"
-    : undefined);
+    : undefined;
   const isHome = pathname === "/";
   const isExercises = pathname === "/exercises";
 
@@ -168,13 +177,16 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-app-bg">
-      <div className="relative mx-auto flex min-h-screen w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
+      <FormViewport enabled={isFormFlow} className={`relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow ? "h-dvh" : "min-h-screen"}`}>
         <AppHeader
-          title={currentPage.title}
+          title={detailId ? detailName ?? currentPage.title : currentPage.title}
+          actions={detailId && detailName ? (
+            <Link to={`/workout-plans/${detailId}/edit`} state={{ returnTo: pathname }} aria-label="Modifica scheda" className={planIconClass}>
+              <Pencil size={18} aria-hidden="true" />
+            </Link>
+          ) : undefined}
           backTo={isFormFlow ? undefined : currentPage.backTo}
           closeTo={closeTo}
-          onBack={backToPreviousStep}
-          navigationDisabled={creation?.busy}
           overlay={isHome}
           sticky={!isStandalone}
           showMenu={!isStandalone && showNavigation}
@@ -183,9 +195,9 @@ export function AppShell() {
           onMenuClick={openMenu}
         />
 
-        <main className="flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col">
-          {exitError && <p role="alert" className="px-4 py-3 text-sm text-danger">{exitError}</p>}
-          <Outlet context={creation} />
+        <main data-form-scroll={isFormFlow ? "" : undefined}
+          className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col ${isFormFlow ? "overflow-y-auto overscroll-contain" : ""}`}>
+          <Outlet />
         </main>
 
         {showNavigation &&
@@ -194,7 +206,7 @@ export function AppShell() {
           ) : (
             <BrowserNav isOpen={isMenuOpen} onClose={closeMenu} />
           ))}
-      </div>
+      </FormViewport>
     </div>
   );
 }

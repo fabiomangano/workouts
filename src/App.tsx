@@ -18,6 +18,8 @@ const CreateEditWorkoutPlan = lazy(() => import("./pages/CreateEditWorkoutPlan")
 const CreateEditWorkout = lazy(() => import("./pages/CreateEditWorkout").then((m) => ({ default: m.CreateEditWorkout })));
 const CreateEditWorkoutExercise = lazy(() => import("./pages/CreateEditWorkoutExercise").then((m) => ({ default: m.CreateEditWorkoutExercise })));
 
+const WorkoutPlanWizard = lazy(() => import("./features/workout-plan-wizard/WorkoutPlanWizard"));
+
 const router = createBrowserRouter(
   createRoutesFromElements(
     <>
@@ -34,7 +36,6 @@ const router = createBrowserRouter(
         <Route path="exercises/:id/edit" element={<CreateEditExercise />} />
         <Route path="exercise/:id" element={<Exercise />} />
         <Route path="workout-plans" element={<WorkoutPlans />} />
-        <Route path="workout-plans/new" element={<CreateEditWorkoutPlan />} />
         <Route path="workout-plans/:id/edit" element={<CreateEditWorkoutPlan />} />
         <Route path="workout-plans/:id" element={<WorkoutPlan />} />
         <Route path="workout-plans/:planId/workouts/new" element={<CreateEditWorkout />} />
@@ -47,6 +48,11 @@ const router = createBrowserRouter(
         <Route path="sessions/:sessionId/summary" element={<SessionSummary />} />
         <Route path="settings" element={<Settings />} />
       </Route>
+      <Route path="workout-plans/new" element={
+        <Suspense fallback={<div className="min-h-screen bg-app-bg" />}>
+          <WorkoutPlanWizard />
+        </Suspense>
+      } />
       <Route path="*" element={<></>} />
     </>
   ),

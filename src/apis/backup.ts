@@ -1,122 +1,299 @@
-import { z } from "zod";
+import JSZip from "jszip";
+import { db, type AppDatabase, type ExerciseImage } from "../db";
+import {
+  backupDataSchema,
+  backupManifestSchema,
+  type BackupData,
+} from "../schemas/backup";
+import {
+  assertSafeImageId,
+  backupLimits,
+  createBackupReader,
+  validateImageContent,
+  validateZipEntries,
+} from "../utils/backup";
 
-const idSchema = z.string().min(1);
-const timestampSchema = z.iso.datetime({ offset: true });
-const dateSchema = z.iso.date();
+const BACKUP_TYPE = "gym-tracker-backup";
+const BACKUP_VERSION = 4;
 
-const workoutPlanSchema = z.strictObject({
-  id: idSchema,
-  name: z.string().min(1),
-  durationWeeks: z.number().int().positive().nullable(),
-  startDate: dateSchema.optional(),
-  isActive: z.boolean(),
-  createdAt: timestampSchema,
-  updatedAt: timestampSchema,
-});
+async function readBackup(file: File) {
+  if (file.size > backupLimits.archive) {
+    throw new Error("Backup file exceeds the 50 MB limit");
+  }
 
-const workoutSchema = z.strictObject({
-  id: idSchema,
-  planId: idSchema,
-  name: z.string().min(1),
-  order: z.number().int().nonnegative(),
-  weekdays: z.array(z.number().int().min(1).max(7)),
-  createdAt: timestampSchema,
-  updatedAt: timestampSchema,
-});
+  const zip = await JSZip.loadAsync(file);
+  const reader = createBackupReader(zip);
 
-const exerciseSchema = z.strictObject({
-  id: idSchema,
-  name: z.string().min(1),
-  muscleGroup: z.string(),
-  equipment: z.string(),
-  secondaryMuscles: z.array(z.string()).optional(),
-  description: z.string().optional(),
-  videoUrl: z.string().optional(),
-  imageId: idSchema.optional(),
-  type: z.enum(["strength", "mobility", "stretching"]),
-  source: z.enum(["builtin", "custom"]),
-  createdAt: timestampSchema,
-  updatedAt: timestampSchema,
-});
+  const manifestBytes = await reader.read("manifest.json", backupLimits.json);
+  const dataBytes = await reader.read("data.json", backupLimits.json);
 
-const exerciseSetSchema = z.strictObject({
-  id: idSchema,
-  reps: z.number().int().nonnegative(),
-  weightKg: z.number().nonnegative().nullable(),
-});
+  const manifestJson: unknown = JSON.parse(
+    new TextDecoder("utf-8", { fatal: true }).decode(manifestBytes),
+  );
+  const dataJson: unknown = JSON.parse(
+    new TextDecoder("utf-8", { fatal: true }).decode(dataBytes),
+  );
 
-const exerciseConfigurationSchema = z.strictObject({
-  id: idSchema,
-  workoutId: idSchema,
-  exerciseId: idSchema,
-  order: z.number().int().nonnegative(),
-  restSeconds: z.number().int().nonnegative(),
-  notes: z.string().optional(),
-  sets: z.array(exerciseSetSchema),
-  createdAt: timestampSchema,
-  updatedAt: timestampSchema,
-});
+  backupManifestSchema.parse(manifestJson);
+  const data = backupDataSchema.parse(dataJson);
+  validateZipEntries(zip, data);
 
-const workoutSessionSchema = z.strictObject({
-  id: idSchema,
-  workoutId: idSchema.optional(),
-  workoutName: z.string(),
-  scheduledDate: dateSchema.optional(),
-  startedAt: timestampSchema,
-  endedAt: timestampSchema.optional(),
-  status: z.enum(["in_progress", "completed", "cancelled"]),
-  lastSessionExerciseId: idSchema.optional(),
-  createdAt: timestampSchema,
-  updatedAt: timestampSchema,
-});
+  return { data, reader };
+}
 
-const sessionSetSchema = exerciseSetSchema.extend({
-  completed: z.boolean(),
-});
+function assertUniqueIds(ids: string[], collection: string): void {
+  if (new Set(ids).size !== ids.length) {
+    throw new Error(`Duplicate IDs in ${collection}`);
+  }
+}
 
-const sessionExerciseSchema = z.strictObject({
-  id: idSchema,
-  sessionId: idSchema,
-  exerciseId: idSchema,
-  exerciseName: z.string(),
-  order: z.number().int().nonnegative(),
-  restSeconds: z.number().int().nonnegative(),
-  notes: z.string().optional(),
-  sets: z.array(sessionSetSchema),
-});
+function validateBackupIntegrity(data: BackupData): void {
+  const collections = {
+    workoutPlans: data.workoutPlans,
+    workouts: data.workouts,
+    exercises: data.exercises,
+    exerciseConfigurations: data.exerciseConfigurations,
+    workoutSessions: data.workoutSessions,
+    sessionExercises: data.sessionExercises,
+    appSettings: data.appSettings,
+    exerciseImages: data.exerciseImages,
+  };
 
-const appSettingsSchema = z.strictObject({
-  id: z.literal("app"),
-  builtinCatalogVersion: z.number().int().nonnegative(),
-  weightIncrementKg: z.number().positive(),
-  repsIncrement: z.number().int().positive(),
-  restIncrementSeconds: z.number().int().positive(),
-  defaultSets: z.number().int().positive(),
-  defaultReps: z.number().int().positive(),
-  defaultRestSeconds: z.number().int().nonnegative(),
-  updatedAt: timestampSchema,
-});
+  for (const [name, records] of Object.entries(collections)) {
+    assertUniqueIds(
+      records.map((record) => record.id),
+      name,
+    );
+  }
 
-const exerciseImageMetadataSchema = z.strictObject({
-  id: idSchema,
-  mimeType: z.enum(["image/webp", "image/jpeg", "image/png"]),
-});
+  const planIds = new Set(data.workoutPlans.map((plan) => plan.id));
+  const workoutIds = new Set(data.workouts.map((workout) => workout.id));
+  const exerciseIds = new Set(data.exercises.map((exercise) => exercise.id));
+  const imageIds = new Set(data.exerciseImages.map((image) => image.id));
+  const sessionIds = new Set(data.workoutSessions.map((session) => session.id));
+  const sessionExerciseIds = new Map<string, Set<string>>();
 
-export const backupManifestSchema = z.strictObject({
-  type: z.literal("gym-tracker-backup"),
-  formatVersion: z.literal(4),
-  exportedAt: timestampSchema,
-});
+  for (const workout of data.workouts) {
+    if (!planIds.has(workout.planId)) {
+      throw new Error(`Workout ${workout.id} references a missing plan`);
+    }
+  }
 
-export const backupDataSchema = z.strictObject({
-  workoutPlans: z.array(workoutPlanSchema),
-  workouts: z.array(workoutSchema),
-  exercises: z.array(exerciseSchema),
-  exerciseConfigurations: z.array(exerciseConfigurationSchema),
-  workoutSessions: z.array(workoutSessionSchema),
-  sessionExercises: z.array(sessionExerciseSchema),
-  appSettings: z.array(appSettingsSchema),
-  exerciseImages: z.array(exerciseImageMetadataSchema),
-});
+  for (const configuration of data.exerciseConfigurations) {
+    if (!workoutIds.has(configuration.workoutId)) {
+      throw new Error(
+        `Configuration ${configuration.id} references a missing workout`,
+      );
+    }
+    if (!exerciseIds.has(configuration.exerciseId)) {
+      throw new Error(
+        `Configuration ${configuration.id} references a missing exercise`,
+      );
+    }
+    assertUniqueIds(
+      configuration.sets.map((set) => set.id),
+      `sets of configuration ${configuration.id}`,
+    );
+  }
 
-export type BackupData = z.infer<typeof backupDataSchema>;
+  for (const exercise of data.exercises) {
+    if (exercise.imageId && !imageIds.has(exercise.imageId)) {
+      throw new Error(`Exercise ${exercise.id} references a missing image`);
+    }
+  }
+
+  for (const sessionExercise of data.sessionExercises) {
+    if (!sessionIds.has(sessionExercise.sessionId)) {
+      throw new Error(
+        `Session exercise ${sessionExercise.id} references a missing session`,
+      );
+    }
+    assertUniqueIds(
+      sessionExercise.sets.map((set) => set.id),
+      `sets of session exercise ${sessionExercise.id}`,
+    );
+    const ids =
+      sessionExerciseIds.get(sessionExercise.sessionId) ?? new Set<string>();
+    ids.add(sessionExercise.id);
+    sessionExerciseIds.set(sessionExercise.sessionId, ids);
+  }
+
+  for (const session of data.workoutSessions) {
+    if (
+      session.lastSessionExerciseId &&
+      !sessionExerciseIds.get(session.id)?.has(session.lastSessionExerciseId)
+    ) {
+      throw new Error(
+        `Session ${session.id} references a missing last session exercise`,
+      );
+    }
+  }
+
+  // Historical sessions and session exercises may reference deleted workouts/exercises.
+}
+
+async function readBackupImages(
+  reader: ReturnType<typeof createBackupReader>,
+  data: BackupData,
+): Promise<ExerciseImage[]> {
+  const images: ExerciseImage[] = [];
+
+  for (const metadata of data.exerciseImages) {
+    const bytes = await reader.read(
+      `images/${metadata.id}`,
+      backupLimits.image,
+    );
+    if (
+      bytes.byteLength === 0 ||
+      !validateImageContent(bytes, metadata.mimeType)
+    ) {
+      throw new Error(`Invalid image content: ${metadata.id}`);
+    }
+    images.push({
+      id: metadata.id,
+      mimeType: metadata.mimeType,
+      data: new Uint8Array(bytes),
+    });
+  }
+
+  return images;
+}
+
+export function createBackupApi(database: AppDatabase) {
+  async function exportAll(): Promise<Blob> {
+    const zip = new JSZip();
+
+    const data = await database.transaction(
+      "r",
+      [
+        database.workoutPlans,
+        database.workouts,
+        database.exercises,
+        database.exerciseConfigurations,
+        database.workoutSessions,
+        database.sessionExercises,
+        database.appSettings,
+        database.exerciseImages,
+      ],
+      async () => {
+        const [
+          workoutPlans,
+          workouts,
+          exercises,
+          exerciseConfigurations,
+          workoutSessions,
+          sessionExercises,
+          appSettings,
+          exerciseImages,
+        ] = await Promise.all([
+          database.workoutPlans.toArray(),
+          database.workouts.toArray(),
+          database.exercises.toArray(),
+          database.exerciseConfigurations.toArray(),
+          database.workoutSessions.toArray(),
+          database.sessionExercises.toArray(),
+          database.appSettings.toArray(),
+          database.exerciseImages.toArray(),
+        ]);
+
+        return {
+          workoutPlans,
+          workouts,
+          exercises,
+          exerciseConfigurations,
+          workoutSessions,
+          sessionExercises,
+          appSettings,
+          exerciseImages,
+        };
+      },
+    );
+
+    const { exerciseImages, ...records } = data;
+
+    if (
+      records.appSettings.length !== 1 ||
+      records.appSettings[0].builtinCatalogVersion === undefined
+    ) {
+      throw new Error("Database not initialized for backup");
+    }
+
+    const backupData = backupDataSchema.parse({
+      ...records,
+      exerciseImages: exerciseImages.map(({ id, mimeType }) => ({
+        id,
+        mimeType,
+      })),
+    });
+
+    validateBackupIntegrity(backupData);
+
+    zip.file(
+      "manifest.json",
+      JSON.stringify({
+        type: BACKUP_TYPE,
+        formatVersion: BACKUP_VERSION,
+        exportedAt: new Date().toISOString(),
+      }),
+    );
+    zip.file("data.json", JSON.stringify(backupData));
+
+    for (const image of exerciseImages) {
+      assertSafeImageId(image.id);
+      zip.file(`images/${image.id}`, image.data);
+    }
+
+    return zip.generateAsync({
+      type: "blob",
+      compression: "DEFLATE",
+      compressionOptions: { level: 6 },
+    });
+  }
+
+  async function restoreAll(file: File): Promise<void> {
+    const { data, reader } = await readBackup(file);
+    validateBackupIntegrity(data);
+    const exerciseImages = await readBackupImages(reader, data);
+
+    await database.transaction(
+      "rw",
+      [
+        database.workoutPlans,
+        database.workouts,
+        database.exercises,
+        database.exerciseConfigurations,
+        database.workoutSessions,
+        database.sessionExercises,
+        database.appSettings,
+        database.exerciseImages,
+      ],
+      async () => {
+        await Promise.all([
+          database.workoutPlans.clear(),
+          database.workouts.clear(),
+          database.exercises.clear(),
+          database.exerciseConfigurations.clear(),
+          database.workoutSessions.clear(),
+          database.sessionExercises.clear(),
+          database.appSettings.clear(),
+          database.exerciseImages.clear(),
+        ]);
+
+        await database.workoutPlans.bulkAdd(data.workoutPlans);
+        await database.workouts.bulkAdd(data.workouts);
+        await database.exercises.bulkAdd(data.exercises);
+        await database.exerciseConfigurations.bulkAdd(
+          data.exerciseConfigurations,
+        );
+        await database.workoutSessions.bulkAdd(data.workoutSessions);
+        await database.sessionExercises.bulkAdd(data.sessionExercises);
+        await database.appSettings.bulkAdd(data.appSettings);
+        await database.exerciseImages.bulkAdd(exerciseImages);
+      },
+    );
+  }
+
+  return { exportAll, restoreAll };
+}
+
+export const backupApi = createBackupApi(db);

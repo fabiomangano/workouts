@@ -28,7 +28,7 @@ Workouts è un diario personale di allenamento. La SPA gestisce catalogo eserciz
 
 | Tabella | Contenuto e relazioni | Indici oltre a `id` |
 | --- | --- | --- |
-| `workoutPlans` | Scheda con nome, flag di attività, durata in settimane facoltativa a livello di valore (`number \| null`) e `startDate` opzionale. | `createdAt` |
+| `workoutPlans` | Scheda con nome, obiettivo informativo facoltativo, flag di attività, durata in settimane facoltativa a livello di valore (`number \| null`) e `startDate` opzionale. | `createdAt` |
 | `workouts` | Allenamento di una scheda tramite `planId`, con ordine e giorni da 1 (lunedì) a 7 (domenica). | `planId`, `[planId+order]`, `*weekdays` (multi-entry) |
 | `exercises` | Catalogo `builtin` o `custom`, con tipo `strength`, `mobility` o `stretching`, muscoli, attrezzatura e media opzionali. | `name`, `muscleGroup`, `equipment`, `imageId`, `type` |
 | `exerciseConfigurations` | Associazione tra allenamento ed esercizio, con ordine, recupero, note e serie pianificate incorporate. | `workoutId`, `exerciseId`, `[workoutId+order]` |
@@ -60,6 +60,8 @@ Workouts è un diario personale di allenamento. La SPA gestisce catalogo eserciz
 
 `src/index.css` importa Tailwind e `theme.css`, `globals.css`, `effects.css`. I token sono definiti in `src/styles/theme.css` tramite `@theme` e alimentano utility come `bg-app-bg`, `text-text-secondary` e `rounded-control`.
 
+Usare `src/styles/theme.css` per palette, tipografia e raggi e la scala di spaziatura Tailwind già attiva in `vite.config.ts`. `src/styles/globals.css` definisce le utility trasversali. Per una schermata nuova partire dai margini, dalle aree interattive e dalle safe area di `AppShell` e `AppHeader`. Riutilizzare i componenti in `src/components/shared/`; i form e le viste delle schede condividono `WorkoutPlanFields`, `WorkoutPlanOverview` e le classi in `workout-plan-styles.ts`. Motivare eventuali deviazioni da queste convenzioni.
+
 | Token | Valore |
 | --- | --- |
 | `app-bg`, `surface`, `surface-elevated` | `#090a09`, `#1b1d1b`, `#292c29` |
@@ -75,18 +77,24 @@ Riusare `AppHeader`, `AppLogo` e `Breadcrumbs` per gli elementi di layout. Per i
 
 ## Navigazione
 
-- `BrowserRouter` monta le pagine in lazy loading sotto `AppShell` via `Outlet`. `Suspense` usa uno sfondo a schermo intero. Le sezioni principali sono `/`, `/sessions`, `/exercises`, `/workout-plans` e `/settings`.
+- `createBrowserRouter` e `RouterProvider` montano le pagine ordinarie in lazy loading sotto `AppShell` via `Outlet`. `Suspense` usa uno sfondo a schermo intero. Le sezioni principali sono `/`, `/sessions`, `/exercises`, `/workout-plans` e `/settings`.
 - Il dettaglio del catalogo usa `/exercise/:id`, mentre creazione e modifica usano `/exercises/new` e `/exercises/:id/edit`. Allenamenti e configurazioni usano URL sotto `/workout-plans/:planId/workouts`. Sessione e riepilogo usano `/sessions/:sessionId` e `/sessions/:sessionId/summary`.
 - La shell definisce titolo, destinazione del ritorno e modalità `flow`. I flussi nascondono la navigazione principale. Per chiudere un form, la shell usa `location.state.returnTo` quando è un percorso interno accettato, con ripiego sulla destinazione configurata. Le sessioni usano il proprio ritorno esplicito.
 - In modalità standalone, `BottomNav` mostra Home, Sessioni, Esercizi, Schede e il pulsante centrale per creare una scheda o un esercizio. Nel browser, l'header apre il drawer `BrowserNav`, che include anche Impostazioni e gestisce focus, Escape e blocco dello scroll. Se si aggiunge una rotta, verificare anche i metadati della shell e i relativi link.
-- Con `BrowserRouter`, l'hosting deve servire `index.html` per gli URL dell'app aperti direttamente. Workbox fornisce il fallback per le navigazioni già sotto il controllo del service worker. La tabella delle rotte non contiene una pagina catch-all.
+- Con la cronologia browser, l'hosting deve servire `index.html` per gli URL dell'app aperti direttamente. Workbox fornisce il fallback per le navigazioni già sotto il controllo del service worker. Una rotta catch-all restituisce una vista vuota.
+
+## Wizard di creazione scheda
+
+- `/workout-plans/new` monta la feature in `src/features/workout-plan-wizard/` fuori da `AppShell`. Riusa `AppHeader`, con layout autonomo, footer persistente, viewport dinamico e safe area. I cinque step condividono una bozza React locale. La freccia cambia step, mentre X e Indietro del browser possono uscire dal wizard. `useBlocker` protegge la bozza nelle navigazioni gestite dal router. Un refresh o la chiusura dell’app perde la bozza.
+- I form del wizard leggono il catalogo e le impostazioni locali. Gli ID temporanei, l’ordine, le serie e gli altri valori restano in memoria fino a **Salva scheda**. L’abbandono scarta la bozza.
+- `workoutPlanApi.createWithWorkouts` valida l’aggregato e usa una transazione su schede, allenamenti, configurazioni e catalogo. Salva la scheda inattiva e senza `startDate`. Il dettaglio ordinario riceve l’offerta di attivazione una sola volta e usa `workoutPlanApi.activate` come operazione separata.
+- La prima sessione completata valorizza `startDate` con la data locale del suo inizio, nella stessa transazione del completamento. Attivare e disattivare conserva il valore. La finestra di calendario usa `durationWeeks` e termina prima del giorno corrispondente dopo il numero di settimane impostato. Il record non contiene una data di fine.
 
 ## Backup e ripristino
 
 - `Settings` contiene il flusso di download ZIP e selezione del file da ripristinare. Dopo un ripristino riuscito aggiorna le preferenze visualizzate e chiede di ricaricare l'app per aggiornare le altre schermate.
-- L'ultimo commit espone `createBackupApi(database)` e `backupApi`. `exportAll` legge le tabelle in una transazione e genera un archivio ZIP v4 con `manifest.json`, `data.json` e immagini in `images/<id>`. `restoreAll` valida il contenuto prima di sostituire integralmente le tabelle in una transazione. I test verificano anche la conservazione dei dati in caso di backup non valido.
+- `src/apis/backup.ts` espone `createBackupApi(database)` e `backupApi`. `exportAll` legge le tabelle in una transazione e genera un archivio ZIP v4 con `manifest.json`, `data.json` e immagini in `images/<id>`. `restoreAll` valida il contenuto prima di sostituire integralmente le tabelle in una transazione. I test verificano anche la conservazione dei dati in caso di backup non valido.
 - Gli schemi Zod verificano manifest e dati. Gli helper in `src/utils/backup.ts` applicano limiti di dimensione, controlli sui nomi e sulle voci ZIP e validazione dei contenuti delle immagini. Tenere allineati entità, schema ZIP, fixture e compatibilità del formato quando si interviene su dati persistiti.
-- Nella working tree gli export del backup sono assenti, quindi i flussi e i test che li importano sono bloccati. L'implementazione descritta sopra documenta il comportamento nel commit, mentre gli schemi e gli helper sono ancora presenti nella working tree.
 
 ## PWA, offline e iOS
 
@@ -109,16 +117,14 @@ Riusare `AppHeader`, `AppLogo` e `Breadcrumbs` per gli elementi di layout. Per i
 | `npm test` | Esegue Vitest in modalità browser headless su Chromium e WebKit. |
 | `npm run test:watch` | Avvia Vitest in modalità watch. |
 | `npm run test:chromium` | Esegue Vitest limitando il browser a Chromium. |
+| `node --test tests/workout-plan-wizard.browser.mjs` | Esegue il flusso del wizard e la navigazione del dettaglio su Chromium e WebKit. |
 
 Vitest seleziona `src/**/*.test.ts`; le suite coprono IndexedDB, rollback, inizializzazione e backup. Le fixture e gli helper del DB sono sotto `src/db/__tests__/`, i test del backup sotto `src/apis/__tests__/`. Gli screenshot in `.vitest/attachments/` sono artefatti già versionati.
 
 ## Incongruenze rilevate
 
-- **Build fallita.** `src/apis/backup.ts` contiene definizioni Zod equivalenti a quelle in `src/schemas/backup.ts`, ma ha perso `backupApi` e `createBackupApi`, ancora importati da Impostazioni e dai test.
-- **Pianificazione e compatibilità dei dati.** `workout-session.ts` tratta `startDate` come obbligatoria e legge `endDate`, rimossa dal tipo. La creazione e l'attivazione attuali non valorizzano `startDate`. Il modello e lo schema ZIP richiedono `durationWeeks`, che manca in una fixture. Dexie è ancora alla versione 1 senza conversione esplicita per i record precedenti. Lo schema ZIP stretto continua a dichiarare il formato v4 dopo il cambio dei campi della scheda.
+- **Compatibilità dei dati.** Dexie è alla versione 1. Il formato ZIP mantiene lo schema v4 corrente, che richiede `durationWeeks`. Gli archivi creati prima dell'introduzione di questo campo possono richiedere una conversione.
 - **Avvio.** `main.tsx` avvia l'inizializzazione senza attenderla prima del render. In caso di errore, il bootstrap scrive in console. Lo splash è temporizzato e non rappresenta lo stato di inizializzazione.
 - **Feedback incompleto.** `useExercises` espone `error` e `isLoadingMore`, ma restituisce sempre `null` e `false` per quei campi. Le sezioni della lista dedicate a questi stati non ricevono indicazioni dall'hook. In `Settings`, un errore nel caricamento iniziale può lasciare visibile anche il messaggio «Caricamento...».
 - **Aspetto PWA.** `index.html` contiene due meta `theme-color` con valori diversi. Il manifest usa `#080909`, mentre il token `app-bg` usa `#090a09`.
-- **Lint fallito.** ESLint ha restituito nove errori, sette per aggiornamenti sincroni dello stato negli effetti e due per `@ts-ignore`.
-- **Test non eseguiti.** `npm test` si è fermato prima di avviare le suite perché l'ambiente ha negato a Vitest l'apertura della porta locale (`listen EPERM`).
 - **Documentazione e confini.** Il README è ancora quello del template Vite. `src/utils/index.ts` riesporta un helper da `src/db/__tests__/`.

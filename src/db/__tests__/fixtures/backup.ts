@@ -63,6 +63,7 @@ export async function createBackupFixture(): Promise<BackupFixture> {
       {
         id: "plan-1",
         name: "Full Body",
+        durationWeeks: 8,
         startDate: "2026-11-01",
         isActive: true,
         createdAt: timestamp,
@@ -129,10 +130,6 @@ export async function createBackupFixture(): Promise<BackupFixture> {
         startedAt: timestamp,
         endedAt: "2026-11-14T11:00:00.000Z",
         status: "completed",
-        // @ts-ignore
-        completedSets: {
-          "configuration-1": ["set-1", "set-2"],
-        },
         createdAt: timestamp,
         updatedAt: timestamp,
       },

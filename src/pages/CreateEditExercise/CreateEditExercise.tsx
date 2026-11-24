@@ -182,7 +182,7 @@ export function CreateEditExercise() {
   if (loadError) return <p role="alert" className="px-4 py-6 text-danger">{loadError}</p>;
 
   return (
-    <div className="mx-auto box-border w-full min-w-0 px-4 pb-36 pt-0 text-text-primary">
+    <div data-form-footer-space className="mx-auto box-border w-full min-w-0 px-4 pb-36 pt-0 text-text-primary">
       <form onSubmit={handleSubmit} noValidate>
         <div className="space-y-6">
           {/* Name */}
@@ -500,7 +500,7 @@ export function CreateEditExercise() {
         )}
 
         {/* Submit */}
-        <div className="mt-8">
+        <div data-form-footer className="mt-8">
           <button
             type="submit"
             disabled={isCreating || isUpdating}

@@ -27,3 +27,35 @@
 .native-date-input::-webkit-datetime-edit {
   min-width: 0;
 }
+
+/* Size form layouts from a single source while the keyboard occludes the screen. */
+[data-form-viewport-baseline] {
+  position: fixed;
+  visibility: hidden;
+  pointer-events: none;
+  height: 100svh;
+  width: 0;
+}
+
+[data-form-keyboard-open] {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--form-visible-top, 0px);
+  height: var(--form-visible-height);
+  min-height: 0;
+}
+
+[data-form-keyboard-open] [data-form-footer] {
+  display: none;
+}
+
+[data-form-keyboard-open] [data-form-footer-space] {
+  padding-bottom: 1rem;
+}
+
+@media (any-pointer: coarse) {
+  /* iOS Safari can zoom a focused text editor below 16px. */
+  [data-form-viewport] :is(textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="url"], input[type="email"], input[type="tel"], input[type="password"]) {
+    font-size: max(1rem, var(--text-base));
+  }
+}

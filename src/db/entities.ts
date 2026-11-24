@@ -1,3 +1,6 @@
+import type { WorkoutPlanGoal } from "../constants/workout-plan";
+export type { WorkoutPlanGoal } from "../constants/workout-plan";
+
 /**
  * Represents a workout plan containing one or more workouts.
  * Defines its validity period and whether it is currently active.
@@ -5,6 +8,7 @@
 export interface WorkoutPlan {
   id: string;
   name: string;
+  goal?: WorkoutPlanGoal | null;
   durationWeeks: number | null;
   startDate?: string;
   isActive: boolean;

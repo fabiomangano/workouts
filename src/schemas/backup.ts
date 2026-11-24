@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { workoutPlanGoals } from "../constants/workout-plan";
 
 const idSchema = z.string().min(1);
 const timestampSchema = z.iso.datetime({ offset: true });
@@ -7,6 +8,7 @@ const dateSchema = z.iso.date();
 const workoutPlanSchema = z.strictObject({
   id: idSchema,
   name: z.string().min(1),
+  goal: z.enum(workoutPlanGoals).nullable().optional(),
   durationWeeks: z.number().int().positive().nullable(),
   startDate: dateSchema.optional(),
   isActive: z.boolean(),

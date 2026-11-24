@@ -7,6 +7,13 @@ type WorkoutInput = Pick<Workout, "planId" | "name" | "weekdays">;
 
 type WorkoutChanges = Partial<Pick<Workout, "name" | "order" | "weekdays">>;
 
+function suggestWorkoutName(workouts: readonly Workout[]): string {
+  const names = new Set(workouts.map(({ name }) => name.trim().toLowerCase()));
+  let number = workouts.length + 1;
+  while (names.has(`allenamento ${number}`)) number++;
+  return `Allenamento ${number}`;
+}
+
 function validateWeekdays(weekdays: number[]): void {
   if (weekdays.some((day) => !Number.isInteger(day) || day < 1 || day > 7)) {
     throw new Error("Weekdays must be between 1 and 7");
@@ -17,13 +24,13 @@ function validateWeekdays(weekdays: number[]): void {
   }
 }
 
-function normalizeWeekdays(weekdays: number[]): number[] {
+export function normalizeWeekdays(weekdays: number[]): number[] {
   validateWeekdays(weekdays);
 
   return [...weekdays].sort((a, b) => a - b);
 }
 
-function validateName(name: string): string {
+export function validateWorkoutName(name: string): string {
   const normalized = name.trim();
 
   if (!normalized) {
@@ -40,6 +47,8 @@ function validateOrder(order: number): void {
 }
 
 export const workoutApi = {
+  suggestName: suggestWorkoutName,
+
   getAll(): Promise<Workout[]> {
     return db.workouts.toArray();
   },
@@ -67,8 +76,8 @@ export const workoutApi = {
       .toArray();
   },
 
-  async create(input: WorkoutInput): Promise<Workout> {
-    const name = validateName(input.name);
+  async create(input: WorkoutInput, { useSuggestedName = false } = {}): Promise<Workout> {
+    const name = validateWorkoutName(input.name);
     const weekdays = normalizeWeekdays(input.weekdays);
 
     return db.transaction("rw", db.workoutPlans, db.workouts, async () => {
@@ -92,7 +101,11 @@ export const workoutApi = {
       const workout: Workout = {
         id: uuidv4(),
         planId: input.planId,
-        name,
+        name: useSuggestedName && existing.some(
+          (workout) => workout.name.trim().toLowerCase() === name.toLowerCase(),
+        )
+          ? suggestWorkoutName(existing)
+          : name,
         weekdays,
         order,
         createdAt: now,
@@ -114,7 +127,7 @@ export const workoutApi = {
       }
 
       const name =
-        changes.name !== undefined ? validateName(changes.name) : current.name;
+        changes.name !== undefined ? validateWorkoutName(changes.name) : current.name;
 
       const weekdays =
         changes.weekdays !== undefined

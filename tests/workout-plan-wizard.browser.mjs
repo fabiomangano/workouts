@@ -1,0 +1,256 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { chromium, webkit } from "playwright";
+import { createServer } from "vite";
+
+let server;
+let base;
+
+before(async () => {
+  server = await createServer({ server: { host: "127.0.0.1", port: 0, hmr: false } });
+  await server.listen();
+  base = server.resolvedUrls.local[0];
+});
+after(async () => { await server?.close(); });
+
+async function simulateKeyboard(page) {
+  await page.addInitScript(() => {
+    const viewport = window.visualViewport;
+    const originalHeight = Object.getOwnPropertyDescriptor(VisualViewport.prototype, "height").get;
+    const originalTop = Object.getOwnPropertyDescriptor(VisualViewport.prototype, "offsetTop").get;
+    let measuredHeight;
+    let measuredTop;
+    Object.defineProperties(viewport, {
+      height: { get: () => measuredHeight ?? originalHeight.call(viewport) },
+      offsetTop: { get: () => measuredTop ?? originalTop.call(viewport) },
+    });
+    window.setKeyboardViewport = (height, top) => {
+      measuredHeight = height;
+      measuredTop = top;
+      viewport.dispatchEvent(new Event("resize"));
+      viewport.dispatchEvent(new Event("scroll"));
+    };
+  });
+}
+
+async function expectKeyboardLayout(page, field, nextField) {
+  await field.focus();
+  await page.locator("[data-form-footer]").waitFor({ state: "visible" });
+  await page.evaluate(() => window.setKeyboardViewport(320, 20));
+  const viewport = page.locator("[data-form-keyboard-open]");
+  await viewport.waitFor();
+  if (nextField) await nextField.focus();
+  await page.locator("[data-form-footer]").waitFor({ state: "hidden" });
+  await page.waitForFunction(() => {
+    const editor = document.activeElement;
+    const scrollArea = document.querySelector("[data-form-scroll]");
+    const container = scrollArea.contains(editor) ? scrollArea : document.querySelector("[data-form-keyboard-open]");
+    const visible = container.getBoundingClientRect();
+    const field = editor.getBoundingClientRect();
+    return field.top >= visible.top - 1 && field.bottom <= visible.bottom + 1;
+  });
+  assert.equal(await viewport.evaluate((element) => element.getBoundingClientRect().height), 320);
+  // Restore the visible viewport while focus stays on the same editor.
+  await page.evaluate(() => window.setKeyboardViewport(undefined, undefined));
+  await page.locator("[data-form-footer]").waitFor({ state: "visible" });
+}
+
+for (const engine of [chromium, webkit]) {
+  test(`creazione, abbandono e attivazione su ${engine.name()}`, async () => {
+    const browser = await engine.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 700 }, isMobile: true, hasTouch: true });
+      page.setDefaultTimeout(8000);
+      await simulateKeyboard(page);
+      const button = (name) => page.getByRole("button", { name, exact: true });
+      const heading = (name) => page.getByRole("heading", { name, exact: true });
+      const next = () => button("Continua").click();
+      const counts = () => page.evaluate(async () => {
+        const { db } = await import("/src/db/database.ts");
+        return [await db.workoutPlans.count(), await db.workouts.count(), await db.exerciseConfigurations.count()];
+      });
+      const selectExercise = async () => {
+        await heading("Seleziona esercizi").waitFor();
+        await expectKeyboardLayout(page, page.getByRole("searchbox"));
+        const results = page.locator("[data-form-scroll]");
+        await results.locator("button[aria-pressed=false]").first().waitFor();
+        const layout = await results.evaluate((list) => {
+          const search = document.querySelector("input[type=search]");
+          const footer = document.querySelector("[data-form-footer]");
+          const before = search.getBoundingClientRect().top;
+          list.scrollTop = list.scrollHeight;
+          const listBounds = list.getBoundingClientRect();
+          const filters = search.closest("label").nextElementSibling;
+          const last = list.querySelector("button[aria-pressed]:last-of-type") ??
+            [...list.querySelectorAll("button[aria-pressed]")].at(-1);
+          const lastBounds = last.getBoundingClientRect();
+          return {
+            scrolled: list.scrollTop > 0,
+            searchFixed: search.getBoundingClientRect().top === before,
+            separateAreas: filters.getBoundingClientRect().bottom <= listBounds.top &&
+              listBounds.bottom <= footer.getBoundingClientRect().top,
+            lastVisible: lastBounds.top >= listBounds.top && lastBounds.bottom <= listBounds.bottom,
+          };
+        });
+        assert.deepEqual(layout, { scrolled: true, searchFixed: true, separateAreas: true, lastVisible: true });
+        await page.locator("button[aria-pressed=false]").filter({ has: page.locator("span.block.font-semibold") }).first().click();
+        await button("Selezionati").click();
+        assert.equal(await page.locator("button[aria-pressed=true]").filter({ has: page.locator("span.block.font-semibold") }).count(), 1);
+        await next();
+        await heading("Configura esercizi").waitFor();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+        await page.locator("button[aria-controls^=configure-]").first().click();
+        await button("Personalizza serie").click();
+        await expectKeyboardLayout(page, page.getByLabel("Carico (kg)", { exact: true }), page.getByLabel("Carico serie 1"));
+        await button("Aggiungi note").click();
+        await expectKeyboardLayout(page, page.getByLabel("Note", { exact: true }));
+      };
+
+      await page.goto(base + "workout-plans");
+      await page.getByRole("link", { name: "Nuova", exact: true }).click();
+      await page.getByLabel("Nome scheda").fill("Scheda prova");
+      await page.getByText("Altro", { exact: true }).last().click();
+      await expectKeyboardLayout(page, page.getByLabel("Nome scheda"), page.getByLabel("Numero di settimane"));
+      await page.getByText("8 sett.", { exact: true }).click();
+      assert.equal(await page.getByLabel("Nome scheda").inputValue(), "Scheda prova");
+      assert.equal(await button("Massa").getAttribute("aria-pressed"), "true");
+      assert.equal(await button("Forza").getAttribute("aria-pressed"), "false");
+      await button("Forza").click();
+      assert.equal(await page.getByRole("navigation", { name: "Navigazione principale" }).count(), 0);
+      await next();
+      await expectKeyboardLayout(page, page.getByLabel("Nome allenamento"));
+      await expectKeyboardLayout(page, page.getByLabel("Nome allenamento"));
+      assert.equal(await button("Lunedì").getAttribute("aria-pressed"), "true");
+      await button("Torna indietro").click();
+      assert.equal(await page.getByLabel("Nome scheda").inputValue(), "Scheda prova");
+      assert.equal(await button("Forza").getAttribute("aria-pressed"), "true");
+      await next();
+      assert.equal(await button("Lunedì").getAttribute("aria-pressed"), "true");
+      await next();
+      assert.equal(await button("Continua").isDisabled(), true);
+      await selectExercise();
+      await button("Completa allenamento").click();
+      await button("Aggiungi allenamento").click();
+      assert.equal(await page.getByLabel("Nome allenamento").inputValue(), "Allenamento 2");
+      assert.equal(await button("Lunedì, già assegnato").isDisabled(), true);
+      await next();
+      await selectExercise();
+      await button("Completa allenamento").click();
+
+      await page.locator("summary").filter({ hasText: "Allenamento 2" }).click();
+      await button("Modifica Allenamento 2").click();
+      await page.getByLabel("Nome allenamento").fill("Senza giorni");
+      await next();
+      assert.equal(await button("Continua").isEnabled(), true);
+      await next();
+      await button("Completa allenamento").click();
+      await page.locator("summary").filter({ hasText: "Senza giorni" }).click();
+      await button("Elimina Senza giorni").click();
+      assert.equal(await page.locator("summary").count(), 1);
+      assert.deepEqual(await counts(page), [0, 0, 0]);
+
+      page.once("dialog", (dialog) => dialog.dismiss());
+      await page.evaluate(() => window.history.back());
+      await heading("Riepilogo scheda").waitFor();
+      assert.deepEqual(await counts(page), [0, 0, 0]);
+
+      await page.evaluate(async () => {
+        const { db } = await import("/src/db/database.ts");
+        const fail = () => { throw new Error("Errore di prova"); };
+        db.exerciseConfigurations.hook("creating", fail);
+        window.removeTestFailure = () => db.exerciseConfigurations.hook("creating").unsubscribe(fail);
+      });
+      await button("Salva scheda").click();
+      await page.getByRole("alert").waitFor();
+      assert.deepEqual(await counts(page), [0, 0, 0]);
+      await page.evaluate(() => window.removeTestFailure());
+      await button("Salva scheda").click();
+      await heading("Scheda creata!").waitFor();
+      assert.deepEqual(await counts(page), [1, 1, 1]);
+      await page.getByText("Forza", { exact: true }).waitFor();
+      await button("Attiva scheda").click();
+      await page.getByText("Scheda corrente", { exact: true }).waitFor();
+      const dates = await page.evaluate(async () => {
+        const { db } = await import("/src/db/database.ts");
+        const { workoutSessionApi } = await import("/src/apis/workout-session.ts");
+        const { workoutPlanApi } = await import("/src/apis/workout-plan.ts");
+        const plan = await db.workoutPlans.toCollection().first();
+        const workout = await db.workouts.toCollection().first();
+        const before = plan.startDate;
+        const session = await workoutSessionApi.start({ workoutId: workout.id });
+        const actualStart = new Date(2026, 2, 29, 23, 30);
+        await db.workoutSessions.update(session.id, { startedAt: actualStart.toISOString() });
+        await workoutSessionApi.complete(session.id);
+        const first = (await workoutPlanApi.getById(plan.id)).startDate;
+        await workoutPlanApi.deactivate(plan.id);
+        await workoutPlanApi.activate(plan.id);
+        const after = (await workoutPlanApi.getById(plan.id)).startDate;
+        return { before, first, after };
+      });
+      assert.deepEqual(dates, { before: undefined, first: "2026-03-29", after: "2026-03-29" });
+      await page.getByRole("link", { name: "Modifica scheda", exact: true }).click();
+      await page.getByLabel("Nome", { exact: true }).fill("Scheda prova modificata");
+      await expectKeyboardLayout(page, page.getByLabel("Nome", { exact: true }));
+      assert.equal(await button("Forza").getAttribute("aria-pressed"), "true");
+      await button("Massa").click();
+      await button("Salva modifiche").click();
+      await heading("Scheda prova modificata").waitFor();
+      await page.getByText("Massa", { exact: true }).waitFor();
+      await page.reload();
+      await page.getByText("Massa", { exact: true }).waitFor();
+      await page.getByRole("link", { name: "Modifica scheda", exact: true }).click();
+      await button("Massa").click();
+      await button("Salva modifiche").click();
+      await heading("Scheda prova modificata").waitFor();
+      assert.equal(await page.getByText("Obiettivo", { exact: true }).count(), 0);
+      assert.deepEqual(await counts(page), [1, 1, 1]);
+
+      await page.goto(base + "workout-plans");
+      await page.getByRole("link", { name: "Nuova", exact: true }).click();
+      await page.getByLabel("Nome scheda").fill("Da scartare");
+      page.once("dialog", (dialog) => dialog.accept());
+      await page.evaluate(() => window.history.back());
+      await page.waitForURL(base + "workout-plans");
+      assert.deepEqual(await counts(page), [1, 1, 1]);
+
+      await page.getByRole("link", { name: "Nuova", exact: true }).click();
+      await page.getByLabel("Nome scheda").fill("Da chiudere");
+      const dialogs = [];
+      const recordDialog = (dialog) => { dialogs.push(dialog.type()); return dialog.accept(); };
+      page.on("dialog", recordDialog);
+      await page.getByRole("link", { name: "Chiudi", exact: true }).click();
+      await page.waitForURL(base + "workout-plans");
+      page.off("dialog", recordDialog);
+      assert.deepEqual(dialogs, []);
+      assert.deepEqual(await counts(page), [1, 1, 1]);
+
+      await page.getByRole("link", { name: "Nuova", exact: true }).click();
+      await next();
+      await button("Lunedì").click();
+      await next();
+      await selectExercise();
+      await button("Completa allenamento").click();
+      await button("Salva scheda").click();
+      await heading("Scheda creata!").waitFor();
+      await page.getByText("La scheda «Scheda prova modificata» verrà sostituita come scheda corrente.").waitFor();
+      assert.equal(await button("Attiva scheda").isDisabled(), true);
+      await button("Non ora").click();
+      assert.equal(await heading("Scheda creata!").count(), 0);
+      assert.deepEqual(await counts(page), [2, 2, 2]);
+      const existing = await page.evaluate(async () => {
+        const { db } = await import("/src/db/database.ts");
+        const workout = await db.workouts.toCollection().first();
+        const exercise = await db.exercises.toCollection().first();
+        return { planId: workout.planId, workoutId: workout.id, exerciseId: exercise.id };
+      });
+      await page.goto(base + `workout-plans/${existing.planId}/workouts/${existing.workoutId}/edit`);
+      await expectKeyboardLayout(page, page.getByLabel("Nome allenamento"));
+      await page.goto(base + "exercises/new");
+      await expectKeyboardLayout(page, page.getByLabel("Nome esercizio"));
+      await page.goto(base + `exercises/${existing.exerciseId}/edit`);
+      await expectKeyboardLayout(page, page.getByLabel("Nome esercizio"));
+    } finally {
+      await browser.close();
+    }
+  });
+}

@@ -1,15 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import {
-  CalendarDays,
-  CheckCircle2,
-  ChevronRight,
-  Dumbbell,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
-
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { CheckCircle2, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { WeeklySchedule, WorkoutListHeading, WorkoutPlanInformation, WorkoutRowText } from "../../components/shared/WorkoutPlanOverview";
+import { planAddClass, planIconClass, planPrimaryClass, workoutRowClass } from "../../components/shared/workout-plan-styles";
+import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import { workoutApi } from "../../apis/workout";
 import type {
@@ -17,16 +11,7 @@ import type {
   WorkoutPlan as WorkoutPlanEntity,
 } from "../../db";
 
-const WEEKDAYS = [
-  "",
-  "Lun",
-  "Mar",
-  "Mer",
-  "Gio",
-  "Ven",
-  "Sab",
-  "Dom",
-];
+import { ActivationSheet } from "./ActivationSheet";
 
 function formatDate(value: string): string {
   const [year, month, day] = value.split("-").map(Number);
@@ -38,24 +23,44 @@ function formatDate(value: string): string {
   }).format(new Date(year, month - 1, day));
 }
 
-function formatWeekdays(weekdays: number[]): string {
-  if (weekdays.length === 0) {
-    return "Nessun giorno assegnato";
-  }
-
-  return [...weekdays]
-    .sort((a, b) => a - b)
-    .map((day) => WEEKDAYS[day])
-    .join(" · ");
-}
-
 export function WorkoutPlan() {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [showActivation, setShowActivation] = useState(() => Boolean(id && location.state?.offerActivation === id));
+  const [previousActiveName, setPreviousActiveName] = useState<string>();
+  const [checkingActive, setCheckingActive] = useState(showActivation);
+  const [activeCheckFailed, setActiveCheckFailed] = useState(false);
+  const detailContent = useRef<HTMLDivElement>(null);
+  const [activationError, setActivationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (id && location.state?.offerActivation === id) {
+      void navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [id, location.pathname, location.state, navigate]);
+
+  useEffect(() => {
+    if (!showActivation) return;
+    let cancelled = false;
+    void workoutPlanApi.getActive().then((active) => {
+      if (!cancelled) setPreviousActiveName(active?.id === id ? undefined : active?.name);
+    }).catch(() => {
+      if (!cancelled) {
+        setActiveCheckFailed(true);
+        setActivationError("Impossibile verificare la scheda corrente. Riprova dal dettaglio.");
+      }
+    }).finally(() => {
+      if (!cancelled) setCheckingActive(false);
+    });
+    return () => { cancelled = true; };
+  }, [id, showActivation]);
 
   const [plan, setPlan] = useState<WorkoutPlanEntity | null>(null);
-  const [workouts, setWorkouts] = useState<Workout[]>([]);
+  const [workouts, setWorkouts] = useState<(Workout & { exerciseCount: number })[]>([]);
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [loadedId, setLoadedId] = useState<string>();
+  const isLoading = loadedId !== id;
   const [isActivating, setIsActivating] = useState(false);
   const [deletingWorkoutId, setDeletingWorkoutId] = useState<
     string | null
@@ -77,19 +82,21 @@ export function WorkoutPlan() {
       throw new Error("Scheda non trovata.");
     }
 
-    return { planData, workoutData };
+    const withCounts = await Promise.all(workoutData.map(async (workout) => ({
+      ...workout,
+      exerciseCount: await exerciseConfigurationApi.countByWorkoutId(workout.id),
+    })));
+    return { planData, workoutData: withCounts };
   }, [id]);
 
   useEffect(() => {
     let cancelled = false;
 
-    setIsLoading(true);
-    setError(null);
-
     loadPlan()
       .then(({ planData, workoutData }) => {
         if (cancelled) return;
 
+        setError(null);
         setPlan(planData);
         setWorkouts(workoutData);
       })
@@ -104,35 +111,32 @@ export function WorkoutPlan() {
       })
       .finally(() => {
         if (!cancelled) {
-          setIsLoading(false);
+          setLoadedId(id);
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [loadPlan]);
+  }, [id, loadPlan]);
 
-  const handleActivate = async () => {
+  const handleActivate = async (fromSheet = false) => {
     if (!id || isActivating) return;
 
     setIsActivating(true);
     setError(null);
 
+    setActivationError(null);
     try {
       await workoutPlanApi.activate(id);
+      if (fromSheet) setShowActivation(false);
 
       const updated = await workoutPlanApi.getById(id);
-
-      if (updated) {
-        setPlan(updated);
-      }
+      if (updated) setPlan(updated);
     } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Impossibile attivare la scheda.",
-      );
+      const message = error instanceof Error ? error.message : "Impossibile attivare la scheda.";
+      if (fromSheet) setActivationError(message);
+      else setError(message);
     } finally {
       setIsActivating(false);
     }
@@ -156,10 +160,7 @@ export function WorkoutPlan() {
     try {
       await workoutApi.remove(workout.id);
 
-      if (id) {
-        const updatedWorkouts = await workoutApi.getByPlanId(id);
-        setWorkouts(updatedWorkouts);
-      }
+      setWorkouts((existing) => existing.filter((item) => item.id !== workout.id));
     } catch (error) {
       setError(
         error instanceof Error
@@ -188,185 +189,49 @@ export function WorkoutPlan() {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6 px-4 pb-36 text-text-primary">
-      {/* General information */}
-      <section className="space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="break-words text-xl font-bold">
-              {plan.name}
-            </h1>
-
-            <p className="mt-2 text-sm text-text-secondary">
-              {plan.isActive
-                ? "Scheda corrente"
-                : "Scheda non attiva"}
-            </p>
-          </div>
-
-          <Link
-            to={`/workout-plans/${plan.id}/edit`}
-            state={{ returnTo: `/workout-plans/${plan.id}` }}
-            aria-label="Modifica scheda"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border-subtle bg-surface text-text-primary"
-          >
-            <Pencil size={18} aria-hidden="true" />
-          </Link>
-        </div>
-
-        <div className="rounded-card border border-border-subtle bg-surface p-4">
-          <div className="flex items-start gap-3">
-            <CalendarDays
-              size={20}
-              aria-hidden="true"
-              className="mt-0.5 shrink-0 text-primary"
-            />
-
-            <div className="space-y-1">
-              <p className="text-sm font-medium">
-                Durata
-              </p>
-
-              <p className="text-sm text-text-secondary">
-                {plan.durationWeeks === null ? "Senza scadenza" : `${plan.durationWeeks} settimane`}
-                {plan.startDate ? ` · Dal ${formatDate(plan.startDate)}` : " · Non ancora iniziata"}
-              </p>
-            </div>
-          </div>
-        </div>
+    <div ref={detailContent} tabIndex={-1} className="mx-auto w-full min-w-0 space-y-6 px-4 pt-2 pb-36 text-text-primary outline-none">
+      <section className="space-y-3">
+        {plan.isActive && <p className="flex items-center gap-2 text-sm font-medium text-primary"><CheckCircle2 size={18} aria-hidden="true" />Scheda corrente</p>}
+        <WorkoutPlanInformation goal={plan.goal} duration={plan.durationWeeks} timing={plan.startDate ? `Dal ${formatDate(plan.startDate)}` : "Da iniziare"} />
       </section>
 
-      {/* Workouts */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">
-            Allenamenti
-          </h2>
+      <WeeklySchedule days={workouts.flatMap((workout) => workout.weekdays)} />
 
-          <Link
-            to={`/workout-plans/${plan.id}/workouts/new`}
-            className="inline-flex items-center gap-1.5 rounded-control bg-primary px-3 py-2.5 text-sm font-semibold text-app-bg"
-          >
-            <Plus size={18} aria-hidden="true" />
-            Aggiungi
-          </Link>
-        </div>
-
-        {workouts.length === 0 ? (
-          <div className="rounded-card border border-border-subtle bg-surface px-5 py-8 text-center">
-            <Dumbbell
-              size={28}
-              aria-hidden="true"
-              className="mx-auto text-text-secondary"
-            />
-
-            <p className="mt-4 font-semibold">
-              Nessun allenamento
-            </p>
-
-            <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-              Aggiungi il primo allenamento, configura gli
-              esercizi e assegna i giorni della settimana.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {workouts.map((workout) => {
-              const detailUrl =
-                `/workout-plans/${plan.id}` +
-                `/workouts/${workout.id}`;
-
-              const isDeleting =
-                deletingWorkoutId === workout.id;
-
-              return (
-                <div
-                  key={workout.id}
-                  className="flex min-w-0 items-center gap-2 rounded-card border border-border-subtle bg-surface p-3"
-                >
-                  <Link
-                    to={detailUrl}
-                    className="flex min-w-0 flex-1 items-center justify-between gap-3 px-1 py-1"
-                  >
-                    <div className="min-w-0">
-                      <p className="break-words font-semibold">
-                        {workout.name}
-                      </p>
-
-                      <p className="mt-1 text-xs text-text-secondary">
-                        {formatWeekdays(workout.weekdays)}
-                      </p>
-                    </div>
-
-                    <ChevronRight
-                      size={20}
-                      aria-hidden="true"
-                      className="shrink-0 text-text-secondary"
-                    />
-                  </Link>
-
-                  <button
-                    type="button"
-                    aria-label={`Elimina ${workout.name}`}
-                    title="Elimina allenamento"
-                    disabled={deletingWorkoutId !== null}
-                    onClick={() => handleDeleteWorkout(workout)}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border-subtle text-text-secondary transition-colors hover:border-danger hover:text-danger disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Trash2
-                      size={18}
-                      aria-hidden="true"
-                      className={isDeleting ? "animate-pulse" : ""}
-                    />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Activation */}
-      <section className="space-y-3 border-t border-border-subtle pt-6">
-        {plan.isActive ? (
-          <div className="flex items-center gap-3 rounded-card border border-primary/30 bg-primary/10 p-4 text-primary">
-            <CheckCircle2 size={22} aria-hidden="true" />
-
-            <p className="text-sm font-semibold">
-              Questa è la tua scheda corrente
-            </p>
-          </div>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={handleActivate}
-              disabled={isActivating || workouts.length === 0}
-              className="flex w-full items-center justify-center rounded-control bg-primary px-4 py-4 text-sm font-semibold text-app-bg transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isActivating
-                ? "Attivazione..."
-                : "Imposta come scheda corrente"}
+      <section aria-label="Allenamenti configurati" className="space-y-3 border-t border-border-subtle pt-4">
+        <WorkoutListHeading count={workouts.length} />
+        {workouts.length === 0 && <p className="text-sm text-text-secondary">Nessun allenamento.</p>}
+        {workouts.map((workout) => (
+          <div key={workout.id} className="flex min-w-0 items-center gap-2 rounded-control border border-border-subtle bg-surface pr-2">
+            <Link to={`/workout-plans/${plan.id}/workouts/${workout.id}`} className={`${workoutRowClass} flex-1`}>
+              <WorkoutRowText name={workout.name} days={workout.weekdays} exerciseCount={workout.exerciseCount} />
+              <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-text-secondary" />
+            </Link>
+            <button type="button" aria-label={`Elimina ${workout.name}`} disabled={deletingWorkoutId !== null}
+              onClick={() => void handleDeleteWorkout(workout)} className={`${planIconClass} text-text-secondary hover:text-danger`}>
+              <Trash2 size={18} aria-hidden="true" className={deletingWorkoutId === workout.id ? "animate-pulse" : ""} />
             </button>
-
-            {workouts.length === 0 && (
-              <p className="text-center text-xs text-text-secondary">
-                Aggiungi almeno un allenamento con esercizi
-                e giorni programmati per attivare la scheda.
-              </p>
-            )}
-          </>
-        )}
-
-        {error && (
-          <p
-            role="alert"
-            className="rounded-control border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
-          >
-            {error}
-          </p>
-        )}
+          </div>
+        ))}
+        <Link to={`/workout-plans/${plan.id}/workouts/new`} className={planAddClass}>
+          <Plus size={18} aria-hidden="true" />Aggiungi allenamento
+        </Link>
       </section>
+
+      {!plan.isActive && (
+        <section className="space-y-3 border-t border-border-subtle pt-4">
+          <button type="button" onClick={() => void handleActivate()} disabled={isActivating || workouts.length === 0} className={planPrimaryClass}>
+            {isActivating ? "Attivazione…" : "Imposta come scheda corrente"}
+          </button>
+          {workouts.length === 0 && <p className="text-center text-xs text-text-secondary">Aggiungi almeno un allenamento con esercizi e giorni programmati per attivare la scheda.</p>}
+        </section>
+      )}
+      {error && <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}
+
+      {showActivation && (
+        <ActivationSheet onClose={() => setShowActivation(false)} onActivate={() => void handleActivate(true)}
+          busy={isActivating} activeName={previousActiveName} canActivate={workouts.some((workout) => workout.weekdays.length > 0)}
+          checking={checkingActive || activeCheckFailed} error={activationError} onFocusReturn={() => detailContent.current?.focus()} />
+      )}
     </div>
   );
 }

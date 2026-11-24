@@ -12,7 +12,7 @@ type ConfigurationChanges = Partial<
   Pick<ExerciseConfiguration, "order" | "restSeconds" | "notes" | "sets">
 >;
 
-function validateSets(sets: ExerciseSet[]): void {
+export function validateSets(sets: ExerciseSet[]): void {
   if (!sets.length) {
     throw new Error("At least one set is required");
   }
@@ -35,7 +35,7 @@ function validateSets(sets: ExerciseSet[]): void {
   }
 }
 
-function validateRestSeconds(restSeconds: number): void {
+export function validateRestSeconds(restSeconds: number): void {
   if (!Number.isInteger(restSeconds) || restSeconds < 0) {
     throw new Error("Rest seconds must be a non-negative integer");
   }
@@ -54,6 +54,10 @@ function cloneSets(sets: ExerciseSet[]): ExerciseSet[] {
 export const exerciseConfigurationApi = {
   getById(id: string): Promise<ExerciseConfiguration | undefined> {
     return db.exerciseConfigurations.get(id);
+  },
+
+  countByWorkoutId(workoutId: string): Promise<number> {
+    return db.exerciseConfigurations.where("workoutId").equals(workoutId).count();
   },
 
   getByWorkoutId(workoutId: string): Promise<ExerciseConfiguration[]> {

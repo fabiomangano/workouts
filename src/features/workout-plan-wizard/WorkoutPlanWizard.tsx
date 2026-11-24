@@ -1,0 +1,288 @@
+import { useEffect, useRef, useState } from "react";
+import { v4 as uuidv4 } from "uuid";
+import { createPath, useBlocker, useLocation, useNavigate, useResolvedPath } from "react-router-dom";
+import { FormViewport } from "../../components/layout/FormViewport";
+import { AppHeader } from "../../components/layout/AppHeader";
+import { DEFAULT_SETTINGS, settingsApi } from "../../apis/settings";
+import { suggestPlanName, workoutPlanApi } from "../../apis/workout-plan";
+import type { AppSettings, Exercise } from "../../db";
+import { daysLabel, type Duration, type WorkoutPlanGoal } from "../../constants/workout-plan";
+import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
+import { PlanDetailsStep, WorkoutDetailsStep } from "./DetailsSteps";
+import { ExerciseSelectionStep } from "./ExerciseSelectionStep";
+import { ExerciseConfigurationStep } from "./ExerciseConfigurationStep";
+import { PlanSummaryStep } from "./PlanSummaryStep";
+import { toggleExercise, workoutName, type DraftExercise, type DraftWorkout } from "./draft";
+
+type Step = "plan" | "workout" | "selection" | "configuration" | "summary";
+
+const defaultGoal: WorkoutPlanGoal = "hypertrophy";
+
+const titles: Record<Step, string> = {
+  plan: "Nuova scheda",
+  workout: "Nuovo allenamento",
+  selection: "Seleziona esercizi",
+  configuration: "Configura esercizi",
+  summary: "Riepilogo scheda",
+};
+
+function nextWorkout(workouts: DraftWorkout[]): DraftWorkout {
+  const names = new Set(workouts.map((item) => workoutName(item).toLowerCase()));
+  let number = workouts.length + 1;
+  while (names.has(`allenamento ${number}`)) number++;
+  const suggestedName = `Allenamento ${number}`;
+  const weekdays = workouts.some((workout) => workout.weekdays.includes(1)) ? [] : [1];
+  return { id: uuidv4(), name: suggestedName, suggestedName, weekdays, exercises: [] };
+}
+
+export default function WorkoutPlanWizard() {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const returnTo: unknown = state?.returnTo;
+  const origin = typeof returnTo === "string" && returnTo.startsWith("/") &&
+    !returnTo.startsWith("//") && !returnTo.includes("\\") &&
+    !/^\/workout-plans\/new(?:[/?#]|$)/i.test(returnTo)
+    ? returnTo
+    : "/workout-plans";
+  const closePath = createPath(useResolvedPath(origin));
+  const [step, setStep] = useState<Step>("plan");
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [suggestedName, setSuggestedName] = useState("");
+  const [name, setName] = useState("");
+  const [goal, setGoal] = useState<WorkoutPlanGoal | null>(defaultGoal);
+  const [duration, setDuration] = useState<Duration>(8);
+  const [custom, setCustom] = useState("");
+  const [workouts, setWorkouts] = useState<DraftWorkout[]>([]);
+  const [working, setWorking] = useState<Record<string, DraftWorkout>>({});
+  const [currentId, setCurrentId] = useState<string>();
+  const [planFromSummary, setPlanFromSummary] = useState(false);
+  const [workoutFromSummary, setWorkoutFromSummary] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
+  const [loadError, setLoadError] = useState<string>();
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const savingRef = useRef(false);
+  const allowExit = useRef(false);
+  const lastBlock = useRef<ReturnType<typeof useBlocker>>(undefined);
+  const content = useRef<HTMLElement>(null);
+  const previousStep = useRef<Step>("plan");
+  const exerciseCache = useRef(new Map<string, DraftExercise[]>());
+  const current = currentId ? working[currentId] : undefined;
+  const daysAssigned = workouts.filter((workout) => workout.id !== currentId).flatMap((workout) => workout.weekdays);
+  const durationWeeks = duration === "custom" ? Number(custom) : duration;
+  const dirty = name !== suggestedName || goal !== defaultGoal || duration !== 8 || workouts.length > 0 ||
+    Object.values(working).some((workout) => workout.name !== workout.suggestedName ||
+      workout.weekdays.length !== 1 || workout.weekdays[0] !== 1 || workout.exercises.length > 0);
+
+  const blocker = useBlocker(({ historyAction, nextLocation }) => {
+    const closing = historyAction === "REPLACE" && createPath(nextLocation) === closePath;
+    return !allowExit.current && (savingRef.current || (dirty && !closing));
+  });
+
+  useEffect(() => {
+    if (blocker.state !== "blocked" || lastBlock.current === blocker) return;
+    lastBlock.current = blocker;
+    if (savingRef.current || !window.confirm("Abbandonare la creazione della scheda? I dati inseriti andranno persi.")) {
+      blocker.reset();
+    } else {
+      blocker.proceed();
+    }
+  }, [blocker]);
+
+  useEffect(() => {
+    let disposed = false;
+    void Promise.all([workoutPlanApi.getAll(), settingsApi.get()]).then(([plans, stored]) => {
+      if (disposed) return;
+      const suggested = suggestPlanName(plans);
+      setSuggestedName(suggested);
+      setName(suggested);
+      setSettings(stored ?? DEFAULT_SETTINGS);
+    }).catch(() => {
+      if (!disposed) setLoadError("Impossibile caricare i dati per la nuova scheda.");
+    });
+    return () => { disposed = true; };
+  }, [loadAttempt]);
+
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    const page = content.current;
+    const scroller = page?.querySelector("[data-form-scroll]") ?? page;
+    scroller?.scrollTo(0, 0);
+    content.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  function go(next: Step) {
+    setError(undefined);
+    setStep(next);
+  }
+
+  function openWorkout(workout: DraftWorkout, fromSummary: boolean) {
+    setWorking((existing) => existing[workout.id] ? existing : { ...existing, [workout.id]: workout });
+    setCurrentId(workout.id);
+    setWorkoutFromSummary(fromSummary);
+    go("workout");
+  }
+
+  function openNewWorkout(fromSummary: boolean) {
+    const pending = Object.values(working).find((workout) => !workouts.some(({ id }) => id === workout.id));
+    openWorkout(pending ?? nextWorkout(workouts), fromSummary);
+  }
+
+  function updateWorkout(changes: Partial<DraftWorkout>) {
+    if (!current) return;
+    setWorking((existing) => ({ ...existing, [current.id]: { ...existing[current.id], ...changes } }));
+  }
+
+  function updateExercises(exercises: DraftExercise[]) {
+    if (!current) return;
+    const previous = exerciseCache.current.get(current.id) ?? [];
+    const latest = new Map([...previous, ...current.exercises, ...exercises].map((item) => [item.exercise.id, item]));
+    exerciseCache.current.set(current.id, [...latest.values()]);
+    updateWorkout({ exercises });
+  }
+
+  function selectExercise(exercise: Exercise) {
+    if (current) updateExercises(toggleExercise(current.exercises, exercise, settings, exerciseCache.current.get(current.id)));
+  }
+
+  function removeWorkout(id: string) {
+    setWorkouts((existing) => existing.filter((workout) => workout.id !== id));
+    setWorking((existing) => {
+      const next = { ...existing };
+      delete next[id];
+      return next;
+    });
+    exerciseCache.current.delete(id);
+  }
+
+  function back() {
+    switch (step) {
+      case "workout": go(workoutFromSummary ? "summary" : "plan"); break;
+      case "selection": go("workout"); break;
+      case "configuration": go("selection"); break;
+      case "summary": {
+        const last = workouts.at(-1);
+        if (last) {
+          setCurrentId(last.id);
+          setWorkoutFromSummary(true);
+          go("configuration");
+        } else {
+          setPlanFromSummary(false);
+          go("plan");
+        }
+        break;
+      }
+    }
+  }
+
+  async function save() {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    setError(undefined);
+    try {
+      const plan = await workoutPlanApi.createWithWorkouts({
+        name: name.trim() || suggestedName, suggestedName, durationWeeks, goal,
+        workouts: workouts.map((workout) => ({
+          name: workoutName(workout),
+          weekdays: workout.weekdays,
+          exercises: workout.exercises.map(({ exercise, notes, restSeconds, sets }) => ({
+            exerciseId: exercise.id, notes: notes.trim() || undefined, restSeconds, sets,
+          })),
+        })),
+      });
+      allowExit.current = true;
+      await navigate(`/workout-plans/${plan.id}`, { replace: true, state: { offerActivation: plan.id } });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossibile salvare la scheda.");
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
+  function continueStep() {
+    if (step === "plan") {
+      if (durationWeeks !== null && (!Number.isSafeInteger(durationWeeks) || durationWeeks <= 0)) {
+        setError("Inserisci un numero intero positivo di settimane.");
+      } else if (planFromSummary) {
+        setPlanFromSummary(false);
+        go("summary");
+      } else {
+        openNewWorkout(false);
+      }
+    } else if (step === "workout") {
+      go("selection");
+    } else if (step === "selection") {
+      if (current?.exercises.length) go("configuration");
+    } else if (step === "configuration" && current?.exercises.length) {
+      setWorkouts((items) => items.some(({ id }) => id === current.id)
+        ? items.map((item) => item.id === current.id ? current : item)
+        : [...items, current]);
+      go("summary");
+    } else if (step === "summary") {
+      void save();
+    }
+  }
+
+  const selected = current?.exercises.length ?? 0;
+  const isSelecting = step === "selection";
+  const disabled = !suggestedName || saving ||
+    ((step === "selection" || step === "configuration") && selected === 0) ||
+    (step === "summary" && workouts.length === 0);
+  const buttonLabel = saving ? "Salvataggio…" : step === "summary" ? "Salva scheda" : step === "configuration" ? "Completa allenamento" : "Continua";
+
+  return (
+    <FormViewport className="mx-auto flex h-dvh w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
+      <AppHeader title={step === "workout" && current && workouts.some(({ id }) => id === current.id) ? "Modifica allenamento" : titles[step]}
+        closeTo={origin} onBack={step === "plan" ? undefined : back} navigationDisabled={saving} />
+
+      <main ref={content} data-form-scroll={isSelecting ? undefined : ""} inert={saving} tabIndex={-1}
+        aria-label={titles[step]}
+        className={`min-h-0 flex-1 space-y-3 px-4 pt-2 outline-none ${isSelecting ? "flex flex-col" : "overflow-y-auto overscroll-contain pb-4"}`}>
+          {loadError ? (
+            <div role="alert" className="space-y-2 text-sm text-danger">
+              <p>{loadError}</p>
+              <button type="button" className="min-h-11 text-primary" onClick={() => {
+                setLoadError(undefined);
+                setLoadAttempt((attempt) => attempt + 1);
+              }}>Riprova</button>
+            </div>
+          ) : !suggestedName ? <p role="status" className="text-sm text-text-secondary">Caricamento…</p> : (
+            <>
+              {step === "plan" && <PlanDetailsStep name={name} suggestedName={suggestedName} duration={duration} custom={custom} goal={goal} onGoal={setGoal}
+                onName={setName} onDuration={setDuration} onCustom={setCustom} />}
+              {step === "workout" && current && <WorkoutDetailsStep name={current.name} suggestedName={current.suggestedName}
+                selected={current.weekdays} assigned={daysAssigned} showFirstWorkoutTip={workouts.length === 0} onName={(name) => updateWorkout({ name })}
+                onDay={(day) => updateWorkout({ weekdays: current.weekdays.includes(day) ? current.weekdays.filter((value) => value !== day) : [...current.weekdays, day].sort((a, b) => a - b) })} />}
+              {(step === "selection" || step === "configuration") && current && (
+                <div className="shrink-0">
+                  <h2 className="text-base font-semibold">{workoutName(current)}</h2>
+                  {!!current.weekdays.length && <p className="text-xs text-text-secondary">{daysLabel(current.weekdays)}</p>}
+                </div>
+              )}
+              {step === "selection" && current && <ExerciseSelectionStep selected={current.exercises.map(({ exercise }) => exercise)} onSelect={selectExercise} />}
+              {step === "configuration" && current && <ExerciseConfigurationStep exercises={current.exercises} settings={settings} onChange={updateExercises} onAdd={() => go("selection")} />}
+              {step === "summary" && <PlanSummaryStep name={name.trim() || suggestedName} duration={durationWeeks} goal={goal} workouts={workouts}
+                onPlan={() => { setPlanFromSummary(true); go("plan"); }}
+                onAdd={() => openNewWorkout(true)}
+                onEdit={(id) => { const workout = workouts.find((item) => item.id === id); if (workout) openWorkout(workout, true); }}
+                onRemove={removeWorkout} />}
+            </>
+          )}
+      </main>
+      <footer data-form-footer className="shrink-0 bg-app-bg px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {error && <p role="alert" className="mb-2 text-sm text-danger">{error}</p>}
+        {step === "selection" && <p aria-live="polite" className="mb-2 text-center text-xs text-text-secondary">{selected === 1 ? "1 esercizio selezionato" : `${selected} esercizi selezionati`}</p>}
+        <button type="button" disabled={disabled}
+          onPointerDown={() => {
+            if (step === "configuration" && document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+          }}
+          onClick={continueStep}
+          className={planPrimaryClass}>
+          {buttonLabel}
+        </button>
+      </footer>
+    </FormViewport>
+  );
+}

@@ -1,10 +1,9 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import { workoutApi } from "../../apis/workout";
-import type { WorkoutPlanCreation } from "../../hooks/useWorkoutPlanCreation";
 
 const WEEKDAYS = [
   { value: 1, label: "L", name: "Lunedì" },
@@ -25,57 +24,70 @@ export function CreateEditWorkout() {
   const navigate = useNavigate();
   const isEditing = Boolean(workoutId);
 
-  const creation = useOutletContext<WorkoutPlanCreation | undefined>();
-  const [name, setName] = useState(creation?.workout?.name ?? "");
-  const [weekdays, setWeekdays] = useState<number[]>(creation?.workout?.weekdays ?? []);
+  const [name, setName] = useState("");
+  const [weekdays, setWeekdays] = useState<number[]>([]);
 
-  const [isLoading, setIsLoading] = useState(isEditing);
+  const [load, setLoad] = useState<{
+    key: string;
+    defaultName: string;
+    assignedDays: number[];
+    error?: string;
+  }>();
   const [isSaving, setIsSaving] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [validationError, setValidationError] = useState<string | null>(
-    null,
-  );
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  const loadKey = JSON.stringify([planId, workoutId]);
+  const isLoading = load?.key !== loadKey;
+  const loadError = load?.error;
 
   useEffect(() => {
-    if (!workoutId) return;
-
     let cancelled = false;
 
-    setIsLoading(true);
-    setLoadError(null);
+    async function loadForm() {
+      try {
+        if (!planId) throw new Error("Scheda non valida.");
 
-    workoutApi
-      .getById(workoutId)
-      .then((workout) => {
-        if (cancelled) return;
-
-        if (!workout || workout.planId !== planId) {
-          setLoadError("Allenamento non trovato.");
-          return;
+        if (workoutId) {
+          const workout = await workoutApi.getById(workoutId);
+          if (cancelled) return;
+          if (!workout || workout.planId !== planId) {
+            throw new Error("Allenamento non trovato.");
+          }
+          setName(workout.name);
+          setWeekdays(workout.weekdays);
+          setLoad({ key: loadKey, defaultName: workout.name, assignedDays: [] });
+        } else {
+          const workouts = await workoutApi.getByPlanId(planId);
+          if (cancelled) return;
+          const defaultName = workoutApi.suggestName(workouts);
+          setName(defaultName);
+          setWeekdays([]);
+          setLoad({
+            key: loadKey,
+            defaultName,
+            assignedDays: workouts.flatMap((workout) => workout.weekdays),
+          });
         }
-
-        setName(workout.name);
-        setWeekdays(workout.weekdays);
-      })
-      .catch(() => {
+      } catch (error) {
         if (!cancelled) {
-          setLoadError("Impossibile caricare l'allenamento.");
+          setLoad({
+            key: loadKey,
+            defaultName: "",
+            assignedDays: [],
+            error: error instanceof Error ? error.message : "Impossibile caricare l'allenamento.",
+          });
         }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
+      }
+    }
 
-    return () => {
-      cancelled = true;
-    };
-  }, [planId, workoutId]);
+    void loadForm();
+    return () => { cancelled = true; };
+  }, [loadKey, planId, workoutId]);
 
-  const formDisabled = isSaving || creation?.busy;
+  const formDisabled = isSaving;
 
   function changeName(value: string) {
     setName(value);
-    creation?.setWorkout({ name: value, weekdays });
   }
 
   function toggleWeekday(day: number) {
@@ -83,7 +95,6 @@ export function CreateEditWorkout() {
       ? weekdays.filter((value) => value !== day)
       : [...weekdays, day].sort((a, b) => a - b);
     setWeekdays(next);
-    creation?.setWorkout({ name, weekdays: next });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -98,16 +109,10 @@ export function CreateEditWorkout() {
       return;
     }
 
-    const trimmedName = name.trim();
+    if (!load) return;
+    const trimmedName = name.trim() || load.defaultName;
 
-    if (!trimmedName) {
-      setValidationError("Inserisci il nome dell'allenamento.");
-      return;
-    }
-
-    if (creation && !creation.beginSave()) return;
     setIsSaving(true);
-    let completed = false;
 
     try {
       if (workoutId) {
@@ -120,15 +125,10 @@ export function CreateEditWorkout() {
           planId,
           name: trimmedName,
           weekdays,
-        });
+        }, { useSuggestedName: trimmedName === load.defaultName });
       }
 
-      if (creation) {
-        creation.complete(planId);
-        completed = true;
-      } else {
-        navigate(`/workout-plans/${planId}`);
-      }
+      navigate(`/workout-plans/${planId}`);
     } catch (error) {
       setValidationError(
         error instanceof Error
@@ -136,8 +136,7 @@ export function CreateEditWorkout() {
           : "Impossibile salvare l'allenamento.",
       );
     } finally {
-      creation?.endSave();
-      if (!completed) setIsSaving(false);
+      setIsSaving(false);
     }
   }
 
@@ -158,19 +157,14 @@ export function CreateEditWorkout() {
   }
 
   return (
-    <div className="mx-auto box-border w-full min-w-0 max-w-full px-4 pb-44 text-text-primary">
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="w-full min-w-0 space-y-8"
-      >
+    <form data-form-footer-space onSubmit={handleSubmit} noValidate className="flex w-full min-w-0 flex-1 flex-col px-4 pb-[calc(112px+env(safe-area-inset-bottom))] text-text-primary">
+      <div className="space-y-6">
         <div className="space-y-2">
           <label
             htmlFor="workout-name"
             className="block text-sm font-medium text-text-primary"
           >
             Nome allenamento
-            <span className="ml-1 text-primary">*</span>
           </label>
 
           <input
@@ -178,11 +172,10 @@ export function CreateEditWorkout() {
             type="text"
             value={name}
             onChange={(event) => changeName(event.target.value)}
-            placeholder="Es. Full Body A"
+            placeholder={load?.defaultName}
             autoComplete="off"
-            required
-            disabled={creation ? formDisabled : undefined}
-            className="block box-border w-full min-w-0 max-w-full rounded-control border border-border-subtle bg-surface px-4 py-3 text-base text-text-primary outline-none transition-colors placeholder:text-text-secondary/70 focus:border-primary"
+            disabled={formDisabled}
+            className="block w-full min-w-0 rounded-control border border-border-subtle bg-surface px-4 py-3 text-base text-text-primary outline-none focus:border-primary"
           />
         </div>
 
@@ -194,6 +187,7 @@ export function CreateEditWorkout() {
           <div className="grid grid-cols-7 gap-2">
             {WEEKDAYS.map((day) => {
               const selected = weekdays.includes(day.value);
+              const assigned = !selected && load?.assignedDays.includes(day.value);
 
               return (
                 <button
@@ -201,11 +195,11 @@ export function CreateEditWorkout() {
                   type="button"
                   aria-label={day.name}
                   aria-pressed={selected}
-                  disabled={creation ? formDisabled : undefined}
-                  title={day.name}
+                  disabled={formDisabled || assigned}
+                  title={assigned ? `${day.name} già assegnato` : day.name}
                   onClick={() => toggleWeekday(day.value)}
                   className={[
-                    "flex aspect-square min-w-0 items-center justify-center rounded-control border text-sm font-semibold transition-colors",
+                    "flex aspect-square min-w-0 items-center justify-center rounded-control border text-sm font-semibold transition-colors disabled:opacity-50",
                     selected
                       ? "border-primary bg-primary text-app-bg"
                       : "border-border-subtle bg-surface text-text-secondary hover:border-primary",
@@ -218,22 +212,9 @@ export function CreateEditWorkout() {
           </div>
 
           <p className="text-xs leading-relaxed text-text-secondary">
-            Seleziona i giorni in cui prevedi di svolgere questo
-            allenamento. Puoi modificarli successivamente.
+            Seleziona i giorni in cui svolgerai questo allenamento.
           </p>
         </fieldset>
-
-        <div className="rounded-card border border-border-subtle bg-surface px-4 py-4">
-          <p className="text-sm font-semibold text-text-primary">
-            Esercizi
-          </p>
-
-          <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-            Dopo aver salvato l'allenamento potrai aggiungere gli
-            esercizi e configurare serie, ripetizioni, carichi e
-            recuperi.
-          </p>
-        </div>
 
         {validationError && (
           <p
@@ -244,10 +225,13 @@ export function CreateEditWorkout() {
           </p>
         )}
 
+      </div>
+
+      <div data-form-footer className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-107.5 bg-app-bg px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))]">
         <button
           type="submit"
           disabled={formDisabled}
-          className="flex w-full items-center justify-center rounded-control bg-primary px-4 py-4 text-sm font-semibold text-app-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="flex w-full items-center justify-center rounded-control bg-primary px-4 py-4 text-sm font-semibold text-app-bg disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {isSaving
             ? "Salvataggio..."
@@ -255,7 +239,7 @@ export function CreateEditWorkout() {
               ? "Salva modifiche"
               : "Salva allenamento"}
         </button>
-      </form>
-    </div>
+      </div>
+    </form>
   );
 }

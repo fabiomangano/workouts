@@ -280,7 +280,7 @@ export function CreateEditWorkoutExercise() {
 	}
 
 	return (
-		<div className="mx-auto w-full min-w-0 space-y-6 px-4 pb-36 text-text-primary">
+		<div data-form-footer-space className="mx-auto w-full min-w-0 space-y-6 px-4 pb-36 text-text-primary">
 			<section className="space-y-3">
 				<h1 className="text-xl font-bold">
 					{isEditing
@@ -582,7 +582,7 @@ export function CreateEditWorkoutExercise() {
 			)}
 
 			{selectedExercise && (
-				<section className="space-y-3">
+				<section data-form-footer className="space-y-3">
 					<button
 						type="button"
 						onClick={handleSave}

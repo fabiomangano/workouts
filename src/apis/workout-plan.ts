@@ -1,10 +1,17 @@
-import { db, type WorkoutPlan } from "../db";
+import { db, type AppDatabase, type ExerciseConfiguration, type WorkoutPlan } from "../db";
+import { normalizeWeekdays, validateWorkoutName } from "./workout";
+import { validateRestSeconds, validateSets } from "./exercise-configuration";
 import { v4 as uuidv4 } from "uuid";
 
-type PlanInput = Pick<WorkoutPlan, "name" | "durationWeeks">;
+import { workoutPlanGoals } from "../constants/workout-plan";
+
+type PlanInput = Pick<WorkoutPlan, "name" | "durationWeeks" | "goal">;
 type PlanChanges = Partial<PlanInput>;
 
 function validatePlan(plan: PlanInput): void {
+  if (plan.goal != null && !workoutPlanGoals.includes(plan.goal)) {
+    throw new Error("Seleziona un obiettivo valido.");
+  }
   if (!plan.name.trim()) {
     throw new Error("Inserisci il nome della scheda.");
   }
@@ -17,7 +24,97 @@ function validatePlan(plan: PlanInput): void {
   }
 }
 
+type ConfigurationInput = Pick<ExerciseConfiguration, "exerciseId" | "notes" | "restSeconds" | "sets">;
+
+interface CompletePlanInput extends PlanInput {
+  suggestedName?: string;
+  workouts: { name: string; weekdays: number[]; exercises: ConfigurationInput[] }[];
+}
+
+export function suggestPlanName(plans: readonly Pick<WorkoutPlan, "name">[]): string {
+  const names = new Set(plans.map(({ name }) => name.trim().toLowerCase()));
+  let number = plans.length + 1;
+  while (names.has(`scheda ${number}`)) number++;
+  return `Scheda ${number}`;
+}
+
+export async function createCompleteWorkoutPlan(
+  input: CompletePlanInput,
+  database: AppDatabase = db,
+): Promise<WorkoutPlan> {
+  validatePlan(input);
+  if (!input.workouts.length) throw new Error("Aggiungi almeno un allenamento.");
+  const assignedDays = new Set<number>();
+  const exerciseIds = new Set<string>();
+
+  const workouts = input.workouts.map((workout) => {
+    const name = validateWorkoutName(workout.name);
+    const weekdays = normalizeWeekdays(workout.weekdays);
+    for (const day of weekdays) {
+      if (assignedDays.has(day)) throw new Error("Un giorno è assegnato a più allenamenti.");
+      assignedDays.add(day);
+    }
+    if (!workout.exercises.length) throw new Error("Seleziona almeno un esercizio per allenamento.");
+    const selectedIds = new Set<string>();
+    for (const exercise of workout.exercises) {
+      if (selectedIds.has(exercise.exerciseId)) throw new Error("Un esercizio è presente più volte.");
+      selectedIds.add(exercise.exerciseId);
+      exerciseIds.add(exercise.exerciseId);
+      validateSets(exercise.sets);
+      validateRestSeconds(exercise.restSeconds);
+    }
+    return { ...workout, name, weekdays };
+  });
+
+  return database.transaction(
+    "rw",
+    database.workoutPlans,
+    database.workouts,
+    database.exerciseConfigurations,
+    database.exercises,
+    async () => {
+      const now = new Date().toISOString();
+      let name = input.name.trim();
+      if (name === input.suggestedName) {
+        const existing = await database.workoutPlans.toArray();
+        if (existing.some((plan) => plan.name.trim().toLowerCase() === name.toLowerCase())) {
+          name = suggestPlanName(existing);
+        }
+      }
+      const plan: WorkoutPlan = {
+        id: uuidv4(), name, ...(input.goal == null ? {} : { goal: input.goal }), durationWeeks: input.durationWeeks,
+        isActive: false, createdAt: now, updatedAt: now,
+      };
+      const configurations: ExerciseConfiguration[] = [];
+      const records = workouts.map(({ name, weekdays, exercises }, order) => {
+        const workoutId = uuidv4();
+        exercises.forEach((exercise, order) => {
+          configurations.push({
+            ...exercise, id: uuidv4(), workoutId, order,
+            sets: exercise.sets.map((set) => ({ ...set, id: uuidv4() })),
+            createdAt: now, updatedAt: now,
+          });
+        });
+        return {
+          id: workoutId, planId: plan.id, name, weekdays, order,
+          createdAt: now, updatedAt: now,
+        };
+      });
+
+      const catalog = await database.exercises.bulkGet([...exerciseIds]);
+      if (catalog.some((exercise) => !exercise)) {
+        throw new Error("Un esercizio selezionato non è più disponibile nel catalogo.");
+      }
+      await database.workoutPlans.add(plan);
+      await database.workouts.bulkAdd(records);
+      await database.exerciseConfigurations.bulkAdd(configurations);
+      return plan;
+    },
+  );
+}
+
 export const workoutPlanApi = {
+  createWithWorkouts: createCompleteWorkoutPlan,
   getAll: (): Promise<WorkoutPlan[]> =>
     db.workoutPlans.orderBy("createdAt").reverse().toArray(),
 
@@ -27,24 +124,6 @@ export const workoutPlanApi = {
   getActive: (): Promise<WorkoutPlan | undefined> =>
     db.workoutPlans.filter((plan) => plan.isActive).first(),
 
-  async create(input: PlanInput): Promise<WorkoutPlan> {
-    const data = {
-      name: input.name.trim(),
-      durationWeeks: input.durationWeeks,
-    };
-    validatePlan(data);
-    const now = new Date().toISOString();
-    const plan: WorkoutPlan = {
-      ...data,
-      id: uuidv4(),
-      isActive: false,
-      createdAt: now,
-      updatedAt: now,
-    };
-    await db.workoutPlans.add(plan);
-    return plan;
-  },
-
   async update(id: string, changes: PlanChanges): Promise<WorkoutPlan> {
     return db.transaction("rw", db.workoutPlans, async () => {
       const current = await db.workoutPlans.get(id);
@@ -52,6 +131,7 @@ export const workoutPlanApi = {
       const updated: WorkoutPlan = {
         ...current,
         name: changes.name === undefined ? current.name : changes.name.trim(),
+        ...(changes.goal === undefined ? {} : { goal: changes.goal }),
         durationWeeks:
           changes.durationWeeks === undefined
             ? current.durationWeeks

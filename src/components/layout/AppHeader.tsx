@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Settings, X } from "lucide-react";
 
@@ -5,6 +6,7 @@ const backClassName = "-ml-3 flex h-11 w-11 shrink-0 items-center justify-center
 
 interface AppHeaderProps {
   title: string;
+  actions?: ReactNode;
   backTo?: string;
   closeTo?: string;
   onBack?: () => void;
@@ -19,6 +21,7 @@ interface AppHeaderProps {
 
 export function AppHeader({
   title,
+  actions,
   backTo,
   closeTo,
   onBack,
@@ -68,6 +71,7 @@ export function AppHeader({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        {actions}
         {closeTo && (
           <Link
             to={closeTo}
