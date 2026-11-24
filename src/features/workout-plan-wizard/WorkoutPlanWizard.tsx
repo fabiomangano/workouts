@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowDownUp } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { createPath, useBlocker, useLocation, useNavigate, useResolvedPath } from "react-router-dom";
 import { FormViewport } from "../../components/layout/FormViewport";
@@ -7,7 +8,7 @@ import { DEFAULT_SETTINGS, settingsApi } from "../../apis/settings";
 import { suggestPlanName, workoutPlanApi } from "../../apis/workout-plan";
 import type { AppSettings, Exercise } from "../../db";
 import { daysLabel, type Duration, type WorkoutPlanGoal } from "../../constants/workout-plan";
-import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
+import { planPrimaryClass, planSecondaryClass } from "../../components/shared/workout-plan-styles";
 import { PlanDetailsStep, WorkoutDetailsStep } from "./DetailsSteps";
 import { ExerciseSelectionStep } from "./ExerciseSelectionStep";
 import { ExerciseConfigurationStep } from "./ExerciseConfigurationStep";
@@ -45,6 +46,8 @@ export default function WorkoutPlanWizard() {
     ? returnTo
     : "/workout-plans";
   const closePath = createPath(useResolvedPath(origin));
+  const [reordering, setReordering] = useState(false);
+  const [removedExercise, setRemovedExercise] = useState<{ item: DraftExercise; index: number }>();
   const [step, setStep] = useState<Step>("plan");
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [suggestedName, setSuggestedName] = useState("");
@@ -113,6 +116,8 @@ export default function WorkoutPlanWizard() {
   }, [step]);
 
   function go(next: Step) {
+    setReordering(false);
+    setRemovedExercise(undefined);
     setError(undefined);
     setStep(next);
   }
@@ -140,6 +145,21 @@ export default function WorkoutPlanWizard() {
     const latest = new Map([...previous, ...current.exercises, ...exercises].map((item) => [item.exercise.id, item]));
     exerciseCache.current.set(current.id, [...latest.values()]);
     updateWorkout({ exercises });
+  }
+
+  function removeExercise(index: number) {
+    const item = current?.exercises[index];
+    if (!current || !item || reordering) return;
+    setRemovedExercise({ item, index });
+    updateExercises(current.exercises.filter((_, position) => position !== index));
+  }
+
+  function undoRemoveExercise() {
+    if (!current || !removedExercise || reordering) return;
+    const restored = [...current.exercises];
+    restored.splice(removedExercise.index, 0, removedExercise.item);
+    updateExercises(restored);
+    setRemovedExercise(undefined);
   }
 
   function selectExercise(exercise: Exercise) {
@@ -215,7 +235,7 @@ export default function WorkoutPlanWizard() {
       go("selection");
     } else if (step === "selection") {
       if (current?.exercises.length) go("configuration");
-    } else if (step === "configuration" && current?.exercises.length) {
+    } else if (step === "configuration" && !reordering && current?.exercises.length) {
       setWorkouts((items) => items.some(({ id }) => id === current.id)
         ? items.map((item) => item.id === current.id ? current : item)
         : [...items, current]);
@@ -227,7 +247,7 @@ export default function WorkoutPlanWizard() {
 
   const selected = current?.exercises.length ?? 0;
   const isSelecting = step === "selection";
-  const disabled = !suggestedName || saving ||
+  const disabled = !suggestedName || saving || reordering ||
     ((step === "selection" || step === "configuration") && selected === 0) ||
     (step === "summary" && workouts.length === 0);
   const buttonLabel = saving ? "Salvataggio…" : step === "summary" ? "Salva scheda" : step === "configuration" ? "Completa allenamento" : step === "selection" ? "Configura esercizi" : "Continua";
@@ -256,13 +276,20 @@ export default function WorkoutPlanWizard() {
                 selected={current.weekdays} assigned={daysAssigned} showFirstWorkoutTip={workouts.length === 0} onName={(name) => updateWorkout({ name })}
                 onDay={(day) => updateWorkout({ weekdays: current.weekdays.includes(day) ? current.weekdays.filter((value) => value !== day) : [...current.weekdays, day].sort((a, b) => a - b) })} />}
               {(step === "selection" || step === "configuration") && current && (
-                <div className="shrink-0">
-                  <h2 className="text-base font-semibold">{workoutName(current)}</h2>
-                  {!!current.weekdays.length && <p className="text-xs text-text-secondary">{daysLabel(current.weekdays)}</p>}
+                <div className="flex shrink-0 items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="text-base font-semibold">{workoutName(current)}</h2>
+                    {!!current.weekdays.length && <p className="text-xs text-text-secondary">{daysLabel(current.weekdays)}</p>}
+                  </div>
+                  {step === "configuration" && (current.exercises.length > 1 || reordering) && (
+                    <button type="button" className={planSecondaryClass} onClick={() => setReordering((value) => !value)}>
+                      {!reordering && <ArrowDownUp size={18} aria-hidden="true" />}{reordering ? "Fine" : "Riordina"}
+                    </button>
+                  )}
                 </div>
               )}
               {step === "selection" && current && <ExerciseSelectionStep selected={current.exercises.map(({ exercise }) => exercise)} onSelect={selectExercise} />}
-              {step === "configuration" && current && <ExerciseConfigurationStep exercises={current.exercises} settings={settings} onChange={updateExercises} onAdd={() => go("selection")} />}
+              {step === "configuration" && current && <ExerciseConfigurationStep exercises={current.exercises} settings={settings} reordering={reordering} onRemove={removeExercise} onChange={updateExercises} onAdd={() => go("selection")} />}
               {step === "summary" && <PlanSummaryStep name={name.trim() || suggestedName} duration={durationWeeks} goal={goal} workouts={workouts}
                 onPlan={() => { setPlanFromSummary(true); go("plan"); }}
                 onAdd={() => openNewWorkout(true)}
@@ -272,6 +299,12 @@ export default function WorkoutPlanWizard() {
           )}
       </main>
       <footer data-form-footer className="shrink-0 bg-app-bg px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {step === "configuration" && removedExercise && !reordering && (
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-control border border-border-subtle bg-surface px-3 text-sm">
+            <span role="status">Esercizio rimosso</span>
+            <button type="button" onClick={undoRemoveExercise} className={planSecondaryClass}>Annulla</button>
+          </div>
+        )}
         {error && <p role="alert" className="mb-2 text-sm text-danger">{error}</p>}
         {step === "selection" && <p aria-live="polite" className="mb-2 text-center text-xs text-text-secondary">{selected === 1 ? "1 esercizio selezionato" : `${selected} esercizi selezionati`}</p>}
         <button type="button" disabled={disabled}

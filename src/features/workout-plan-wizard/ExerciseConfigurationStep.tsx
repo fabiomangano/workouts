@@ -1,79 +1,30 @@
-import { useId, useState } from "react";
-import { ChevronDown, Dumbbell, Minus, Plus, ArrowUp, ArrowDown, Trash2 } from "lucide-react";
-import type { AppSettings } from "../../db";
+import { useState } from "react";
+import type { ReactNode } from "react";
+import { ChevronDown, Dumbbell, GripVertical, Plus, Trash2 } from "lucide-react";
+import type { AppSettings, ExerciseSet } from "../../db";
 import { newSet, type DraftExercise } from "./draft";
 import { planFieldClass, planSecondaryClass, workoutRowClass } from "../../components/shared/workout-plan-styles";
+import { NumericStepper, NumericValueInput, numericInputClass } from "../../components/shared/NumericStepper";
 import { useExerciseImage } from "../../hooks/useExerciseImage";
+import { useExerciseReorder } from "./useExerciseReorder";
 
-function Counter({ label, value, minimum = 0, maximum, decimal, onCommit, onMinus, onPlus }: {
-  label: string;
-  value: number | null;
-  minimum?: number;
-  maximum?: number;
-  decimal?: boolean;
-  onCommit: (value: number | null) => void;
-  onMinus: () => void;
-  onPlus: () => void;
-}) {
-  const id = useId();
-  const [editing, setEditing] = useState<string>();
-  const [error, setError] = useState(false);
+const iconButton = "flex size-11 shrink-0 items-center justify-center rounded-control text-text-secondary focus-visible:outline-2 focus-visible:outline-primary";
 
-  function commit(text: string) {
-    setEditing(undefined);
-    const cleaned = text.trim().replace(",", ".");
-    if (decimal && cleaned === "") {
-      onCommit(null);
-      setError(false);
-      return;
-    }
-    const result = Number(cleaned);
-    const valid = (decimal ? /^(?:\d+\.?\d*|\.\d+)$/.test(cleaned) : /^\d+$/.test(cleaned)) &&
-      (decimal ? Number.isFinite(result) : Number.isSafeInteger(result)) &&
-      result >= minimum && (maximum === undefined || result <= maximum);
-    setError(!valid);
-    if (valid && result !== value) onCommit(result);
-  }
-
-  const stepButton = "flex min-h-11 min-w-0 items-center justify-center bg-surface-elevated disabled:opacity-40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary";
-  return (
-    <div className="min-w-0 space-y-1">
-      <label htmlFor={id} className="block text-xs font-medium">{label}</label>
-      <div className="grid grid-cols-[minmax(2.75rem,auto)_minmax(0,1fr)_minmax(2.75rem,auto)] divide-x divide-border-subtle rounded-control border border-border-subtle">
-        <button type="button" aria-label={`Diminuisci ${label.toLowerCase()}`} disabled={value === null || (!decimal && value <= minimum)}
-          onClick={() => { setError(false); onMinus(); }} className={`${stepButton} rounded-l-control`}><Minus size={16} aria-hidden="true" /></button>
-        <input id={id} type="text" inputMode={decimal ? "decimal" : "numeric"}
-          value={editing ?? (value === null ? "" : String(value).replace(".", ","))}
-          placeholder={decimal ? "—" : undefined} aria-invalid={error || undefined} aria-describedby={error ? `${id}-error` : undefined}
-          onChange={(event) => { setEditing(event.currentTarget.value); setError(false); }}
-          onBlur={(event) => { if (editing !== undefined) commit(event.currentTarget.value); }}
-          onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
-          className="min-w-0 bg-app-bg text-center text-base tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-primary" />
-        <button type="button" aria-label={`Aumenta ${label.toLowerCase()}`} disabled={maximum !== undefined && value !== null && value >= maximum}
-          onClick={() => { setError(false); onPlus(); }} className={`${stepButton} rounded-r-control`}><Plus size={16} aria-hidden="true" /></button>
-      </div>
-      {error && <p id={`${id}-error`} role="alert" className="text-xs text-danger">Valore non valido{maximum ? ` (${minimum}–${maximum})` : ""}.</p>}
-    </div>
-  );
-}
-
-const control = "flex size-11 shrink-0 items-center justify-center rounded-control bg-surface-elevated text-text-primary disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-primary";
-
-function ExerciseCard({ item, settings, expanded, onExpand, onChange, onRemove, onUp, onDown }: {
+function ExerciseCard({ item, settings, expanded, onExpand, onChange, onRemove, reorderHandle }: {
   item: DraftExercise;
   settings: AppSettings;
   expanded: boolean;
   onExpand: () => void;
   onChange: (value: DraftExercise) => void;
   onRemove: () => void;
-  onUp?: () => void;
-  onDown?: () => void;
+  reorderHandle?: ReactNode;
 }) {
   const image = useExerciseImage(item.exercise.imageId);
-  const [advanced, setAdvanced] = useState(false);
-  const [showNotes, setShowNotes] = useState(Boolean(item.notes));
   const first = item.sets[0];
   const uniform = item.sets.every((set) => set.reps === first.reps && set.weightKg === first.weightKg);
+  const [advanced, setAdvanced] = useState(!uniform);
+  const [panel, setPanel] = useState<"sets" | "notes" | null>(!uniform ? "sets" : item.notes.trim() ? "notes" : null);
+  const personalized = advanced || !uniform;
   const reps = uniform ? `${first.reps} rip.` : `${item.sets.map((set) => set.reps).join("/")} rip.`;
   const weights = [...new Set(item.sets.flatMap((set) => set.weightKg === null ? [] : [set.weightKg]))];
   const panelId = `configure-${item.exercise.id}`;
@@ -90,104 +41,170 @@ function ExerciseCard({ item, settings, expanded, onExpand, onChange, onRemove, 
     });
   }
 
+  function editSet(id: string, changes: Partial<Pick<ExerciseSet, "reps" | "weightKg">>) {
+    onChange({ ...item, sets: item.sets.map((set) => set.id === id ? { ...set, ...changes } : set) });
+  }
+
+  function makeUniform() {
+    if (!uniform && !window.confirm("Applicare a tutte le serie le ripetizioni e il carico della prima serie?")) return;
+    if (!uniform) applyToSets({ reps: first.reps, weightKg: first.weightKg });
+    setAdvanced(false);
+    setPanel(null);
+  }
+
+  const row = (
+    <>
+      <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-elevated text-text-primary">
+        {image ? <img src={image} alt="" className="size-full object-cover" /> : <Dumbbell size={18} aria-hidden="true" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold">{item.exercise.name}</span>
+        <span className="block break-words text-xs text-text-secondary">
+          {item.sets.length} serie · {reps}{weights.length > 0 && ` · ${weights.join("/")} kg`} · {item.restSeconds} s
+        </span>
+      </span>
+    </>
+  );
+
   return (
     <article className="rounded-card border border-border-subtle bg-surface">
-      <button type="button" aria-expanded={expanded} aria-controls={panelId} onClick={onExpand}
-        className={`${workoutRowClass} w-full`}>
-        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-elevated text-primary">
-          {image ? <img src={image} alt="" className="size-full object-cover" /> : <Dumbbell size={18} aria-hidden="true" />}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-base font-semibold">{item.exercise.name}</span>
-          <span className="block text-xs text-text-secondary">
-            {item.sets.length} serie · {reps}{weights.length > 0 && ` · ${weights.join("/")} kg`} · {item.restSeconds} s
-          </span>
-        </span>
-        <ChevronDown size={18} aria-hidden="true" className={expanded ? "rotate-180 text-primary" : ""} />
-      </button>
+      <div className="flex items-center pr-1">
+        {reorderHandle ? (
+          <div className={`${workoutRowClass} flex-1`}>{row}</div>
+        ) : (
+          <button type="button" aria-expanded={expanded} aria-controls={panelId} onClick={onExpand} className={`${workoutRowClass} flex-1`}>
+            {row}
+            <ChevronDown size={18} aria-hidden="true" className={expanded ? "rotate-180 text-primary" : "text-text-secondary"} />
+          </button>
+        )}
+        {reorderHandle ?? (
+          <button type="button" aria-label={`Rimuovi ${item.exercise.name}`} onClick={onRemove}
+            className={`${iconButton} hover:text-danger`}>
+            <Trash2 size={18} aria-hidden="true" />
+          </button>
+        )}
+      </div>
       {expanded && (
         <div id={panelId} className="space-y-3 px-3 pb-3">
           <div className="grid grid-cols-2 gap-3">
-            <Counter label="Serie" value={item.sets.length} minimum={1} maximum={999}
+            <NumericStepper label="Serie" value={item.sets.length} minimum={1} maximum={999}
               onCommit={(count) => { if (count !== null) changeSetCount(count); }}
               onMinus={() => changeSetCount(item.sets.length - 1)}
               onPlus={() => changeSetCount(item.sets.length + 1)} />
-            <Counter label="Ripetizioni" value={first.reps}
+            {personalized ? (
+              <>
+                <div><p className="text-xs font-medium">Ripetizioni</p><p className="py-2 text-sm text-text-secondary">Per serie</p></div>
+                <div><p className="text-xs font-medium">Carico (kg)</p><p className="py-2 text-sm text-text-secondary">Per serie</p></div>
+              </>
+            ) : (
+              <>
+            <NumericStepper label="Ripetizioni" value={first.reps}
               onCommit={(reps) => { if (reps !== null) applyToSets({ reps }); }}
               onMinus={() => applyToSets({ reps: Math.max(0, first.reps - settings.repsIncrement) })}
               onPlus={() => applyToSets({ reps: first.reps + settings.repsIncrement })} />
-            <Counter label="Carico (kg)" value={first.weightKg} decimal
+            <NumericStepper label="Carico (kg)" value={first.weightKg} decimal
               onCommit={(weightKg) => applyToSets({ weightKg })}
               onMinus={() => applyToSets({ weightKg: (first.weightKg ?? 0) <= settings.weightIncrementKg ? null : (first.weightKg ?? 0) - settings.weightIncrementKg })}
               onPlus={() => applyToSets({ weightKg: (first.weightKg ?? 0) + settings.weightIncrementKg })} />
-            <Counter label="Recupero (s)" value={item.restSeconds}
+              </>
+            )}
+            <NumericStepper label="Recupero (s)" value={item.restSeconds}
               onCommit={(restSeconds) => { if (restSeconds !== null) onChange({ ...item, restSeconds }); }}
               onMinus={() => onChange({ ...item, restSeconds: Math.max(0, item.restSeconds - settings.restIncrementSeconds) })}
               onPlus={() => onChange({ ...item, restSeconds: item.restSeconds + settings.restIncrementSeconds })} />
           </div>
-          <div className="flex flex-wrap border-t border-border-subtle pt-1">
-            <button type="button" className={planSecondaryClass} aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>Personalizza serie</button>
-            <button type="button" className={planSecondaryClass} aria-expanded={showNotes} onClick={() => setShowNotes(!showNotes)}>{item.notes ? "Note" : "Aggiungi note"}</button>
+          <div className="flex flex-wrap justify-between border-t border-border-subtle">
+            <button type="button" className={planSecondaryClass} aria-expanded={panel === "sets"} onClick={() => {
+              setAdvanced(true);
+              setPanel(panel === "sets" ? null : "sets");
+            }}>Personalizza serie</button>
+            <button type="button" className={planSecondaryClass} aria-expanded={panel === "notes"} onClick={() => setPanel(panel === "notes" ? null : "notes")}>
+              {item.notes.trim() ? "Modifica note" : "Aggiungi note"}
+            </button>
           </div>
-          {advanced && (
-            <div className="space-y-2">
-              {item.sets.map((set, index) => (
-                <fieldset key={set.id} className="grid grid-cols-2 gap-2">
-                  <legend className="text-xs font-semibold">Serie {index + 1}</legend>
-                  <label className="text-xs">Ripetizioni
-                    <input className={planFieldClass} aria-label={`Ripetizioni serie ${index + 1}`} inputMode="numeric" type="number" min={0} step={1} value={set.reps}
-                      onChange={(event) => {
-                        const reps = event.currentTarget.valueAsNumber;
-                        if (Number.isInteger(reps) && reps >= 0) onChange({ ...item, sets: item.sets.map((row) => row.id === set.id ? { ...row, reps } : row) });
-                      }} />
-                  </label>
-                  <label className="text-xs">Carico (kg)
-                    <input className={planFieldClass} aria-label={`Carico serie ${index + 1}`} inputMode="decimal" type="number" min={0} step="any" value={set.weightKg ?? ""}
-                      onChange={(event) => {
-                        const weightKg = event.currentTarget.value === "" ? null : event.currentTarget.valueAsNumber;
-                        if (weightKg === null || Number.isFinite(weightKg) && weightKg >= 0) onChange({ ...item, sets: item.sets.map((row) => row.id === set.id ? { ...row, weightKg } : row) });
-                      }} />
-                  </label>
-                </fieldset>
-              ))}
+          {panel === "sets" && (
+            <div>
+            <table className="w-full table-fixed border-collapse text-center">
+              <thead className="text-xs text-text-secondary">
+                <tr><th scope="col" className="w-1/6 pb-2">Serie</th><th scope="col" className="pb-2">Ripetizioni</th><th scope="col" className="pb-2">Carico (kg)</th></tr>
+              </thead>
+              <tbody>
+                {item.sets.map((set, index) => (
+                  <tr key={set.id} className="border-t border-border-subtle">
+                    <th scope="row" className="text-sm font-medium">{index + 1}</th>
+                    <td className="p-1"><NumericValueInput label={`Ripetizioni serie ${index + 1}`} value={set.reps}
+                      onCommit={(reps) => { if (reps !== null) editSet(set.id, { reps }); }}
+                      className={`${numericInputClass} rounded-control bg-surface-elevated`} /></td>
+                    <td className="p-1"><NumericValueInput label={`Carico serie ${index + 1}`} value={set.weightKg} decimal
+                      onCommit={(weightKg) => editSet(set.id, { weightKg })}
+                      className={`${numericInputClass} rounded-control bg-surface-elevated`} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <button type="button" className={planSecondaryClass} onClick={makeUniform}>Usa serie uniformi</button>
             </div>
           )}
-          {showNotes && <label className="block text-xs">Note<textarea className={planFieldClass} rows={2} value={item.notes} onChange={(event) => onChange({ ...item, notes: event.target.value })} /></label>}
-          <div className="flex items-center gap-2 border-t border-border-subtle pt-2">
-            <button type="button" className={control} disabled={!onUp} aria-label={`Sposta su ${item.exercise.name}`} onClick={onUp}><ArrowUp size={18} /></button>
-            <button type="button" className={control} disabled={!onDown} aria-label={`Sposta giù ${item.exercise.name}`} onClick={onDown}><ArrowDown size={18} /></button>
-            <button type="button" className={`${control} ml-auto text-danger`} aria-label={`Rimuovi ${item.exercise.name}`} onClick={onRemove}><Trash2 size={18} /></button>
-          </div>
+          {panel === "notes" && <label className="grid gap-2 text-xs">Note<textarea className={planFieldClass} rows={2} value={item.notes} onChange={(event) => onChange({ ...item, notes: event.target.value })} /></label>}
         </div>
       )}
     </article>
   );
 }
 
-export function ExerciseConfigurationStep({ exercises, settings, onChange, onAdd }: {
+export function ExerciseConfigurationStep({ exercises, settings, reordering, onChange, onAdd, onRemove }: {
   exercises: DraftExercise[];
   settings: AppSettings;
+  reordering: boolean;
   onChange: (value: DraftExercise[]) => void;
   onAdd: () => void;
+  onRemove: (index: number) => void;
 }) {
   const [openId, setOpenId] = useState<string>();
-  function move(index: number, target: number) {
+  const { list, preview, handle, announcement } = useExerciseReorder(reordering, exercises.map((item) => item.exercise.id), (id, target) => {
+    const index = exercises.findIndex((item) => item.exercise.id === id);
+    if (index < 0) return;
     const next = [...exercises];
-    [next[index], next[target]] = [next[target], next[index]];
+    const [item] = next.splice(index, 1);
+    next.splice(target, 0, item);
     onChange(next);
-  }
+  });
+
   return (
     <div className="space-y-3">
-      {exercises.map((item, index) => {
-        const id = item.exercise.id;
-        return <ExerciseCard key={id} item={item} settings={settings} expanded={id === openId}
-          onExpand={() => setOpenId(id === openId ? undefined : id)}
-          onChange={(value) => onChange(exercises.map((row) => row.exercise.id === id ? value : row))}
-          onRemove={() => onChange(exercises.filter((row) => row.exercise.id !== id))}
-          onUp={index > 0 ? () => move(index, index - 1) : undefined}
-          onDown={index < exercises.length - 1 ? () => move(index, index + 1) : undefined} />;
-      })}
-      <button className={planSecondaryClass} type="button" onClick={onAdd}><Plus size={18} className="mr-2" aria-hidden="true" />Aggiungi esercizi</button>
+      {reordering && <p id="exercise-reorder-help" className="text-sm text-text-secondary">Trascina gli esercizi per modificare l’ordine di esecuzione.</p>}
+      {reordering && <p id="exercise-reorder-keyboard" className="sr-only">Usa Freccia su o Freccia giù per spostare l’esercizio.</p>}
+      <div ref={list} className="space-y-3">
+        {exercises.map((item, index) => {
+          const { id, name } = item.exercise;
+          const dragging = preview?.from === index;
+          let offset = 0;
+          if (preview) {
+            if (dragging) offset = preview.offset;
+            else if (index > preview.from && index <= preview.target) offset = -preview.slotSize;
+            else if (index < preview.from && index >= preview.target) offset = preview.slotSize;
+          }
+          return (
+            <div key={id} data-reorder-dragging={dragging || undefined}
+              style={offset ? { transform: `translateY(${offset}px)` } : undefined}
+              className={dragging ? "relative z-10 rounded-card shadow-lg ring-2 ring-primary" : reordering ? "motion-safe:transition-transform" : undefined}>
+              <ExerciseCard item={item} settings={settings} expanded={!reordering && id === openId}
+                onExpand={() => setOpenId(id === openId ? undefined : id)}
+                onChange={(value) => onChange(exercises.map((row) => row.exercise.id === id ? value : row))}
+                onRemove={() => { setOpenId(undefined); onRemove(index); }}
+                reorderHandle={reordering ? (
+                  <button type="button" className={`${iconButton} touch-none cursor-grab active:cursor-grabbing`}
+                    aria-label={`Sposta ${name}`} aria-describedby="exercise-reorder-help exercise-reorder-keyboard"
+                    aria-keyshortcuts="ArrowUp ArrowDown Home End" {...handle(id, name)}>
+                    <GripVertical size={20} aria-hidden="true" />
+                  </button>
+                ) : undefined} />
+            </div>
+          );
+        })}
+      </div>
+      <p role="status" className="sr-only">{announcement}</p>
+      {!reordering && <button className={`${planSecondaryClass} mx-auto flex`} type="button" onClick={onAdd}><Plus size={18} aria-hidden="true" />Aggiungi esercizi</button>}
     </div>
   );
 }

@@ -1,0 +1,71 @@
+import { useId, useState } from "react";
+import { Minus, Plus } from "lucide-react";
+
+export const numericInputClass = "min-h-11 w-full min-w-0 text-center text-base tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-primary";
+
+interface NumericValueProps {
+  label: string;
+  value: number | null;
+  minimum?: number;
+  maximum?: number;
+  decimal?: boolean;
+  onCommit: (value: number | null) => void;
+}
+
+export function NumericValueInput({ label, value, minimum = 0, maximum, decimal, onCommit, className, id }: NumericValueProps & {
+  id?: string;
+  className: string;
+}) {
+  const [editing, setEditing] = useState<string>();
+  const [invalid, setInvalid] = useState(false);
+
+  function commit(text: string) {
+    setEditing(undefined);
+    const cleaned = text.trim().replace(",", ".");
+    if (decimal && cleaned === "") {
+      onCommit(null);
+      setInvalid(false);
+      return;
+    }
+    const result = Number(cleaned);
+    const valid = (decimal ? /^(?:\d+\.?\d*|\.\d+)$/.test(cleaned) : /^\d+$/.test(cleaned)) &&
+      (decimal ? Number.isFinite(result) : Number.isSafeInteger(result)) &&
+      result >= minimum && (maximum === undefined || result <= maximum);
+    setInvalid(!valid);
+    if (valid && result !== value) onCommit(result);
+  }
+
+  return (
+    <input id={id} aria-label={label} type="text" inputMode={decimal ? "decimal" : "numeric"}
+      value={editing ?? (value === null ? "" : String(value).replace(".", ","))}
+      placeholder={decimal ? "—" : undefined} aria-invalid={invalid || undefined}
+      title={invalid ? "Valore non valido" : undefined}
+      onChange={(event) => { setEditing(event.currentTarget.value); setInvalid(false); }}
+      onBlur={(event) => { if (editing !== undefined) commit(event.currentTarget.value); }}
+      onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
+      className={`${className} ${invalid ? "text-danger ring-1 ring-danger" : ""}`} />
+  );
+}
+
+const stepButton = "flex min-h-11 min-w-0 items-center justify-center disabled:opacity-40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary";
+
+export function NumericStepper({ onMinus, onPlus, ...field }: NumericValueProps & {
+  onMinus: () => void;
+  onPlus: () => void;
+}) {
+  const id = useId();
+  const { value, label, decimal, minimum = 0, maximum } = field;
+
+  return (
+    <div className="min-w-0 space-y-1">
+      <label htmlFor={id} className="block text-xs font-medium">{label}</label>
+      <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] rounded-control bg-surface-elevated">
+        <button type="button" aria-label={`Diminuisci ${label.toLowerCase()}`} disabled={value === null || (!decimal && value <= minimum)}
+          onClick={onMinus} className={`${stepButton} rounded-l-control`}><Minus size={16} aria-hidden="true" /></button>
+        <NumericValueInput {...field} id={id} className={numericInputClass} />
+        <button type="button" aria-label={`Aumenta ${label.toLowerCase()}`} disabled={maximum !== undefined && value !== null && value >= maximum}
+          onClick={onPlus} className={`${stepButton} rounded-r-control`}><Plus size={16} aria-hidden="true" /></button>
+      </div>
+    </div>
+  );
+}
