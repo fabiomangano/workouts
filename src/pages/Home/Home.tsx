@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { useNavigate, useOutletContext } from "react-router-dom";
 
 import type { Workout, WorkoutPlan, WorkoutSession } from "../../db";
@@ -8,7 +7,7 @@ import { workoutApi } from "../../apis/workout";
 import { isWithinPlanPeriod, workoutSessionApi } from "../../apis/workout-session";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 
-import { PageBackground } from "./PageBackground";
+import type { HomeBackdropContext } from "./PageBackground";
 import { NoWorkoutPlan } from "./NoWorkoutPlan";
 import { startupFirstMark, startupMark, startupMeasure } from "../../utils/startup-performance";
 import { ActiveWorkout } from "./ActiveWorkout";
@@ -45,10 +44,9 @@ function getTodayWeekday(): number {
 
 export function Home() {
   const navigate = useNavigate();
-  const backdropHost = useOutletContext<HTMLDivElement | null>();
+  const { updateBackdrop, settledBackdrop } = useOutletContext<HomeBackdropContext>();
   const [data, setData] = useState<HomeData>({ exerciseCount: 0 });
   const [loading, setLoading] = useState(true);
-  const [settledBackground, setSettledBackground] = useState<string>();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +60,19 @@ export function Home() {
       startupFirstMark(error ? "home-error-commit" : "home-ready-commit");
     }
   }, [loading, error]);
+
+  const settledBackground = settledBackdrop?.requested === background ? settledBackdrop.src : undefined;
+
+  useLayoutEffect(() => {
+    if (loading) return;
+    updateBackdrop({
+      src: background,
+      fallbackSrc: HOME_BACKGROUNDS.default,
+      monochrome: hasWorkout || restDay,
+      dimmed: restDay,
+      imageClassName: restDay ? "origin-bottom scale-110 brightness-75" : undefined,
+    });
+  }, [loading, background, hasWorkout, restDay, updateBackdrop]);
 
   useLayoutEffect(() => {
     if (loading || !settledBackground) return;
@@ -228,15 +239,6 @@ export function Home() {
 
   return (
     <section className="flex flex-1 flex-col">
-      {!loading && backdropHost && createPortal(<PageBackground
-        key={background}
-        src={background}
-        fallbackSrc={HOME_BACKGROUNDS.default}
-        onSettled={setSettledBackground}
-        monochrome={hasWorkout || restDay}
-        dimmed={restDay}
-        imageClassName={restDay ? "origin-bottom scale-110 brightness-75" : undefined}
-      />, backdropHost)}
       <div className="grid flex-1 grid-rows-[minmax(0,1.1fr)_auto_minmax(0,0.9fr)]">
         <div className="row-start-2 flex min-w-0 flex-col">
           {renderContent()}

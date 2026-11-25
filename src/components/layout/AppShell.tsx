@@ -10,6 +10,7 @@ import { useStandalone } from "../../hooks/useStandalone";
 import { AppHeader } from "./AppHeader";
 import { BottomNav } from "./BottomNav";
 import { BrowserNav } from "./BrowserNav";
+import { PageBackground, type HomeBackdrop, type HomeBackdropContext } from "../../pages/Home/PageBackground";
 
 type PageMode = "navigation" | "flow";
 
@@ -145,7 +146,11 @@ export function AppShell() {
   const { pathname, search, state } = useLocation();
   const isStandalone = useStandalone();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [backdropHost, setBackdropHost] = useState<HTMLDivElement | null>(null);
+  const [homeBackdrop, setHomeBackdrop] = useState<HomeBackdrop>();
+  const [settledBackdrop, setSettledBackdrop] = useState<HomeBackdropContext["settledBackdrop"]>();
+  const updateBackdrop = useCallback((backdrop: HomeBackdrop) => {
+    setHomeBackdrop((current) => current?.src === backdrop.src ? current : backdrop);
+  }, []);
 
   const currentPage = getPageConfig(pathname);
   const showNavigation = currentPage.mode !== "flow" && !currentPage.hideNavigation;
@@ -184,7 +189,12 @@ export function AppShell() {
   return (
     <div data-home-shell={isHome ? "" : undefined} className={`w-full max-w-full overflow-x-clip bg-app-bg ${boundedContent ? "h-(--app-viewport-height)" : "min-h-screen"}`}>
       <FormViewport enabled={isFormFlow || isActiveSession} className={`app-shell-content relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow || boundedContent ? "h-(--app-viewport-height)" : "min-h-screen"}`}>
-        {isHome && <div ref={setBackdropHost} data-home-backdrop aria-hidden="true" className="app-viewport-backdrop pointer-events-none absolute inset-0" />}
+        {homeBackdrop && (
+          <div data-home-backdrop aria-hidden="true" className={`pointer-events-none absolute inset-0 ${isHome ? "" : "invisible"}`}>
+            <PageBackground key={homeBackdrop.src} {...homeBackdrop}
+              onSettled={(src) => setSettledBackdrop({ requested: homeBackdrop.src, src })} />
+          </div>
+        )}
         {!isActiveSession && <AppHeader
           title={currentPage.title}
           actions={isSessions && (
@@ -211,7 +221,7 @@ export function AppShell() {
         <main ref={content} data-form-scroll={isFormFlow ? "" : undefined}
           data-viewport-end={isStandalone && !showNavigation && !isActiveSession ? "" : undefined}
           className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col ${isExercises || isActiveSession ? "overflow-hidden" : isFormFlow || boundedContent ? "overflow-y-auto overscroll-contain" : ""}`}>
-          <Outlet context={backdropHost} />
+          <Outlet context={{ updateBackdrop, settledBackdrop } satisfies HomeBackdropContext} />
         </main>
 
         {showNavigation &&

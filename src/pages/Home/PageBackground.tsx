@@ -1,14 +1,20 @@
 import { useState } from "react";
 
-interface BackgroundProps {
+export interface HomeBackdrop {
   src: string;
   position?: string;
   fallbackSrc?: string;
   monochrome?: boolean;
   dimmed?: boolean;
   imageClassName?: string;
-  onSettled: (src: string) => void;
 }
+
+export interface HomeBackdropContext {
+  updateBackdrop: (backdrop: HomeBackdrop) => void;
+  settledBackdrop: { requested: string; src: string } | undefined;
+}
+
+type BackgroundProps = HomeBackdrop & { onSettled: (src: string) => void };
 
 export function PageBackground({
   src,
