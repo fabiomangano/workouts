@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, RotateCcw, Upload } from "lucide-react";
+import { ChevronRight, Download, RotateCcw, Upload } from "lucide-react";
 import { backupApi } from "../../apis/backup";
 import { settingsApi } from "../../apis/settings";
+import { Button } from "../../components/shared/Button";
+import { NumericStepper } from "../../components/shared/NumericStepper";
 import type { AppSettings } from "../../db";
 
 type EditableKey =
@@ -12,14 +14,41 @@ type EditableKey =
   | "defaultReps"
   | "defaultRestSeconds";
 
-const FIELDS: { key: EditableKey; label: string; unit: string; step: string; min: number; integer?: boolean }[] = [
-  { key: "weightIncrementKg", label: "Incremento peso", unit: "kg", step: "0.5", min: 0.1 },
-  { key: "repsIncrement", label: "Incremento ripetizioni", unit: "rep", step: "1", min: 1, integer: true },
-  { key: "restIncrementSeconds", label: "Incremento recupero", unit: "sec", step: "1", min: 1, integer: true },
-  { key: "defaultSets", label: "Serie predefinite", unit: "serie", step: "1", min: 1, integer: true },
-  { key: "defaultReps", label: "Ripetizioni predefinite", unit: "rep", step: "1", min: 1, integer: true },
-  { key: "defaultRestSeconds", label: "Recupero predefinito", unit: "sec", step: "1", min: 0, integer: true },
+interface Field {
+  key: EditableKey;
+  label: string;
+  unit?: string;
+  step: number;
+  min: number;
+  decimal?: boolean;
+}
+
+const groups: { id: string; title: string; description: string; fields: Field[] }[] = [
+  {
+    id: "increments",
+    title: "Incrementi rapidi",
+    description: "Incrementi utilizzati durante gli allenamenti.",
+    fields: [
+      { key: "weightIncrementKg", label: "Peso", unit: "kg", step: 0.5, min: 0.1, decimal: true },
+      { key: "repsIncrement", label: "Ripetizioni", unit: "rep", step: 1, min: 1 },
+      { key: "restIncrementSeconds", label: "Recupero", unit: "sec", step: 1, min: 1 },
+    ],
+  },
+  {
+    id: "defaults",
+    title: "Valori predefiniti",
+    description: "Valori iniziali dei nuovi esercizi in scheda.",
+    fields: [
+      { key: "defaultSets", label: "Serie", step: 1, min: 1 },
+      { key: "defaultReps", label: "Ripetizioni", unit: "rep", step: 1, min: 1 },
+      { key: "defaultRestSeconds", label: "Recupero", unit: "sec", step: 1, min: 0 },
+    ],
+  },
 ];
+
+const card = "divide-y divide-border-subtle rounded-card border border-border-subtle bg-surface px-3";
+const heading = "mb-2 text-sm font-medium text-text-secondary";
+const backupAction = "flex min-h-12 w-full items-center gap-3 rounded-control text-left text-sm hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50";
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : "Si è verificato un errore.";
@@ -27,16 +56,19 @@ function message(error: unknown): string {
 
 export function Settings() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
-  const [values, setValues] = useState<Record<EditableKey, string> | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const committed = useRef<AppSettings | null>(null);
+  const saveQueue = useRef(Promise.resolve());
+  const pendingWrites = useRef(0);
 
   function sync(next: AppSettings) {
+    committed.current = next;
     setSettings(next);
-    setValues(Object.fromEntries(FIELDS.map(({ key }) => [key, String(next[key])])) as Record<EditableKey, string>);
   }
 
   useEffect(() => {
@@ -49,31 +81,36 @@ export function Settings() {
     return () => { active = false; };
   }, []);
 
-  async function save() {
-    if (!values || busy) return;
-    const changes = {} as Pick<AppSettings, EditableKey>;
-    for (const field of FIELDS) {
-      const raw = values[field.key].trim();
-      const value = Number(raw);
-      if (!raw || !Number.isFinite(value) || value < field.min || (field.integer && !Number.isInteger(value))) {
-        setError(`Valore non valido: ${field.label}`);
-        return;
+  function save(key: EditableKey, value: number | null) {
+    if (value === null || busy) return;
+    if (pendingWrites.current === 0) setError(null);
+    setNotice(null);
+    setSaving(true);
+    setSettings((current) => current && { ...current, [key]: value });
+    pendingWrites.current += 1;
+    saveQueue.current = saveQueue.current.then(async () => {
+      try {
+        committed.current = await settingsApi.update({ [key]: value });
+      } catch (reason) {
+        setError(`Impossibile salvare le preferenze. ${message(reason)}`);
+      } finally {
+        pendingWrites.current -= 1;
+        if (pendingWrites.current === 0) {
+          setSettings(committed.current);
+          setSaving(false);
+        }
       }
-      changes[field.key] = value;
-    }
-    setBusy(true); setError(null); setNotice(null);
-    try {
-      sync(await settingsApi.update(changes));
-      setNotice("Preferenze salvate.");
-    } catch (reason) { setError(message(reason)); }
-    finally { setBusy(false); }
+    });
   }
 
   async function reset() {
-    if (busy || !window.confirm("Ripristinare le preferenze predefinite?")) return;
+    if (busy || !window.confirm("Ripristinare incrementi e valori predefiniti?")) return;
     setBusy(true); setError(null); setNotice(null);
-    try { sync(await settingsApi.reset()); setNotice("Preferenze ripristinate."); }
-    catch (reason) { setError(message(reason)); }
+    try {
+      await saveQueue.current;
+      sync(await settingsApi.reset());
+      setNotice("Preferenze ripristinate.");
+    } catch (reason) { setError(message(reason)); }
     finally { setBusy(false); }
   }
 
@@ -81,6 +118,7 @@ export function Settings() {
     if (busy) return;
     setBusy(true); setError(null); setNotice(null);
     try {
+      await saveQueue.current;
       const blob = await backupApi.exportAll();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -99,73 +137,83 @@ export function Settings() {
     if (!pendingFile || busy) return;
     setBusy(true); setError(null); setNotice(null);
     try {
+      await saveQueue.current;
       await backupApi.restoreAll(pendingFile);
       sync(await settingsApi.getOrCreate());
       setPendingFile(null);
-      if (fileInput.current) fileInput.current.value = "";
       setNotice("Backup ripristinato. Ricarica l'app per aggiornare tutte le schermate.");
     } catch (reason) { setError(message(reason)); }
     finally { setBusy(false); }
   }
 
   return (
-    <main className="flex-1 bg-app-bg px-5 pb-6 pt-8 text-text-primary">
-      <h1 className="mb-8 text-3xl font-bold tracking-tight">Impostazioni</h1>
+    <div className="flex-1 space-y-4 px-4 pt-3 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
+      {error && <p role="alert" className="rounded-control border border-danger p-3 text-sm text-danger">{error}</p>}
+      {notice && <p role="status" className="text-sm text-text-secondary">{notice}</p>}
+      {!settings && !error && <p role="status" className="text-sm text-text-secondary">Caricamento…</p>}
 
-      {error && <p role="alert" className="mb-4 rounded-xl border border-danger p-3 text-sm text-danger">{error}</p>}
-      {notice && <p role="status" className="mb-4 rounded-xl border border-primary p-3 text-sm">{notice}</p>}
-
-      <section aria-labelledby="preferences-heading" className="mb-8">
-        <h2 id="preferences-heading" className="mb-4 text-lg font-semibold">Preferenze allenamento</h2>
-        {!values ? <p className="text-sm text-text-secondary">Caricamento...</p> : (
-          <div className="space-y-4">
-            {FIELDS.map((field) => (
-              <label key={field.key} className="flex items-center justify-between gap-4">
-                <span className="text-sm">{field.label}</span>
-                <span className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={field.min}
-                    step={field.step}
-                    disabled={busy}
-                    value={values[field.key]}
-                    onChange={(event) => setValues((current) => current ? { ...current, [field.key]: event.target.value } : current)}
-                    className="w-24 rounded-lg border border-text-secondary/30 bg-transparent px-3 py-2 text-right text-sm"
-                  />
-                  <span className="w-10 text-xs text-text-secondary">{field.unit}</span>
-                </span>
-              </label>
-            ))}
-            <div className="flex gap-3 pt-2">
-              <button type="button" disabled={busy || !settings} onClick={() => void save()} className="flex-1 rounded-xl bg-primary px-4 py-3 font-semibold text-app-bg disabled:opacity-50">Salva</button>
-              <button type="button" disabled={busy} onClick={() => void reset()} className="flex items-center gap-2 rounded-xl border border-text-secondary/30 px-4 py-3 text-sm disabled:opacity-50"><RotateCcw size={16} /> Reset</button>
-            </div>
+      {settings && groups.map(({ id, title, description, fields }) => (
+        <section key={id} aria-labelledby={id} aria-busy={saving}>
+          <h2 id={id} className={heading}>{title}</h2>
+          <div className={card}>
+            {fields.map(({ key, label, unit, step, min, decimal }) => {
+              const value = settings[key];
+              const adjust = (direction: number) => {
+                const next = Math.max(min, Number((value + direction * step).toPrecision(15)));
+                if (Number.isFinite(next) && (decimal || Number.isSafeInteger(next))) save(key, next);
+              };
+              return (
+                <div key={key} className="py-2">
+                  <NumericStepper variant="inline" label={label} value={value} unit={unit}
+                    minimum={min} decimal={decimal} allowEmpty={false} disabled={busy}
+                    onCommit={(next) => save(key, next)} onMinus={() => adjust(-1)} onPlus={() => adjust(1)} />
+                </div>
+              );
+            })}
           </div>
-        )}
-      </section>
+          <p className="mt-2 text-sm text-text-secondary">{description}</p>
+          {id === "defaults" && (
+            <div className="flex justify-end">
+              <Button variant="ghost" disabled={busy} onClick={() => void reset()}
+                className="font-normal! text-text-secondary! disabled:opacity-50">
+                <RotateCcw size={14} aria-hidden="true" /> Ripristina preferenze
+              </Button>
+            </div>
+          )}
+        </section>
+      ))}
 
-      <section aria-labelledby="backup-heading" className="mb-8 border-t border-text-secondary/20 pt-6">
-        <h2 id="backup-heading" className="mb-2 text-lg font-semibold">Backup e ripristino</h2>
-        <p className="mb-4 text-sm text-text-secondary">I dati sono salvati sul dispositivo. Esporta periodicamente un backup per non perderli.</p>
-        <button type="button" disabled={busy} onClick={() => void exportBackup()} className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-app-bg disabled:opacity-50"><Download size={18} /> Esporta backup ZIP</button>
-        <label htmlFor="backup-file" className="mb-2 block text-sm font-medium">Seleziona un backup da ripristinare</label>
-        <input ref={fileInput} id="backup-file" type="file" accept=".zip,application/zip" disabled={busy} onChange={(event) => setPendingFile(event.target.files?.[0] ?? null)} className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-2 file:font-semibold file:text-app-bg" />
+      <section aria-labelledby="backup-heading">
+        <h2 id="backup-heading" className={heading}>Dati e backup</h2>
+        <div className={card}>
+          <button type="button" disabled={busy} onClick={() => void exportBackup()} className={backupAction}>
+            <Download size={18} aria-hidden="true" />
+            <span className="flex-1">Esporta backup</span>
+            <ChevronRight size={16} className="text-text-secondary" aria-hidden="true" />
+          </button>
+          <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className={backupAction}>
+            <Upload size={18} aria-hidden="true" />
+            <span className="flex-1">Ripristina backup</span>
+            <ChevronRight size={16} className="text-text-secondary" aria-hidden="true" />
+          </button>
+        </div>
+        <input ref={fileInput} type="file" accept=".zip,application/zip" hidden onChange={(event) => {
+          setPendingFile(event.currentTarget.files?.[0] ?? null);
+          event.currentTarget.value = "";
+        }} />
+        <p className="mt-2 text-sm text-text-secondary">I tuoi dati sono salvati localmente sul dispositivo.</p>
         {pendingFile && (
-          <div className="mt-4 rounded-xl border border-danger p-4">
-            <p className="mb-3 text-sm">Il ripristino di <strong>{pendingFile.name}</strong> sostituirà definitivamente tutti i dati attuali. Assicurati di avere un backup recente.</p>
-            <div className="flex gap-3">
-              <button type="button" disabled={busy} onClick={() => { setPendingFile(null); if (fileInput.current) fileInput.current.value = ""; }} className="flex-1 rounded-lg border border-text-secondary/30 px-3 py-2 text-sm">Annulla</button>
-              <button type="button" disabled={busy} onClick={() => void restoreBackup()} className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-danger px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"><Upload size={16} /> Sostituisci dati</button>
+          <div className="mt-3 rounded-control border border-danger p-3">
+            <p className="break-words text-sm">Il ripristino di <strong>{pendingFile.name}</strong> sostituirà definitivamente tutti i dati attuali. Assicurati di avere un backup recente.</p>
+            <div className="mt-2 flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" disabled={busy} onClick={() => setPendingFile(null)}>Annulla</Button>
+              <Button variant="ghost" className="text-danger!" disabled={busy} onClick={() => void restoreBackup()}>Sostituisci dati</Button>
             </div>
           </div>
         )}
       </section>
 
-      <section aria-labelledby="about-heading" className="border-t border-text-secondary/20 pt-6">
-        <h2 id="about-heading" className="mb-2 text-lg font-semibold">Informazioni</h2>
-        <p className="text-sm text-text-secondary">Gym Tracker · App offline-first</p>
-      </section>
-    </main>
+      <footer className="pt-2 text-center text-xs text-text-secondary">Gym Tracker · Offline-first</footer>
+    </div>
   );
 }
