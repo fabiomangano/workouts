@@ -15,7 +15,7 @@ interface AppHeaderProps {
   overlay?: boolean;
   sticky?: boolean;
   showMenu?: boolean;
-  showAddExercise?: boolean;
+  createAction?: { to: string; returnTo: string; label: string };
   showSettings?: boolean;
   onMenuClick?: () => void;
 }
@@ -30,14 +30,14 @@ export function AppHeader({
   overlay = false,
   sticky = false,
   showMenu = false,
-  showAddExercise = false,
+  createAction,
   showSettings = false,
   onMenuClick,
 }: AppHeaderProps) {
   return (
     <header
       className={`z-20 flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-[calc(0px+env(safe-area-inset-top))] ${overlay
-          ? "absolute inset-x-0 top-0 bg-transparent [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.65))]"
+          ? "relative bg-transparent [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.65))]"
           : sticky
             ? "sticky top-0 bg-app-bg"
             : "relative bg-app-bg"
@@ -85,14 +85,14 @@ export function AppHeader({
             <X size={23} strokeWidth={1.8} aria-hidden="true" />
           </Link>
         )}
-        {showAddExercise && (
+        {createAction && (
           <Link
-            to="/exercises/new"
-            state={{ returnTo: "/exercises" }}
-            className={`${borderedActionClass} gap-1 px-2.5 text-sm font-medium`}
+            to={createAction.to}
+            state={{ returnTo: createAction.returnTo }}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-1 rounded-control bg-primary px-2.5 text-sm font-semibold text-app-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <Plus size={18} aria-hidden="true" className="text-primary" />
-            Nuovo
+            <Plus size={18} aria-hidden="true" />
+            {createAction.label}
           </Link>
         )}
 

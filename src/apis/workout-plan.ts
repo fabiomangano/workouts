@@ -114,6 +114,9 @@ export async function createCompleteWorkoutPlan(
 }
 
 export const workoutPlanApi = {
+  async hasPlans(): Promise<boolean> {
+    return (await db.workoutPlans.count()) > 0;
+  },
   createWithWorkouts: createCompleteWorkoutPlan,
   getAll: (): Promise<WorkoutPlan[]> =>
     db.workoutPlans.orderBy("createdAt").reverse().toArray(),

@@ -192,7 +192,9 @@ for (const engine of [chromium, webkit]) {
       };
 
       await page.goto(base + "workout-plans");
-      await page.getByRole("link", { name: "Nuova", exact: true }).click();
+      await page.getByRole("heading", { name: "Nessuna scheda" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "Nuova", exact: true }).count(), 0);
+      await page.getByRole("link", { name: "Crea scheda", exact: true }).click();
       await page.getByLabel("Nome scheda").fill("Scheda prova");
       await page.getByText("Altro", { exact: true }).last().click();
       await expectKeyboardLayout(page, page.getByLabel("Nome scheda"), page.getByLabel("Numero di settimane"));

@@ -55,7 +55,7 @@ export function ActiveWorkout({
   const { eyebrow, actionLabel, Icon } = statusConfig[status];
 
   return (
-    <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
+    <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
       <p className="mb-2 text-xs uppercase tracking-[0.2em] text-text-secondary">
         {eyebrow}
       </p>

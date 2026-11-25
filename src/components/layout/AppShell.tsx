@@ -174,10 +174,16 @@ export function AppShell() {
     : undefined;
   const isHome = pathname === "/";
   const isExercises = pathname === "/exercises";
+  const isWorkoutPlans = pathname === "/workout-plans";
+  const hasPlans = useLiveQuery(
+    async () => isWorkoutPlans && (await workoutPlanApi.hasPlans().catch(() => false)),
+    [isWorkoutPlans],
+    false,
+  );
 
   const showSettings =
     showNavigation &&
-    (isHome || pathname === "/sessions" || isExercises || pathname === "/workout-plans");
+    (isHome || pathname === "/sessions" || isExercises || isWorkoutPlans);
 
   const openMenu = useCallback(() => setIsMenuOpen(true), []);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
@@ -197,7 +203,11 @@ export function AppShell() {
           overlay={isHome}
           sticky={!isStandalone}
           showMenu={!isStandalone && showNavigation}
-          showAddExercise={isExercises}
+          createAction={isExercises
+            ? { to: "/exercises/new", returnTo: "/exercises", label: "Nuovo" }
+            : isWorkoutPlans && hasPlans
+              ? { to: "/workout-plans/new", returnTo: "/workout-plans", label: "Nuova" }
+              : undefined}
           showSettings={showSettings}
           onMenuClick={openMenu}
         />

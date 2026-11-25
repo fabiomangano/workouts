@@ -184,7 +184,7 @@ export function Home() {
   }
 
   return (
-    <section className="relative flex flex-1 flex-col overflow-hidden bg-app-bg">
+    <section className="flex flex-1 flex-col">
       <PageBackground src="/images/woman-squat.jpg" />
       {renderContent()}
       {error && (
