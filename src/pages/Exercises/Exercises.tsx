@@ -28,6 +28,7 @@ export function Exercises() {
     useState<ExerciseFilters["equipment"]>();
 
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const resultsRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -54,32 +55,35 @@ export function Exercises() {
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
+    const root = resultsRef.current;
 
-    if (!sentinel || !hasMore || isLoading || isLoadingMore || error) {
+    if (!root || !sentinel || !hasMore || isLoading || isLoadingMore || error) {
       return;
     }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
+          observer.disconnect();
           void loadMore();
         }
       },
       {
-        rootMargin: "200px",
+        root,
+        rootMargin: "0px 0px 200px",
       },
     );
 
     observer.observe(sentinel);
 
     return () => observer.disconnect();
-  }, [hasMore, isLoading, isLoadingMore, error, loadMore]);
+  }, [exercises.length, hasMore, isLoading, isLoadingMore, error, loadMore]);
 
   return (
-    <div className="mx-auto box-border w-full min-w-0 px-4 pb-4 pt-4 text-text-primary">
+    <div className="mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col px-4 pt-4 text-text-primary">
       {/* Search and filters */}
       <section
-        className="mb-2 min-w-0 space-y-2"
+        className="min-w-0 shrink-0 space-y-2 pb-2"
         aria-label="Ricerca e filtri"
       >
         <ExerciseSearchBar search={search} filters={{ type, muscleGroup, equipment }} onSearch={setSearch}
@@ -134,7 +138,7 @@ export function Exercises() {
       </section>
 
       {/* Exercise list */}
-      <section className="min-w-0" aria-label="Elenco esercizi">
+      <section ref={resultsRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pb-4" aria-label="Elenco esercizi">
         {isLoading ? (
           <p
             role="status"

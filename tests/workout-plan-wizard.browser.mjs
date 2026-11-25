@@ -92,12 +92,20 @@ for (const engine of [chromium, webkit]) {
       await navbar.waitFor();
       const results = page.getByRole("region", { name: "Elenco esercizi" });
       await results.getByRole("link").first().waitFor();
+      const controlsStayPut = await results.evaluate((list) => {
+        const controls = document.querySelector('section[aria-label="Ricerca e filtri"]');
+        const before = controls.getBoundingClientRect();
+        list.scrollTop = list.scrollHeight;
+        return list.scrollTop > 0 && before.bottom <= list.getBoundingClientRect().top &&
+          before.top === controls.getBoundingClientRect().top;
+      });
+      assert.equal(controlsStayPut, true);
       await page.getByRole("searchbox").fill("Affondi");
       await page.waitForFunction(() => {
         const links = document.querySelectorAll('section[aria-label="Elenco esercizi"] a');
         return links.length > 0 && [...links].every((link) => link.textContent.includes("Affondi"));
       });
-      const layout = await page.getByRole("main").evaluate((content) => {
+      const layout = await results.evaluate((content) => {
         content.scrollTop = content.scrollHeight;
         const viewport = content.getBoundingClientRect();
         const nav = document.querySelector('nav[aria-label="Navigazione principale"]').getBoundingClientRect();

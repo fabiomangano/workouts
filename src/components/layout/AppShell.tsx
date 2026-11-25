@@ -146,8 +146,9 @@ export function AppShell() {
   const currentPage = getPageConfig(pathname);
   const showNavigation = currentPage.mode !== "flow" && !currentPage.hideNavigation;
   const hasBottomNav = showNavigation && isStandalone;
+  const isExercises = pathname === "/exercises";
   const isFormFlow = currentPage.mode === "flow" && !pathname.startsWith("/sessions/");
-  const boundedContent = hasBottomNav || currentPage.hideNavigation;
+  const boundedContent = hasBottomNav || isExercises || currentPage.hideNavigation;
   const content = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (boundedContent) content.current?.scrollTo(0, 0);
@@ -159,7 +160,6 @@ export function AppShell() {
       : currentPage.backTo ?? "/"
     : undefined;
   const isHome = pathname === "/";
-  const isExercises = pathname === "/exercises";
   const isWorkoutPlans = pathname === "/workout-plans";
   const hasPlans = useLiveQuery(
     async () => isWorkoutPlans && (await workoutPlanApi.hasPlans().catch(() => false)),
@@ -194,7 +194,7 @@ export function AppShell() {
         />
 
         <main ref={content} data-form-scroll={isFormFlow ? "" : undefined}
-          className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col ${isFormFlow || boundedContent ? "overflow-y-auto overscroll-contain" : ""}`}>
+          className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col ${isExercises ? "overflow-hidden" : isFormFlow || boundedContent ? "overflow-y-auto overscroll-contain" : ""}`}>
           <Outlet />
         </main>
 
