@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Download, RefreshCw, RotateCcw, Upload } from "lucide-react";
 import { backupApi } from "../../apis/backup";
 import { settingsApi } from "../../apis/settings";
+import { AppLogo } from "../../components/layout/AppLogo";
 import { Button } from "../../components/shared/Button";
 import { NumericStepper } from "../../components/shared/NumericStepper";
 import { checkPwaUpdate, setBackupBusy, usePwaUpdate } from "../../features/pwa/update-service";
@@ -246,7 +247,9 @@ export function Settings() {
         {updateMessages[update.status] && <p role="status" className="mt-2 text-sm text-text-secondary">{updateMessages[update.status]}</p>}
       </section>
 
-      <footer className="pt-2 text-center text-xs text-text-secondary">Gym Tracker · Offline-first</footer>
+      <footer className="flex items-center justify-center gap-1 pt-2 text-xs text-text-secondary">
+        <AppLogo size={20} /> Workouts · Offline-first
+      </footer>
     </div>
   );
 }

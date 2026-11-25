@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Plus, Settings, X } from "lucide-react";
+import { AppLogo } from "./AppLogo";
 import { Button } from "../shared/Button";
 
 const backClassName = "-ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -8,6 +9,7 @@ const borderedActionClass = "inline-flex h-11 shrink-0 items-center justify-cent
 
 interface AppHeaderProps {
   title: string;
+  brand?: boolean;
   actions?: ReactNode;
   backTo?: string;
   closeTo?: string;
@@ -23,6 +25,7 @@ interface AppHeaderProps {
 
 export function AppHeader({
   title,
+  brand = false,
   actions,
   backTo,
   closeTo,
@@ -67,6 +70,7 @@ export function AppHeader({
           )
         )}
 
+        {brand && <AppLogo size={28} className="shrink-0" />}
         <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-text-primary">
           {title}
         </h1>

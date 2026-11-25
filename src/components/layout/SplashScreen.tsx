@@ -48,7 +48,7 @@ export function SplashScreen({ children, initialize }: { children: React.ReactNo
         <AppLogo
           animated
           size={132}
-          className="relative z-10 text-[#C6FF00] drop-shadow-[0_0_22px_rgba(198,255,0,0.35)]"
+          className="relative z-10 drop-shadow-[0_0_22px_rgba(198,255,0,0.35)]"
         />
       </div>
 
@@ -58,8 +58,7 @@ export function SplashScreen({ children, initialize }: { children: React.ReactNo
       </div>
 
       <style>{`
-        .pump-dumbbell {
-          transform-box: fill-box;
+        .pump-logo {
           transform-origin: center;
           animation: pump ${PUMP_DURATION_MS}ms cubic-bezier(.2,.8,.2,1) ${PUMP_ITERATIONS};
         }
@@ -81,7 +80,7 @@ export function SplashScreen({ children, initialize }: { children: React.ReactNo
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .pump-dumbbell, .pump-halo { animation: none; }
+          .pump-logo, .pump-halo { animation: none; }
         }
       `}</style>
     </div>

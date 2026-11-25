@@ -194,6 +194,7 @@ export function AppShell() {
           )}
           backTo={isFormFlow ? undefined : currentPage.backTo}
           closeTo={closeTo}
+          brand={isHome}
           overlay={isHome}
           sticky={!isStandalone}
           showMenu={!isStandalone && showNavigation}

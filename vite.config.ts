@@ -15,7 +15,7 @@ export default defineConfig({
     VitePWA({
       registerType: "prompt",
       injectRegister: false,
-      includeAssets: ["apple-touch-icon.png"],
+      includeAssets: ["workouts-apple-touch-icon.png"],
       manifest: {
         name: "Workouts",
         short_name: "Workouts",
@@ -27,9 +27,9 @@ export default defineConfig({
         background_color: "#080909",
         theme_color: "#080909",
         icons: [
-          { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-          { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "/workouts-icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "/workouts-icon-512.png", sizes: "512x512", type: "image/png" },
+          { src: "/workouts-icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       workbox: {
