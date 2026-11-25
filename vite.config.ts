@@ -1,15 +1,20 @@
+import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: "autoUpdate",
+      registerType: "prompt",
+      injectRegister: false,
       includeAssets: ["apple-touch-icon.png"],
       manifest: {
         name: "Workouts",
@@ -27,6 +32,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ["update-coordination.js"],
+        clientsClaim: true,
+        globIgnores: ["**/update-coordination.js"],
         globPatterns: ["**/*.{js,css,html,svg,png,webp,ico}", "images/{woman-squat,man-pullup,man-sitting}.jpg"],
         navigateFallback: "/index.html",
       },

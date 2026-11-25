@@ -69,12 +69,14 @@ export function CreateEditExercise() {
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    setIsLoading(true);
-    setLoadError(null);
     exerciseApi.getById(id).then((exercise) => {
       if (cancelled) return;
       if (!exercise) {
         setLoadError("Esercizio non trovato.");
+        return;
+      }
+      if (exercise.source === "builtin") {
+        setLoadError("Gli esercizi predefiniti sono di sola lettura. Puoi duplicarli dal dettaglio.");
         return;
       }
       setName(exercise.name);

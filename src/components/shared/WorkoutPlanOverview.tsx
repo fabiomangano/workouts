@@ -66,7 +66,7 @@ export interface WorkoutOverviewItem {
   id: string;
   name: string;
   weekdays: number[];
-  exercises: { id: string; name: string; reps: number[] }[];
+  exercises: { id: string; name: string; isArchived?: boolean; reps: number[] }[];
 }
 
 const workoutCardClass = "group rounded-card border border-border-subtle bg-surface";
@@ -89,7 +89,7 @@ function WorkoutOverviewCard({ workout, actions, onRemove, removing, removeDisab
         <div className="border-t border-border-subtle px-3 py-2">
           {workout.exercises.length === 0 && <p className="text-sm text-text-secondary">Nessun esercizio.</p>}
           <ol role="list" className="space-y-2 text-sm text-text-secondary">
-            {workout.exercises.map(({ id, name, reps }) => {
+            {workout.exercises.map(({ id, name, reps, isArchived }) => {
               const repetitions = reps.every((rep) => rep === reps[0]) ? reps[0] : reps.join("/");
               return (
                 <li key={id} className="min-w-0 overflow-x-auto">
@@ -97,6 +97,7 @@ function WorkoutOverviewCard({ workout, actions, onRemove, removing, removeDisab
                     <span>{name}</span>
                     <span className="text-xs leading-5 tabular-nums">{reps.length} serie · {repetitions} rip.</span>
                   </div>
+                  {isArchived && <p className="text-xs text-text-secondary">Non più nel catalogo</p>}
                 </li>
               );
             })}

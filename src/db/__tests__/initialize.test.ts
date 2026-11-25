@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { builtinExercises } from "../../data/exercises";
+import { v1 } from "../../data/exercises/versions/v1";
 import { createBackupApi } from "../../apis/backup";
 import { initializeDatabase } from "../initialize";
 import { createTestDatabase, deleteTestDatabase } from "./helpers/database";
 import type { AppDatabase } from "../database";
+
+const builtinExercises = v1.add;
 
 describe("initializeDatabase", () => {
   let database: AppDatabase;
@@ -77,29 +79,20 @@ describe("initializeDatabase", () => {
     expect(settings?.builtinCatalogVersion).toBe(1);
   });
 
-  it("preserves existing exercises when initializing a database without catalog version", async () => {
+  it("rejects collisions in an unversioned database without overwriting existing exercises", async () => {
     await database.open();
-
-    const builtin = builtinExercises[0];
-
-    // Simulate a database created before catalog versioning.
-    await database.exercises.add({
-      ...builtin,
+    const original = {
+      ...builtinExercises[0],
+      source: "builtin" as const,
       name: "Previously Modified Exercise",
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    });
+    };
+    await database.exercises.add(original);
 
-    await initializeDatabase(database);
-
-    const saved = await database.exercises.get(builtin.id);
-    const settings = await database.appSettings.get("app");
-
-    expect(saved?.name).toBe("Previously Modified Exercise");
-    expect(settings?.builtinCatalogVersion).toBe(1);
-
-    // Only missing builtin exercises should be added.
-    expect(await database.exercises.count()).toBe(builtinExercises.length);
+    await expect(initializeDatabase(database)).rejects.toThrow("ID già presente");
+    expect(await database.exercises.toArray()).toEqual([original]);
+    expect(await database.appSettings.get("app")).toBeUndefined();
   });
 
   it("does not recreate deleted builtin exercises after backup restoration and restart", async () => {

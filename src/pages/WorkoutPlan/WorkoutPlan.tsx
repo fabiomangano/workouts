@@ -55,7 +55,7 @@ export function WorkoutPlan() {
     );
     const exerciseIds = [...new Set(configurationsByWorkout.flatMap((items) => items.map((item) => item.exerciseId)))];
     const catalog = await exerciseApi.getByIds(exerciseIds);
-    const names = new Map(catalog.flatMap((exercise) => exercise ? [[exercise.id, exercise.name] as const] : []));
+    const exercises = new Map(catalog.flatMap((exercise) => exercise ? [[exercise.id, exercise] as const] : []));
     return {
       planData,
       workoutData: workoutData.map((workout, index) => ({
@@ -63,7 +63,8 @@ export function WorkoutPlan() {
         name: workout.name,
         weekdays: workout.weekdays,
         exercises: configurationsByWorkout[index].map(({ id, exerciseId, sets }) => ({
-          id, name: names.get(exerciseId) ?? "Esercizio non disponibile", reps: sets.map((set) => set.reps),
+          id, name: exercises.get(exerciseId)?.name ?? "Esercizio non disponibile",
+          isArchived: exercises.get(exerciseId)?.isArchived, reps: sets.map((set) => set.reps),
         })),
       })),
     };

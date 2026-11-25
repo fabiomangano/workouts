@@ -1,4 +1,6 @@
 import JSZip from "jszip";
+import { BUILTIN_CATALOG_VERSION } from "../data/exercises";
+import { migrateCatalog } from "../db/catalog-migrations";
 import { db, type AppDatabase, type ExerciseImage } from "../db";
 import {
   backupDataSchema,
@@ -14,7 +16,7 @@ import {
 } from "../utils/backup";
 
 const BACKUP_TYPE = "gym-tracker-backup";
-const BACKUP_VERSION = 4;
+const BACKUP_VERSION = 5;
 
 async function readBackup(file: File) {
   if (file.size > backupLimits.archive) {
@@ -34,7 +36,12 @@ async function readBackup(file: File) {
     new TextDecoder("utf-8", { fatal: true }).decode(dataBytes),
   );
 
-  backupManifestSchema.parse(manifestJson);
+  const manifest = backupManifestSchema.parse(manifestJson);
+  if (manifest.formatVersion !== BACKUP_VERSION) {
+    throw new Error(manifest.formatVersion < BACKUP_VERSION
+      ? "Questo backup precede la prima versione ufficiale del catalogo e non è compatibile."
+      : "Questo backup richiede una versione più recente di Workouts.");
+  }
   const data = backupDataSchema.parse(dataJson);
   validateZipEntries(zip, data);
 
@@ -253,6 +260,9 @@ export function createBackupApi(database: AppDatabase) {
   async function restoreAll(file: File): Promise<void> {
     const { data, reader } = await readBackup(file);
     validateBackupIntegrity(data);
+    if (data.appSettings[0].builtinCatalogVersion > BUILTIN_CATALOG_VERSION) {
+      throw new Error("Il backup usa un catalogo più recente. Aggiorna Workouts prima di ripristinarlo.");
+    }
     const exerciseImages = await readBackupImages(reader, data);
 
     await database.transaction(
@@ -289,6 +299,7 @@ export function createBackupApi(database: AppDatabase) {
         await database.sessionExercises.bulkAdd(data.sessionExercises);
         await database.appSettings.bulkAdd(data.appSettings);
         await database.exerciseImages.bulkAdd(exerciseImages);
+        await migrateCatalog(database);
       },
     );
   }

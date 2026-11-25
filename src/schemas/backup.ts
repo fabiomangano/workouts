@@ -37,6 +37,7 @@ const exerciseSchema = z.strictObject({
   imageId: idSchema.optional(),
   type: z.enum(["strength", "mobility", "stretching"]),
   source: z.enum(["builtin", "custom"]),
+  isArchived: z.boolean().optional(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 });
@@ -108,7 +109,7 @@ const exerciseImageMetadataSchema = z.strictObject({
 
 export const backupManifestSchema = z.strictObject({
   type: z.literal("gym-tracker-backup"),
-  formatVersion: z.literal(4),
+  formatVersion: z.number().int().positive(),
   exportedAt: timestampSchema,
 });
 

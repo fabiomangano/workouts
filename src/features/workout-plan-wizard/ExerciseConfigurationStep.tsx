@@ -59,6 +59,7 @@ function ExerciseCard({ item, settings, expanded, onExpand, onChange, onRemove, 
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-base font-semibold">{item.exercise.name}</span>
+        {item.exercise.isArchived && <span className="block text-xs text-text-secondary">Non più nel catalogo</span>}
         <span className="block break-words text-xs text-text-secondary">
           {item.sets.length} serie · {reps}{weights.length > 0 && ` · ${weights.join("/")} kg`} · {item.restSeconds} s
         </span>

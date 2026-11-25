@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider } from "react-router-dom";
-import { AppShell, SplashScreen } from "./components/layout";
+import { PwaUpdateLayout } from "./features/pwa/PwaUpdateLayout";
+import { AppShell } from "./components/layout";
 
 
 const Home = lazy(() => import("./pages/Home").then((m) => ({ default: m.Home })));
@@ -25,7 +26,7 @@ const WorkoutExerciseEditor = lazy(() => import("./features/workout-plan-wizard/
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <>
+    <Route element={<PwaUpdateLayout />}>
       <Route
         element={
           <Suspense fallback={<div className="min-h-screen bg-app-bg" />}>
@@ -63,14 +64,10 @@ const router = createBrowserRouter(
         </Suspense>
       } />
       <Route path="*" element={<></>} />
-    </>
+    </Route>
   ),
 );
 
 export default function App() {
-  return (
-    <SplashScreen>
-      <RouterProvider router={router} />
-    </SplashScreen>
-  );
+  return <RouterProvider router={router} />;
 }

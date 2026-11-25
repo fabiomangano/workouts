@@ -32,7 +32,7 @@ export interface ExercisePage {
 
 type ExerciseInput = Omit<
   Exercise,
-  "id" | "source" | "imageId" | "createdAt" | "updatedAt"
+  "id" | "source" | "isArchived" | "imageId" | "createdAt" | "updatedAt"
 > & {
   image?: Blob;
 };
@@ -123,7 +123,7 @@ export const exerciseApi = {
     }
 
     // Apply all remaining filters before pagination.
-    const filtered = collection.filter(matchesExerciseFilters(filters));
+    const filtered = collection.filter((exercise) => !exercise.isArchived).filter(matchesExerciseFilters(filters));
 
     // Sorting is performed before pagination to ensure
     // consistent results across subsequent pages.
@@ -184,6 +184,25 @@ export const exerciseApi = {
     });
   },
 
+  async duplicateBuiltin(id: string): Promise<Exercise> {
+    return db.transaction("rw", db.exercises, async () => {
+      const original = await db.exercises.get(id);
+      if (original?.source !== "builtin") throw new Error("Esercizio predefinito non trovato.");
+      const now = new Date().toISOString();
+      const copy: Exercise = {
+        ...original,
+        id: uuidv4(),
+        name: `${original.name} (copia)`,
+        source: "custom",
+        isArchived: undefined,
+        createdAt: now,
+        updatedAt: now,
+      };
+      await db.exercises.add(copy);
+      return copy;
+    });
+  },
+
   async update(id: string, changes: ExerciseChanges): Promise<Exercise> {
     if (changes.image && changes.removeImage) {
       throw new Error("Cannot replace and remove an image simultaneously");
@@ -202,6 +221,8 @@ export const exerciseApi = {
       if (!current) {
         throw new Error("Exercise not found");
       }
+
+      if (current.source === "builtin") throw new Error("Gli esercizi predefiniti sono di sola lettura.");
 
       const name = data.name === undefined ? current.name : data.name.trim();
 
@@ -249,6 +270,8 @@ export const exerciseApi = {
         if (!current) {
           return;
         }
+
+        if (current.source === "builtin") throw new Error("Gli esercizi predefiniti sono di sola lettura.");
 
         const references = await db.exerciseConfigurations
           .where("exerciseId")

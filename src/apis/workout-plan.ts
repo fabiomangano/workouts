@@ -102,7 +102,7 @@ export async function createCompleteWorkoutPlan(
       });
 
       const catalog = await database.exercises.bulkGet([...exerciseIds]);
-      if (catalog.some((exercise) => !exercise)) {
+      if (catalog.some((exercise) => !exercise || exercise.isArchived)) {
         throw new Error("Un esercizio selezionato non è più disponibile nel catalogo.");
       }
       await database.workoutPlans.add(plan);

@@ -1,10 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Download, RotateCcw, Upload } from "lucide-react";
+import { ChevronRight, Download, RefreshCw, RotateCcw, Upload } from "lucide-react";
 import { backupApi } from "../../apis/backup";
 import { settingsApi } from "../../apis/settings";
 import { Button } from "../../components/shared/Button";
 import { NumericStepper } from "../../components/shared/NumericStepper";
+import { checkPwaUpdate, setBackupBusy, usePwaUpdate } from "../../features/pwa/update-service";
 import type { AppSettings } from "../../db";
+
+declare const __APP_VERSION__: string;
+
+const updateMessages = {
+  idle: "",
+  checking: "Verifica in corso…",
+  current: "Workouts è aggiornata.",
+  available: "Aggiornamento disponibile.",
+  offline: "Connessione non disponibile.",
+  error: "Impossibile verificare gli aggiornamenti. Riprova.",
+  unsupported: "Verifica non disponibile in questo ambiente.",
+};
 
 type EditableKey =
   | "weightIncrementKg"
@@ -55,6 +68,7 @@ function message(error: unknown): string {
 }
 
 export function Settings() {
+  const update = usePwaUpdate();
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -116,6 +130,7 @@ export function Settings() {
 
   async function exportBackup() {
     if (busy) return;
+    setBackupBusy(true);
     setBusy(true); setError(null); setNotice(null);
     try {
       await saveQueue.current;
@@ -130,11 +145,12 @@ export function Settings() {
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setNotice("Backup generato. Conservalo in un luogo sicuro.");
     } catch (reason) { setError(message(reason)); }
-    finally { setBusy(false); }
+    finally { setBackupBusy(false); setBusy(false); }
   }
 
   async function restoreBackup() {
     if (!pendingFile || busy) return;
+    setBackupBusy(true);
     setBusy(true); setError(null); setNotice(null);
     try {
       await saveQueue.current;
@@ -143,7 +159,7 @@ export function Settings() {
       setPendingFile(null);
       setNotice("Backup ripristinato. Ricarica l'app per aggiornare tutte le schermate.");
     } catch (reason) { setError(message(reason)); }
-    finally { setBusy(false); }
+    finally { setBackupBusy(false); setBusy(false); }
   }
 
   return (
@@ -201,7 +217,7 @@ export function Settings() {
           setPendingFile(event.currentTarget.files?.[0] ?? null);
           event.currentTarget.value = "";
         }} />
-        <p className="mt-2 text-sm text-text-secondary">I tuoi dati sono salvati localmente sul dispositivo.</p>
+        <p className="mt-2 text-sm text-text-secondary">I tuoi dati sono salvati localmente sul dispositivo. Potresti perderli se disinstalli l’app o cancelli i dati del sito.</p>
         {pendingFile && (
           <div className="mt-3 rounded-control border border-danger p-3">
             <p className="break-words text-sm">Il ripristino di <strong>{pendingFile.name}</strong> sostituirà definitivamente tutti i dati attuali. Assicurati di avere un backup recente.</p>
@@ -211,6 +227,23 @@ export function Settings() {
             </div>
           </div>
         )}
+      </section>
+
+      <section aria-labelledby="application-heading">
+        <h2 id="application-heading" className={heading}>Informazioni applicazione</h2>
+        <div className={card}>
+          <dl className="divide-y divide-border-subtle text-sm">
+            <div className="flex min-h-12 items-center justify-between gap-2"><dt>Versione app</dt><dd className="text-text-secondary">{__APP_VERSION__}</dd></div>
+            <div className="flex min-h-12 items-center justify-between gap-2"><dt>Versione catalogo</dt><dd className="text-text-secondary">{settings?.builtinCatalogVersion ?? "—"}</dd></div>
+          </dl>
+          <button type="button" disabled={busy || saving || Boolean(pendingFile) || update.status === "checking"}
+            onClick={() => void checkPwaUpdate(true)} className={`${backupAction} text-primary`}>
+            <RefreshCw size={17} aria-hidden="true" />
+            <span className="flex-1">Verifica aggiornamenti</span>
+            <ChevronRight size={16} className="text-text-secondary" aria-hidden="true" />
+          </button>
+        </div>
+        {updateMessages[update.status] && <p role="status" className="mt-2 text-sm text-text-secondary">{updateMessages[update.status]}</p>}
       </section>
 
       <footer className="pt-2 text-center text-xs text-text-secondary">Gym Tracker · Offline-first</footer>

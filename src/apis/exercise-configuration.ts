@@ -81,7 +81,7 @@ export const exerciseConfigurationApi = {
 
         const exercise = await db.exercises.get(input.exerciseId);
 
-        if (!exercise) {
+        if (!exercise || exercise.isArchived) {
           throw new Error("Exercise not found");
         }
 
@@ -217,9 +217,10 @@ export const exerciseConfigurationApi = {
         if (active) throw new Error("Non puoi rimuovere esercizi durante una sessione in corso.");
       }
       const catalog = await db.exercises.bulkGet([...ids]);
-      if (catalog.some((item) => !item)) throw new Error("Un esercizio non è più disponibile nel catalogo.");
-
       const previous = new Map(existing.map((item) => [item.exerciseId, item]));
+      if (catalog.some((item) => !item || (item.isArchived && !previous.has(item.id)))) {
+        throw new Error("Un esercizio non è più disponibile nel catalogo.");
+      }
       const now = new Date().toISOString();
       await db.exerciseConfigurations.bulkDelete(removed.map((item) => item.id));
       await db.exerciseConfigurations.bulkPut(configurations.map((item, order) => {

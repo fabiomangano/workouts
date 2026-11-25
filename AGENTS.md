@@ -39,7 +39,7 @@ Workouts è un diario personale di allenamento. La SPA gestisce catalogo eserciz
 
 - Le API gestiscono le relazioni con ID e applicano le regole di dominio. L'attivazione di una scheda disattiva le altre nella stessa transazione, richiede almeno un allenamento programmato, impedisce sovrapposizioni dei giorni e richiede esercizi per ciascun allenamento programmato. La rimozione di una scheda elimina allenamenti e configurazioni, scollega le sessioni storiche e si ferma se trova una sessione in corso.
 - Le serie memorizzano il peso in chilogrammi, con `null` per un peso non specificato. I recuperi sono in secondi. I timestamp sono stringhe ISO e `scheduledDate` usa una data di calendario `YYYY-MM-DD`.
-- `initializeDatabase` apre il DB e, in una transazione, crea le impostazioni mancanti e inserisce gli esercizi incorporati con ID assenti quando la versione del catalogo avanza. Il catalogo è alla versione 4, distinta dalla versione Dexie. A parità di versione, un esercizio incorporato eliminato resta assente al riavvio.
+- `initializeDatabase` apre il DB e delega a `src/db/catalog-migrations.ts`. Il catalogo ufficiale parte dalla v1 con 99 esercizi. Le migrazioni incrementali in `src/data/exercises/versions/` aggiornano dati e versione nella stessa transazione. La splash attende il completamento. I builtin sono di sola lettura e si possono duplicare come custom. Gli archiviati restano disponibili tramite i riferimenti esistenti.
 
 ## Convenzioni di sviluppo
 
@@ -93,12 +93,12 @@ Riusare `AppHeader`, `AppLogo` e `Breadcrumbs` per gli elementi di layout. Per i
 ## Backup e ripristino
 
 - `Settings` contiene il flusso di download ZIP e selezione del file da ripristinare. Dopo un ripristino riuscito aggiorna le preferenze visualizzate e chiede di ricaricare l'app per aggiornare le altre schermate.
-- `src/apis/backup.ts` espone `createBackupApi(database)` e `backupApi`. `exportAll` legge le tabelle in una transazione e genera un archivio ZIP v4 con `manifest.json`, `data.json` e immagini in `images/<id>`. `restoreAll` valida il contenuto prima di sostituire integralmente le tabelle in una transazione. I test verificano anche la conservazione dei dati in caso di backup non valido.
+- `src/apis/backup.ts` espone `createBackupApi(database)` e `backupApi`. `exportAll` legge le tabelle in una transazione e genera un archivio ZIP v5 con `manifest.json`, `data.json` e immagini in `images/<id>`. `restoreAll` valida il contenuto prima di sostituire integralmente le tabelle e applicare le migrazioni mancanti nella stessa transazione. Gli archivi sperimentali o più recenti vengono rifiutati prima delle scritture. I test verificano anche la conservazione dei dati in caso di backup non valido.
 - Gli schemi Zod verificano manifest e dati. Gli helper in `src/utils/backup.ts` applicano limiti di dimensione, controlli sui nomi e sulle voci ZIP e validazione dei contenuti delle immagini. Tenere allineati entità, schema ZIP, fixture e compatibilità del formato quando si interviene su dati persistiti.
 
 ## PWA, offline e iOS
 
-- `vite-plugin-pwa` genera manifest e service worker in build, con registrazione `autoUpdate`. Il manifest usa `display: standalone`, `start_url: /`, `scope: /` e icone PNG da 192 e 512 px, con variante maskable.
+- `vite-plugin-pwa` genera manifest e service worker in build, con registrazione `prompt` da `src/features/pwa/`. L'aggiornamento richiede conferma, attende che le attività protette siano concluse e si blocca quando sono aperti altri client dello stesso scope. Il manifest usa `display: standalone`, `start_url: /`, `scope: /` e icone PNG da 192 e 512 px, con variante maskable.
 - Workbox configura il precache per JS, CSS, HTML, SVG, PNG, WebP e ICO, con `navigateFallback: /index.html`. I dati utente e le immagini caricate restano in IndexedDB. Il catalogo incorporato arriva con il bundle. Le funzioni locali dipendono dalla disponibilità del DB e, per il caricamento offline dell'app, da un precache già popolato. Il codice non configura un backend, sincronizzazione o cache a runtime.
 - I video YouTube e TikTok e le miniature YouTube richiedono rete. Anche la foto locale della Home, `public/images/woman-squat.jpg`, è esclusa dai glob di precache malgrado il preload HTML.
 - `index.html` imposta `viewport-fit=cover`, la modalità web app Apple, la status bar `black-translucent` e l'Apple touch icon. Shell, navigazione e overlay usano gli inset superiori o inferiori con `env(safe-area-inset-*)`. `useStandalone` riconosce sia `navigator.standalone` sia `display-mode: standalone`. Lo splash in modalità installata rispetta `prefers-reduced-motion`.
@@ -123,8 +123,8 @@ Vitest seleziona `src/**/*.test.ts`; le suite coprono IndexedDB, rollback, inizi
 
 ## Incongruenze rilevate
 
-- **Compatibilità dei dati.** Dexie è alla versione 1. Il formato ZIP mantiene lo schema v4 corrente, che richiede `durationWeeks`. Gli archivi creati prima dell'introduzione di questo campo possono richiedere una conversione.
+- **Versionamento.** App, schema Dexie, catalogo e backup hanno versioni indipendenti. Il README documenta la baseline, le release e la verifica della PWA su iPhone.
 - **Avvio.** `main.tsx` avvia l'inizializzazione senza attenderla prima del render. In caso di errore, il bootstrap scrive in console. Lo splash è temporizzato e non rappresenta lo stato di inizializzazione.
 - **Feedback incompleto.** `useExercises` espone `error` e `isLoadingMore`, ma restituisce sempre `null` e `false` per quei campi. Le sezioni della lista dedicate a questi stati non ricevono indicazioni dall'hook. In `Settings`, un errore nel caricamento iniziale può lasciare visibile anche il messaggio «Caricamento...».
 - **Aspetto PWA.** `index.html` contiene due meta `theme-color` con valori diversi. Il manifest usa `#080909`, mentre il token `app-bg` usa `#090a09`.
-- **Documentazione e confini.** Il README è ancora quello del template Vite. `src/utils/index.ts` riesporta un helper da `src/db/__tests__/`.
+- **Documentazione e confini.** `src/utils/index.ts` riesporta un helper da `src/db/__tests__/`.

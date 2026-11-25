@@ -44,6 +44,7 @@ export interface Exercise {
   name: string;
   type: ExerciseType;
   source: ExerciseSource;
+  isArchived?: boolean;
   muscleGroup: string;
   equipment: string;
   secondaryMuscles?: string[];

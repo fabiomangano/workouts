@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { Dumbbell, Layers, Pencil, Target } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Copy, Dumbbell, Layers, Pencil, Target } from "lucide-react";
 
 import { exerciseApi } from "../../apis/exercise";
 import type { Exercise as ExerciseModel } from "../../db";
@@ -18,6 +18,9 @@ import {
 export function Exercise() {
   const { id } = useParams<{ id: string }>();
 
+  const navigate = useNavigate();
+  const [duplicating, setDuplicating] = useState(false);
+  const [duplicateError, setDuplicateError] = useState(false);
   const [exercise, setExercise] = useState<ExerciseModel | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -115,6 +118,7 @@ export function Exercise() {
         <div className="min-w-0">
           <h2 className="break-words text-xl leading-tight font-semibold">{exercise.name}</h2>
           <p className="mt-1 text-sm text-text-secondary">{typeLabel[exercise.type]}</p>
+          {exercise.isArchived && <p className="mt-1 text-xs text-text-secondary">Non più nel catalogo</p>}
         </div>
       </section>
 
@@ -138,10 +142,27 @@ export function Exercise() {
 
       <ExerciseMedia exercise={exercise} />
 
-      <Link to={`/exercises/${exercise.id}/edit`} className={`${planPrimaryClass} mt-auto shrink-0 gap-2`}>
-        <Pencil size={17} aria-hidden="true" />
-        Modifica esercizio
-      </Link>
+      {duplicateError && <p role="alert" className="text-sm text-danger">Impossibile duplicare l’esercizio.</p>}
+      {exercise.source === "builtin" ? (
+        <button type="button" disabled={duplicating} className={`${planPrimaryClass} mt-auto shrink-0 gap-2`} onClick={async () => {
+          setDuplicating(true);
+          setDuplicateError(false);
+          try {
+            const copy = await exerciseApi.duplicateBuiltin(exercise.id);
+            navigate(`/exercises/${copy.id}/edit`, { state: { returnTo: `/exercise/${copy.id}` } });
+          } catch {
+            setDuplicateError(true);
+          } finally {
+            setDuplicating(false);
+          }
+        }}>
+          <Copy size={17} aria-hidden="true" /> Duplica come esercizio personalizzato
+        </button>
+      ) : (
+        <Link to={`/exercises/${exercise.id}/edit`} className={`${planPrimaryClass} mt-auto shrink-0 gap-2`}>
+          <Pencil size={17} aria-hidden="true" /> Modifica esercizio
+        </Link>
+      )}
     </div>
   );
 }

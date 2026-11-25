@@ -1,0 +1,47 @@
+import { catalogMigrations } from "../data/exercises";
+import type { CatalogMigration } from "../data/exercises/types";
+import { DEFAULT_SETTINGS } from "../apis/settings";
+import type { AppDatabase } from "./database";
+
+export async function migrateCatalog(database: AppDatabase, migrations: readonly CatalogMigration[] = catalogMigrations): Promise<void> {
+  for (const [index, migration] of migrations.entries()) {
+    if (migration.version !== index + 1) throw new Error("La sequenza delle migrazioni del catalogo non è valida.");
+  }
+  const latest = migrations.at(-1)?.version ?? 0;
+
+  for (const migration of migrations) {
+    await database.transaction("rw", database.exercises, database.appSettings, async () => {
+      const settings = await database.appSettings.get("app");
+      const installed = settings?.builtinCatalogVersion ?? 0;
+      if (!Number.isInteger(installed) || installed < 0 || installed > latest) {
+        throw new Error("Catalogo installato incompatibile con questa versione di Workouts.");
+      }
+      if (installed >= migration.version) return;
+      if (installed !== migration.version - 1) throw new Error("Versione del catalogo non valida.");
+
+      const now = new Date().toISOString();
+      for (const exercise of migration.add ?? []) {
+        if (await database.exercises.get(exercise.id)) {
+          throw new Error(`ID già presente nel catalogo: ${exercise.id}.`);
+        }
+        await database.exercises.add({ ...exercise, source: "builtin", createdAt: now, updatedAt: now });
+      }
+      for (const { id, changes } of migration.update ?? []) {
+        const exercise = await database.exercises.get(id);
+        if (exercise?.source !== "builtin") throw new Error(`Esercizio predefinito non trovato: ${id}.`);
+        await database.exercises.update(id, { ...changes, updatedAt: now });
+      }
+      for (const id of migration.archive ?? []) {
+        const exercise = await database.exercises.get(id);
+        if (exercise?.source !== "builtin") throw new Error(`Esercizio predefinito non trovato: ${id}.`);
+        await database.exercises.update(id, { isArchived: true, updatedAt: now });
+      }
+
+      await database.appSettings.put({
+        ...(settings ?? DEFAULT_SETTINGS),
+        builtinCatalogVersion: migration.version,
+        updatedAt: now,
+      });
+    });
+  }
+}

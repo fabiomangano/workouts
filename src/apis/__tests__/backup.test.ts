@@ -42,7 +42,7 @@ describe("backupApi", () => {
 
     expect(manifest).toMatchObject({
       type: "gym-tracker-backup",
-      formatVersion: 4,
+      formatVersion: 5,
     });
 
     expect(typeof manifest.exportedAt).toBe("string");
@@ -133,6 +133,42 @@ describe("backupApi", () => {
 
     await api.restoreAll(new File([withGoal], "goal.zip"));
     expect(await database.workoutPlans.get(plan.id)).toMatchObject({ goal: "recomposition" });
+  });
+
+  it.each([4, 6])("rejects format %s before replacing local data", async (formatVersion) => {
+    const fixture = await createBackupFixture();
+    await seedDatabase(database, fixture);
+    const api = createBackupApi(database);
+    const zip = await JSZip.loadAsync(await api.exportAll());
+    const manifest = JSON.parse(await zip.file("manifest.json")!.async("string"));
+    zip.file("manifest.json", JSON.stringify({ ...manifest, formatVersion }));
+    const incoming = await zip.generateAsync({ type: "blob" });
+    await expect(api.restoreAll(new File([incoming], "incompatible.zip"))).rejects.toThrow(/non è compatibile|più recente/);
+    expect(await database.workoutPlans.toArray()).toEqual(fixture.workoutPlans);
+  });
+
+  it.each(["older", "newer", "collision"] as const)("handles a %s catalog atomically on restore", async (scenario) => {
+    const fixture = await createBackupFixture();
+    await seedDatabase(database, fixture);
+    const api = createBackupApi(database);
+    const zip = await JSZip.loadAsync(await api.exportAll());
+    const data = JSON.parse(await zip.file("data.json")!.async("string"));
+    data.appSettings[0].builtinCatalogVersion = scenario === "newer" ? 2 : 0;
+    data.workoutPlans[0].name = "Incoming plan";
+    if (scenario === "collision") data.exercises.push({ ...data.exercises[0], id: "builtin-bench-press" });
+    zip.file("data.json", JSON.stringify(data));
+    const incoming = new File([await zip.generateAsync({ type: "blob" })], "catalog.zip");
+
+    if (scenario === "older") {
+      await api.restoreAll(incoming);
+      expect(await database.appSettings.get("app")).toMatchObject({ builtinCatalogVersion: 1 });
+      expect(await database.exercises.get("builtin-bench-press")).toMatchObject({ source: "builtin" });
+      expect((await database.workoutPlans.toArray())[0].name).toBe("Incoming plan");
+    } else {
+      await expect(api.restoreAll(incoming)).rejects.toThrow(scenario === "newer" ? "catalogo più recente" : "ID già presente");
+      expect(await database.workoutPlans.toArray()).toEqual(fixture.workoutPlans);
+      expect(await database.exercises.toArray()).toEqual(fixture.exercises);
+    }
   });
 
   it("preserves existing data when restoring an invalid backup", async () => {

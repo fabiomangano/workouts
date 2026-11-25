@@ -7,6 +7,7 @@ type SettingsChanges = Partial<
 
 export const DEFAULT_SETTINGS: AppSettings = {
   id: "app",
+  builtinCatalogVersion: 0,
   weightIncrementKg: 2.5,
   repsIncrement: 1,
   restIncrementSeconds: 15,

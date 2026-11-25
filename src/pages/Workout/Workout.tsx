@@ -323,6 +323,7 @@ export function Workout() {
                     <div className="min-w-0">
                       <p className="break-words font-semibold">
                         {exercise.name}
+                        {exercise.isArchived && <span className="block text-xs text-text-secondary">Non più nel catalogo</span>}
                       </p>
 
                       <p className="mt-2 text-sm text-text-secondary">
