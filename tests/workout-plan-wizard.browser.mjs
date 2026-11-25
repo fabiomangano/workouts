@@ -82,6 +82,44 @@ async function expectFilterSheetLayout(page) {
 }
 
 for (const engine of [chromium, webkit]) {
+  test(`lo storico e l’avvio manuale sono separati su ${engine.name()}`, async () => {
+    const browser = await engine.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 700 }, isMobile: true, hasTouch: true });
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      await page.goto(base + "sessions");
+      await page.getByRole("heading", { name: "Nessuna sessione" }).waitFor();
+      assert.equal(await page.getByText("Nessuna scheda attiva").count(), 0);
+      await page.getByRole("button", { name: "Apri menu creazione" }).click();
+      await page.getByRole("link", { name: /^Avvia allenamento/ }).click();
+      await page.getByRole("link", { name: /^Nessuna scheda attiva/ }).waitFor();
+
+      await page.evaluate(async () => {
+        const { db } = await import("/src/db/database.ts");
+        const start = new Date();
+        start.setHours(12, 0, 0, 0);
+        const startedAt = start.toISOString();
+        const endedAt = new Date(start.getTime() + 30 * 60_000);
+        await db.workoutSessions.add({
+          id: "completed-without-plan", workoutName: "Allenamento storico",
+          startedAt, endedAt: endedAt.toISOString(), status: "completed", createdAt: startedAt, updatedAt: endedAt.toISOString(),
+        });
+      });
+      await page.goto(base + "sessions");
+      const card = page.getByRole("link", { name: /^Allenamento storico/ });
+      await card.waitFor();
+      assert.match(await card.textContent(), /30 min/);
+      await page.getByRole("link", { name: "Mostra calendario" }).click();
+      const calendar = page.getByRole("region", { name: "Calendario delle sessioni" });
+      await calendar.getByRole("button", { name: /sessioni completate/ }).first().click();
+      await card.waitFor();
+      await page.getByRole("link", { name: "Mostra storico" }).click();
+      await page.getByRole("heading", { name: "Storico", exact: true }).waitFor();
+    } finally {
+      await browser.close();
+    }
+  });
+
   test(`il catalogo standalone scorre sopra la BottomNav su ${engine.name()}`, async () => {
     const browser = await engine.launch();
     try {

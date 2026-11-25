@@ -1,3 +1,5 @@
+import { CalendarDays, List } from "lucide-react";
+import { Button } from "../shared/Button";
 import { FormViewport } from "./FormViewport";
 import { useLiveQuery } from "dexie-react-hooks";
 import { workoutPlanApi } from "../../apis/workout-plan";
@@ -21,6 +23,7 @@ interface PageConfig {
 const pageConfig: Record<string, PageConfig> = {
   "/": { title: "Workouts" },
   "/sessions": { title: "Sessioni" },
+  "/workouts/start": { title: "Avvia allenamento", backTo: "/", mode: "flow" },
   "/exercises": { title: "Esercizi" },
   "/exercises/new": {
     title: "Nuovo esercizio",
@@ -139,7 +142,7 @@ function getPageConfig(pathname: string): PageConfig {
 }
 
 export function AppShell() {
-  const { pathname, state } = useLocation();
+  const { pathname, search, state } = useLocation();
   const isStandalone = useStandalone();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -149,10 +152,13 @@ export function AppShell() {
   const isExercises = pathname === "/exercises";
   const isFormFlow = currentPage.mode === "flow" && !pathname.startsWith("/sessions/");
   const boundedContent = hasBottomNav || isExercises || currentPage.hideNavigation;
+  const isSessions = pathname === "/sessions";
+  const sessionView = isSessions ? search : "";
+  const calendarView = new URLSearchParams(sessionView).get("vista") === "calendario";
   const content = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (boundedContent) content.current?.scrollTo(0, 0);
-  }, [boundedContent, pathname]);
+  }, [boundedContent, pathname, sessionView]);
   const returnTo = (state as { returnTo?: unknown } | null)?.returnTo;
   const closeTo = isFormFlow
     ? typeof returnTo === "string" && returnTo.startsWith("/") && !returnTo.startsWith("//") && !returnTo.includes("\\") && returnTo !== pathname
@@ -169,7 +175,7 @@ export function AppShell() {
 
   const showSettings =
     showNavigation &&
-    (isHome || pathname === "/sessions" || isExercises || isWorkoutPlans);
+    (isHome || isSessions || isExercises || isWorkoutPlans);
 
   const openMenu = useCallback(() => setIsMenuOpen(true), []);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
@@ -179,6 +185,12 @@ export function AppShell() {
       <FormViewport enabled={isFormFlow} className={`relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow || boundedContent ? "h-dvh" : "min-h-screen"}`}>
         <AppHeader
           title={currentPage.title}
+          actions={isSessions && (
+            <Button variant="ghost" to={calendarView ? "/sessions" : "/sessions?vista=calendario"}
+              aria-label={calendarView ? "Mostra storico" : "Mostra calendario"} className="size-11">
+              {calendarView ? <List size={20} aria-hidden="true" /> : <CalendarDays size={20} aria-hidden="true" />}
+            </Button>
+          )}
           backTo={isFormFlow ? undefined : currentPage.backTo}
           closeTo={closeTo}
           overlay={isHome}

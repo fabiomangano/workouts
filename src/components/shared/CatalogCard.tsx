@@ -8,13 +8,13 @@ type CatalogCardProps = {
   title: ReactNode;
   subtitle: ReactNode;
 } & (
-  | { to: string; selected?: never; onSelect?: never }
-  | { to?: never; selected: boolean; onSelect: () => void }
+  | { to: string; state?: unknown; onNavigate?: () => void; selected?: never; onSelect?: never }
+  | { to?: never; state?: never; onNavigate?: never; selected: boolean; onSelect: () => void }
 );
 
 const cardClass = `${workoutRowClass} w-full border border-border-subtle bg-surface`;
 
-export function CatalogCard({ icon, title, subtitle, to, selected, onSelect }: CatalogCardProps) {
+export function CatalogCard({ icon, title, subtitle, to, state, onNavigate, selected, onSelect }: CatalogCardProps) {
   const content = (
     <>
       <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-elevated">
@@ -29,7 +29,7 @@ export function CatalogCard({ icon, title, subtitle, to, selected, onSelect }: C
 
   if (to !== undefined) {
     return (
-      <Link to={to} className={`${cardClass} group hover:bg-surface-elevated`}>
+      <Link to={to} state={state} onClick={onNavigate} className={`${cardClass} group hover:bg-surface-elevated`}>
         {content}
         <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-text-secondary group-hover:text-primary" />
       </Link>

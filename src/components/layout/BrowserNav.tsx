@@ -1,7 +1,7 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 interface BrowserNavProps {
   isOpen: boolean;
@@ -11,6 +11,7 @@ interface BrowserNavProps {
 const NAV_ITEMS = [
   { label: "Home", to: "/", end: true },
   { label: "Sessioni", to: "/sessions" },
+  { label: "Avvia allenamento", to: "/workouts/start" },
   { label: "Esercizi", to: "/exercises" },
   { label: "Schede", to: "/workout-plans" },
   { label: "Impostazioni", to: "/settings" },
@@ -20,6 +21,7 @@ export function BrowserNav({
   isOpen,
   onClose,
 }: BrowserNavProps) {
+  const { pathname } = useLocation();
   const drawerRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -135,6 +137,7 @@ export function BrowserNav({
             <NavLink
               key={item.to}
               to={item.to}
+              state={item.to === "/workouts/start" ? { returnTo: pathname } : undefined}
               end={"end" in item ? item.end : false}
               onClick={onClose}
               className={({ isActive }) =>

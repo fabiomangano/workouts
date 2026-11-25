@@ -1,7 +1,9 @@
+import { Check } from "lucide-react";
 import { weekdays } from "../../constants/workout-plan";
 
-export function WeekdayChips({ days, unavailableDays = [], onToggle }: {
+export function WeekdayChips({ days, dates, unavailableDays = [], onToggle }: {
   days: readonly number[];
+  dates?: readonly number[];
   unavailableDays?: readonly number[];
   onToggle?: (day: number) => void;
 }) {
@@ -13,11 +15,12 @@ export function WeekdayChips({ days, unavailableDays = [], onToggle }: {
         const chip = (
           <span aria-hidden="true"
             className={`flex aspect-square w-full max-w-9 items-center justify-center rounded-full border text-sm font-semibold ${active ? "border-primary bg-primary text-app-bg" : "border-border-subtle bg-surface text-text-secondary"}`}>
-            {initial}
+            {dates && active ? <Check size={16} aria-hidden="true" /> : dates?.[day - 1] ?? initial}
           </span>
         );
         return (
-          <li key={day} className="flex min-w-0 justify-center">
+          <li key={day} className={dates ? "flex min-w-0 flex-col items-center gap-1" : "flex min-w-0 justify-center"}>
+            {dates && <span aria-hidden="true" className="text-xs text-text-secondary">{initial}</span>}
             {onToggle ? (
               <button type="button" aria-pressed={active} disabled={unavailable}
                 aria-label={unavailable ? `${label}, già assegnato` : label}
@@ -26,7 +29,7 @@ export function WeekdayChips({ days, unavailableDays = [], onToggle }: {
                 {chip}
               </button>
             ) : (
-              <>{chip}<span className="sr-only">{label}, {active ? "allenamento" : "libero"}</span></>
+              <>{chip}<span className="sr-only">{label}{dates ? ` ${dates[day - 1]}, ${active ? "sessione completata" : "nessuna sessione"}` : active ? ", allenamento" : ", libero"}</span></>
             )}
           </li>
         );

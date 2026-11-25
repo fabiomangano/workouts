@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ClipboardList, ListChecks, Plus } from "lucide-react";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import type { WorkoutPlan } from "../../db";
+import { EmptyState } from "../../components/shared/EmptyState";
 import { CatalogCard } from "../../components/shared/CatalogCard";
 import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
 
@@ -26,18 +27,16 @@ export function WorkoutPlans() {
 
   if (plans.length === 0) {
     return (
-      <section className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-4 text-center">
-        <span className="flex size-14 items-center justify-center rounded-card bg-primary/10 text-primary">
-          <ClipboardList size={26} aria-hidden="true" />
-        </span>
-        <h2 className="text-base font-semibold">Nessuna scheda</h2>
-        <p className="text-sm text-text-secondary">Organizza i tuoi allenamenti creando la tua prima scheda.</p>
-        <div className="inline-flex">
+      <EmptyState
+        icon={<ClipboardList size={26} aria-hidden="true" />}
+        title="Nessuna scheda"
+        description="Organizza i tuoi allenamenti creando la tua prima scheda."
+        action={<div className="inline-flex">
           <Link to="/workout-plans/new" state={{ returnTo: "/workout-plans" }} className={`${planPrimaryClass} gap-2`}>
             <Plus size={18} aria-hidden="true" /> Crea scheda
           </Link>
-        </div>
-      </section>
+        </div>}
+      />
     );
   }
 

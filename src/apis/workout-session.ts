@@ -14,6 +14,7 @@ type SessionStatus = WorkoutSession["status"];
 type StartSessionInput = {
   workoutId: string;
   scheduledDate?: string;
+  requireActivePlan?: boolean;
 };
 
 type ExerciseChanges = Partial<Pick<SessionExercise, "restSeconds" | "sets">>;
@@ -227,6 +228,16 @@ export const workoutSessionApi = {
     );
   },
 
+  async countExercisesForSessions(sessionIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    if (sessionIds.length) {
+      await db.sessionExercises.where("sessionId").anyOf(sessionIds).each(({ sessionId }) => {
+        counts.set(sessionId, (counts.get(sessionId) ?? 0) + 1);
+      });
+    }
+    return counts;
+  },
+
   getExercises(sessionId: string): Promise<SessionExercise[]> {
     return db.sessionExercises
       .where("[sessionId+order]")
@@ -392,6 +403,10 @@ export const workoutSessionApi = {
 
         if (!workout) {
           throw new Error("Workout not found");
+        }
+
+        if (input.requireActivePlan && !(await db.workoutPlans.get(workout.planId))?.isActive) {
+          throw new Error("L’allenamento non appartiene più alla scheda attiva.");
         }
 
         const now = new Date();

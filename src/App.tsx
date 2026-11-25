@@ -8,6 +8,7 @@ const Exercises = lazy(() => import("./pages/Exercises").then((m) => ({ default:
 const WorkoutPlans = lazy(() => import("./pages/WorkoutPlans").then((m) => ({ default: m.WorkoutPlans })));
 const WorkoutPlan = lazy(() => import("./pages/WorkoutPlan").then((m) => ({ default: m.WorkoutPlan })));
 const Workout = lazy(() => import("./pages/Workout").then((m) => ({ default: m.Workout })));
+const StartWorkout = lazy(() => import("./pages/Sessions/StartWorkout").then((m) => ({ default: m.StartWorkout })));
 const Sessions = lazy(() => import("./pages/Sessions").then((m) => ({ default: m.Sessions })));
 const WorkoutSession = lazy(() => import("./pages/WorkoutSession").then((m) => ({ default: m.WorkoutSession })));
 const SessionSummary = lazy(() => import("./pages/SessionSummary").then((m) => ({ default: m.SessionSummary })));
@@ -45,6 +46,7 @@ const router = createBrowserRouter(
         <Route path="workout-plans/:planId/workouts/:workoutId" element={<Workout />} />
         <Route path="workout-plans/:planId/workouts/:workoutId/exercises/new" element={<CreateEditWorkoutExercise />} />
         <Route path="workout-plans/:planId/workouts/:workoutId/exercises/:configurationId/edit" element={<CreateEditWorkoutExercise />} />
+        <Route path="workouts/start" element={<StartWorkout />} />
         <Route path="sessions" element={<Sessions />} />
         <Route path="sessions/:sessionId" element={<WorkoutSession />} />
         <Route path="sessions/:sessionId/summary" element={<SessionSummary />} />

@@ -1,15 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { BottomSheetContent } from "../shared/BottomSheetContent";
+import { CatalogCard } from "../shared/CatalogCard";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   CalendarDays,
-  ChevronRight,
   Dumbbell,
   House,
   ListChecks,
+  PlayCircle,
   Plus,
-  X,
   type LucideIcon,
 } from "lucide-react";
-import { Link, matchPath, useLocation, useNavigate } from "react-router-dom";
+import { Link, matchPath, useLocation } from "react-router-dom";
 
 interface NavigationItem {
   to: string;
@@ -60,7 +62,6 @@ function getActiveItem(pathname: string): string | null {
 }
 
 export function BottomNav() {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -88,91 +89,23 @@ export function BottomNav() {
     return () => observer.disconnect();
   }, [activeItem]);
 
-  useEffect(() => {
-    setIsCreateOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    if (!isCreateOpen) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsCreateOpen(false);
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isCreateOpen]);
-
-  function handleCreate(to: string) {
-    setIsCreateOpen(false);
-    navigate(to, { state: { returnTo: pathname } });
-  }
-
   return (
-    <>
-      {isCreateOpen && (
-        <div
-          className="fixed inset-0 z-60 bg-black/65"
-          onClick={() => setIsCreateOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
-      {isCreateOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-sheet-title"
-          className="fixed inset-x-0 bottom-0 z-70 rounded-t-3xl border-t border-border-subtle bg-app-bg px-4 pt-3 pb-[calc(24px+env(safe-area-inset-bottom))] shadow-2xl"
-        >
-          <div className="mx-auto w-full max-w-99.5">
-            <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-text-secondary/40" aria-hidden="true" />
-            <div className="mb-4 flex items-center justify-between">
-              <h2 id="create-sheet-title" className="text-base font-semibold text-text-primary">
-                Crea nuovo
-              </h2>
-              <button
-                type="button"
-                onClick={() => setIsCreateOpen(false)}
-                aria-label="Chiudi"
-                className="flex size-9 items-center justify-center rounded-full text-text-secondary hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
-              >
-                <X size={19} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => handleCreate("/workout-plans/new")}
-                className="flex min-h-17 w-full items-center gap-3 rounded-card bg-surface px-4 py-3 text-left transition-colors hover:bg-surface/80 focus-visible:outline-2 focus-visible:outline-primary"
-              >
-                <ListChecks size={20} className="shrink-0 text-primary" aria-hidden="true" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-text-primary">Nuova scheda</p>
-                  <p className="mt-1 text-xs text-text-secondary">Crea un programma di allenamento</p>
-                </div>
-                <ChevronRight size={18} className="shrink-0 text-text-secondary" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCreate("/exercises/new")}
-                className="flex min-h-17 w-full items-center gap-3 rounded-card bg-surface px-4 py-3 text-left transition-colors hover:bg-surface/80 focus-visible:outline-2 focus-visible:outline-primary"
-              >
-                <Dumbbell size={20} className="shrink-0 text-primary" aria-hidden="true" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-text-primary">Nuovo esercizio</p>
-                  <p className="mt-1 text-xs text-text-secondary">Aggiungi un esercizio al catalogo</p>
-                </div>
-                <ChevronRight size={18} className="shrink-0 text-text-secondary" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
+    <Dialog.Root open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+      <BottomSheetContent aria-describedby={undefined}>
+        <div aria-hidden="true" className="mx-auto mb-3 h-1 w-9 rounded-full bg-text-secondary/40" />
+        <Dialog.Title className="mb-3 text-base font-semibold">Cosa vuoi fare?</Dialog.Title>
+        <div className="space-y-2">
+          <CatalogCard to="/workouts/start" state={{ returnTo: pathname }} onNavigate={() => setIsCreateOpen(false)}
+            icon={<PlayCircle size={18} className="text-primary" aria-hidden="true" />}
+            title="Avvia allenamento" subtitle="Scegli un allenamento dalla tua scheda" />
+          <CatalogCard to="/workout-plans/new" state={{ returnTo: pathname }} onNavigate={() => setIsCreateOpen(false)}
+            icon={<ListChecks size={18} className="text-primary" aria-hidden="true" />}
+            title="Crea scheda" subtitle="Organizza un nuovo programma" />
+          <CatalogCard to="/exercises/new" state={{ returnTo: pathname }} onNavigate={() => setIsCreateOpen(false)}
+            icon={<Dumbbell size={18} className="text-primary" aria-hidden="true" />}
+            title="Crea esercizio" subtitle="Aggiungi un esercizio al catalogo" />
         </div>
-      )}
+      </BottomSheetContent>
 
       <div className="relative z-50 mx-auto mt-2 mb-[calc(0.75rem+env(safe-area-inset-bottom))] w-[calc(100%-32px)] max-w-99.5 shrink-0">
         <nav
@@ -190,21 +123,20 @@ export function BottomNav() {
           {navigationItems.slice(0, 2).map((item) => (
             <NavigationLink key={item.to} {...item} active={activeItem === item.to} />
           ))}
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen((current) => !current)}
-            aria-label={isCreateOpen ? "Chiudi menu creazione" : "Apri menu creazione"}
-            aria-expanded={isCreateOpen}
-            aria-haspopup="dialog"
-            className="relative z-10 mx-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-app-bg shadow-[0_4px_12px_rgba(0,0,0,0.35),0_0_28px_rgba(198,255,0,0.18)] transition-transform duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            <Plus size={22} strokeWidth={2.5} aria-hidden="true" />
-          </button>
+          <Dialog.Trigger asChild>
+            <button
+              type="button"
+              aria-label={isCreateOpen ? "Chiudi menu creazione" : "Apri menu creazione"}
+              className="relative z-10 mx-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-app-bg shadow-[0_4px_12px_rgba(0,0,0,0.35),0_0_28px_rgba(198,255,0,0.18)] transition-transform duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <Plus size={22} strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          </Dialog.Trigger>
           {navigationItems.slice(2).map((item) => (
             <NavigationLink key={item.to} {...item} active={activeItem === item.to} />
           ))}
         </nav>
       </div>
-    </>
+    </Dialog.Root>
   );
 }
