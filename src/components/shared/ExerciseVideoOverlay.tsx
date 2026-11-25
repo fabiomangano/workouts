@@ -90,6 +90,7 @@ export function ExerciseVideoOverlay({
   return createPortal(
     <div
       ref={dialogRef}
+      data-workouts-video-overlay
       role="dialog"
       aria-modal="true"
       aria-label="Video dimostrativo"

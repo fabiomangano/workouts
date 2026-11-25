@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import { OrientationGuard } from "./components/layout/OrientationGuard";
 import { AppBootstrap } from "./AppBootstrap";
 import App from './App.tsx'
 
@@ -15,6 +16,9 @@ startupMark("react-render-requested");
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AppBootstrap><App /></AppBootstrap>
+    <AppBootstrap>
+      <App />
+      <OrientationGuard />
+    </AppBootstrap>
   </StrictMode>,
 )
