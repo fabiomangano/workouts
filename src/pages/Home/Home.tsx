@@ -21,6 +21,13 @@ type HomeData = {
   exerciseCount: number;
 };
 
+const HOME_BACKGROUNDS = {
+  default: "/images/woman-squat.jpg",
+  workout: "/images/man-pullup.jpg",
+  rest: "/images/man-sitting.jpg",
+};
+const warmedBackgrounds = new Set<string>();
+
 function getLocalDateKey(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -41,16 +48,41 @@ export function Home() {
   const backdropHost = useOutletContext<HTMLDivElement | null>();
   const [data, setData] = useState<HomeData>({ exerciseCount: 0 });
   const [loading, setLoading] = useState(true);
+  const [settledBackground, setSettledBackground] = useState<string>();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const hasWorkout = !loading && Boolean(data.session || data.workout);
+  const restDay = !loading && !data.session && Boolean(data.plan) && !data.workout;
+  const background = hasWorkout ? HOME_BACKGROUNDS.workout : restDay ? HOME_BACKGROUNDS.rest : HOME_BACKGROUNDS.default;
 
   useLayoutEffect(() => {
     startupFirstMark("home-first-commit");
     if (!loading) {
       startupFirstMark(error ? "home-error-commit" : "home-ready-commit");
-      document.getElementById("startup-feedback")?.dispatchEvent(new Event("workouts:bootstrap-ready"));
     }
   }, [loading, error]);
+
+  useLayoutEffect(() => {
+    if (loading || !settledBackground) return;
+    startupFirstMark("home-background-settled");
+    document.getElementById("startup-feedback")?.dispatchEvent(new Event("workouts:bootstrap-ready"));
+  }, [loading, settledBackground]);
+
+  useEffect(() => {
+    if (!settledBackground) return;
+    // A production service worker already warms these via its install precache.
+    if (import.meta.env.PROD && "serviceWorker" in navigator) return;
+    warmedBackgrounds.add(background);
+    warmedBackgrounds.add(settledBackground);
+    for (const src of Object.values(HOME_BACKGROUNDS)) {
+      if (warmedBackgrounds.has(src)) continue;
+      warmedBackgrounds.add(src);
+      const image = new Image();
+      image.fetchPriority = "low";
+      image.src = src;
+    }
+  }, [background, settledBackground]);
 
   useEffect(() => {
     let cancelled = false;
@@ -194,19 +226,13 @@ export function Home() {
     );
   }
 
-  const hasWorkout = !loading && Boolean(data.session || data.workout);
-  const restDay = !loading && !data.session && Boolean(data.plan) && !data.workout;
-  const defaultBackground = "/images/woman-squat.jpg";
-  let background = defaultBackground;
-  if (hasWorkout) background = "/images/man-pullup.jpg";
-  if (restDay) background = "/images/man-sitting.jpg";
-
   return (
     <section className="flex flex-1 flex-col">
-      {backdropHost && createPortal(<PageBackground
+      {!loading && backdropHost && createPortal(<PageBackground
         key={background}
         src={background}
-        fallbackSrc={defaultBackground}
+        fallbackSrc={HOME_BACKGROUNDS.default}
+        onSettled={setSettledBackground}
         monochrome={hasWorkout || restDay}
         dimmed={restDay}
         imageClassName={restDay ? "origin-bottom scale-110 brightness-75" : undefined}

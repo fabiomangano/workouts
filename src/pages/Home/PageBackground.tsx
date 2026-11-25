@@ -7,6 +7,7 @@ interface BackgroundProps {
   monochrome?: boolean;
   dimmed?: boolean;
   imageClassName?: string;
+  onSettled: (src: string) => void;
 }
 
 export function PageBackground({
@@ -16,6 +17,7 @@ export function PageBackground({
   monochrome = false,
   dimmed = false,
   imageClassName = "",
+  onSettled,
 }: BackgroundProps) {
   const [failed, setFailed] = useState(false);
   const image = failed && fallbackSrc ? fallbackSrc : src;
@@ -29,8 +31,16 @@ export function PageBackground({
         loading="eager"
         decoding="async"
         className={`h-full w-full object-cover ${monochrome ? "grayscale" : ""} ${imageClassName}`}
+        onLoad={(event) => {
+          const element = event.currentTarget;
+          const decoded = () => {
+            if (element.isConnected && element.getAttribute("src") === image) onSettled(image);
+          };
+          void element.decode().then(decoded, decoded);
+        }}
         onError={() => {
           if (fallbackSrc && image !== fallbackSrc) setFailed(true);
+          else onSettled(image);
         }}
         style={{ objectPosition: position }}
       />
