@@ -1,17 +1,12 @@
 
 import { useEffect, useState } from "react";
 import {
-  Dumbbell,
   Image as ImageIcon,
   Play,
+  Video,
 } from "lucide-react";
 
 import { db, type Exercise } from "../../db";
-import {
-  EQUIPMENT_LABELS,
-  EXERCISE_TYPE_LABELS,
-  MUSCLE_GROUP_LABELS,
-} from "../../constants";
 import { canEmbedVideo } from "../../utils/video";
 
 import { ExerciseVideoPreview } from "./ExerciseVideoPreview";
@@ -140,24 +135,15 @@ export function ExerciseMedia({
     }
   };
 
-  if (!hasVideo && !hasImage) {
-    return (
-      <ExerciseMediaFallback exercise={exercise} />
-    );
-  }
-
   return (
     <>
       <section
         className="min-w-0 space-y-3"
         aria-label="Contenuti multimediali"
       >
+        <h2 className="text-base font-semibold">Esecuzione</h2>
         {showTabs && (
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              Dimostrazione
-            </span>
-
+          <div className="flex items-center gap-3">
             <div
               role="group"
               aria-label="Seleziona contenuto"
@@ -198,7 +184,12 @@ export function ExerciseMedia({
           </div>
         )}
 
-        {activeTab === "video" && hasVideo ? (
+        {!hasVideo && !hasImage ? (
+          <div className="flex flex-col items-center gap-2 rounded-card border border-border-subtle px-4 py-6 text-sm text-text-secondary">
+            <Video size={20} aria-hidden="true" />
+            <p>Nessun contenuto multimediale</p>
+          </div>
+        ) : activeTab === "video" && hasVideo ? (
           <ExerciseVideoPreview
             url={videoUrl!}
             onPlay={handleVideoPlay}
@@ -235,53 +226,5 @@ export function ExerciseMedia({
         />
       )}
     </>
-  );
-}
-
-function ExerciseMediaFallback({
-  exercise,
-}: ExerciseMediaProps) {
-  const type =
-    EXERCISE_TYPE_LABELS[exercise.type];
-
-  const muscleGroup =
-    MUSCLE_GROUP_LABELS[exercise.muscleGroup] ??
-    exercise.muscleGroup;
-
-  const equipment = exercise.equipment
-    ? EQUIPMENT_LABELS[exercise.equipment] ??
-    exercise.equipment
-    : undefined;
-
-  return (
-    <section
-      className="flex min-h-52 flex-col justify-between overflow-hidden rounded-card border border-border-subtle bg-surface p-5"
-      aria-label="Categoria esercizio"
-    >
-      <div className="flex items-start justify-between">
-        <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10">
-          <Dumbbell
-            size={25}
-            className="text-primary"
-            aria-hidden="true"
-          />
-        </div>
-
-        <span className="text-xs font-semibold uppercase tracking-widest text-text-secondary">
-          {type}
-        </span>
-      </div>
-
-      <div className="mt-8 space-y-1">
-        <p className="text-2xl font-bold uppercase tracking-wide text-primary">
-          {muscleGroup}
-        </p>
-
-        <p className="text-sm text-text-secondary">
-          {type}
-          {equipment ? ` · ${equipment}` : ""}
-        </p>
-      </div>
-    </section>
   );
 }

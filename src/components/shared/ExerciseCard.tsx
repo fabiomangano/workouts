@@ -1,19 +1,18 @@
-import { Check, ChevronRight, Dumbbell, Move, StretchHorizontal } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Exercise } from "../../db";
 import { EXERCISE_TYPE_LABELS, MUSCLE_GROUP_LABELS } from "../../constants/exercise";
 import { useExerciseImage } from "../../hooks/useExerciseImage";
 import { workoutRowClass } from "./workout-plan-styles";
 
-const fallbackIcons = { strength: Dumbbell, mobility: Move, stretching: StretchHorizontal };
+import { ExerciseTypeIcon } from "./ExerciseTypeIcon";
 const cardClass = `${workoutRowClass} w-full border border-border-subtle bg-surface`;
 
 function ExerciseThumbnail({ exercise }: { exercise: Exercise }) {
   const image = useExerciseImage(exercise.imageId);
-  const Icon = fallbackIcons[exercise.type] ?? Dumbbell;
   return (
     <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-elevated">
-      {image ? <img src={image} alt="" className="size-full object-cover" /> : <Icon size={18} aria-hidden="true" />}
+      {image ? <img src={image} alt="" className="size-full object-cover" /> : <ExerciseTypeIcon type={exercise.type} />}
     </span>
   );
 }

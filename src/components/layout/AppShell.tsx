@@ -17,6 +17,7 @@ interface PageConfig {
   title: string;
   backTo?: string;
   mode?: PageMode;
+  hideNavigation?: boolean;
 }
 
 const pageConfig: Record<string, PageConfig> = {
@@ -119,7 +120,7 @@ function getPageConfig(pathname: string): PageConfig {
 
   const exerciseDetailMatch = matchPath("/exercise/:id", pathname);
   if (exerciseDetailMatch) {
-    return { title: "Dettaglio esercizio", backTo: "/exercises" };
+    return { title: "Dettaglio esercizio", backTo: "/exercises", hideNavigation: true };
   }
 
   const planEditMatch = matchPath("/workout-plans/:id/edit", pathname);
@@ -157,13 +158,14 @@ export function AppShell() {
   }, [detailId]);
   const detailName = detailId && detailHeader?.id === detailId ? detailHeader.name : undefined;
   const currentPage = getPageConfig(pathname);
-  const showNavigation = currentPage.mode !== "flow";
+  const showNavigation = currentPage.mode !== "flow" && !currentPage.hideNavigation;
   const hasBottomNav = showNavigation && isStandalone;
   const isFormFlow = currentPage.mode === "flow" && !pathname.startsWith("/sessions/");
+  const boundedContent = hasBottomNav || currentPage.hideNavigation;
   const content = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    if (hasBottomNav) content.current?.scrollTo(0, 0);
-  }, [hasBottomNav, pathname]);
+    if (boundedContent) content.current?.scrollTo(0, 0);
+  }, [boundedContent, pathname]);
   const returnTo = (state as { returnTo?: unknown } | null)?.returnTo;
   const closeTo = isFormFlow
     ? typeof returnTo === "string" && returnTo.startsWith("/") && !returnTo.startsWith("//") && !returnTo.includes("\\") && returnTo !== pathname
@@ -181,8 +183,8 @@ export function AppShell() {
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
 
   return (
-    <div className={`w-full max-w-full overflow-x-clip bg-app-bg ${hasBottomNav ? "h-dvh" : "min-h-screen"}`}>
-      <FormViewport enabled={isFormFlow} className={`relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow || hasBottomNav ? "h-dvh" : "min-h-screen"}`}>
+    <div className={`w-full max-w-full overflow-x-clip bg-app-bg ${boundedContent ? "h-dvh" : "min-h-screen"}`}>
+      <FormViewport enabled={isFormFlow} className={`relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow || boundedContent ? "h-dvh" : "min-h-screen"}`}>
         <AppHeader
           title={detailId ? detailName ?? currentPage.title : currentPage.title}
           actions={detailId && detailName ? (
@@ -201,7 +203,7 @@ export function AppShell() {
         />
 
         <main ref={content} data-form-scroll={isFormFlow ? "" : undefined}
-          className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col ${isFormFlow || hasBottomNav ? "overflow-y-auto overscroll-contain" : ""}`}>
+          className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col ${isFormFlow || boundedContent ? "overflow-y-auto overscroll-contain" : ""}`}>
           <Outlet />
         </main>
 

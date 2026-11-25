@@ -1,16 +1,17 @@
 
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Pencil } from "lucide-react";
+import { Dumbbell, Layers, Pencil, Target } from "lucide-react";
 
 import { exerciseApi } from "../../apis/exercise";
 import type { Exercise as ExerciseModel } from "../../db";
 
+import { ExerciseTypeIcon } from "../../components/shared/ExerciseTypeIcon";
+import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
 import { ExerciseMedia } from "../../components/shared/ExerciseMedia";
 
 import {
   EQUIPMENT_LABELS,
-  EXERCISE_TYPE_LABELS,
   MUSCLE_GROUP_LABELS,
 } from "../../constants";
 
@@ -97,54 +98,47 @@ export function Exercise() {
     );
   }
 
+  const typeLabel = { strength: "Esercizio di forza", mobility: "Esercizio di mobilità", stretching: "Esercizio di stretching" };
+  const muscleName = (muscle: string) => MUSCLE_GROUP_LABELS[muscle] ?? muscle;
+  const metadata = [
+    { label: "Gruppo muscolare", value: muscleName(exercise.muscleGroup), icon: Target },
+    { label: "Gruppi secondari", value: exercise.secondaryMuscles?.map(muscleName).join(", "), icon: Layers },
+    { label: "Attrezzatura", value: EQUIPMENT_LABELS[exercise.equipment] ?? exercise.equipment, icon: Dumbbell },
+  ].filter(({ value }) => Boolean(value));
+
   return (
-    <div className="mx-auto flex w-full min-w-0 flex-col gap-6 px-4 pb-4 pt-4 text-text-primary">
-      {/* Exercise title and metadata */}
-      <section className="space-y-3">
-        <h1 className="text-2xl font-bold leading-tight">
-          {exercise.name}
-        </h1>
-
-        <div className="flex flex-wrap gap-2">
-          <span className="rounded-full bg-primary/15 px-3 py-1.5 text-xs font-medium text-primary">
-            {EXERCISE_TYPE_LABELS[exercise.type]}
-          </span>
-
-          <span className="rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-text-primary">
-            {MUSCLE_GROUP_LABELS[exercise.muscleGroup] ??
-              exercise.muscleGroup}
-          </span>
-
-          {exercise.equipment && (
-            <span className="rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-text-primary">
-              {EQUIPMENT_LABELS[exercise.equipment] ??
-                exercise.equipment}
-            </span>
-          )}
+    <div className="mx-auto flex min-h-full w-full min-w-0 shrink-0 flex-col gap-4 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] text-text-primary">
+      <section className="flex items-center gap-3">
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-card bg-primary/10 text-primary">
+          <ExerciseTypeIcon type={exercise.type} size={26} />
+        </span>
+        <div className="min-w-0">
+          <h2 className="break-words text-xl leading-tight font-semibold">{exercise.name}</h2>
+          <p className="mt-1 text-sm text-text-secondary">{typeLabel[exercise.type]}</p>
         </div>
       </section>
 
-      {/* Exercise media */}
-      <ExerciseMedia exercise={exercise} />
-
-      {/* Optional description */}
-      {exercise.description?.trim() && (
-        <section className="space-y-3">
-          <h2 className="text-base font-semibold">
-            Descrizione tecnica
-          </h2>
-
-          <p className="whitespace-pre-line text-sm leading-relaxed text-text-secondary">
-            {exercise.description}
-          </p>
-        </section>
+      {metadata.length > 0 && (
+        <dl className="divide-y divide-border-subtle rounded-card border border-border-subtle bg-surface px-3">
+          {metadata.map(({ label, value, icon: Icon }) => (
+            <div key={label} className="grid grid-cols-2 items-center gap-2 py-3 text-sm">
+              <dt className="flex items-center gap-2 text-text-secondary"><Icon size={16} className="shrink-0" aria-hidden="true" />{label}</dt>
+              <dd className="min-w-0 break-words text-right font-medium">{value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
 
-      {/* Edit action */}
-      <Link
-        to={`/exercises/${exercise.id}/edit`}
-        className="flex w-full items-center justify-center gap-2 rounded-control bg-primary px-4 py-3.5 text-sm font-semibold text-app-bg transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold">Descrizione</h2>
+        <p className="whitespace-pre-line text-sm leading-relaxed text-text-secondary">
+          {exercise.description?.trim() || "Nessuna descrizione disponibile."}
+        </p>
+      </section>
+
+      <ExerciseMedia exercise={exercise} />
+
+      <Link to={`/exercises/${exercise.id}/edit`} className={`${planPrimaryClass} mt-auto shrink-0 gap-2`}>
         <Pencil size={17} aria-hidden="true" />
         Modifica esercizio
       </Link>

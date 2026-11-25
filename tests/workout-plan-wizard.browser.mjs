@@ -105,6 +105,11 @@ for (const engine of [chromium, webkit]) {
         return { contained: viewport.bottom <= nav.top, lastVisible: last.top >= viewport.top && last.bottom <= viewport.bottom };
       });
       assert.deepEqual(layout, { contained: true, lastVisible: true });
+      await results.getByRole("link", { name: /^Affondi/ }).first().click();
+      await page.getByRole("heading", { name: "Dettaglio esercizio" }).waitFor();
+      await navbar.waitFor({ state: "hidden" });
+      await page.getByRole("link", { name: "Modifica esercizio" }).waitFor();
+      await page.getByRole("link", { name: "Torna indietro" }).click();
       await page.getByRole("link", { name: "Nuovo", exact: true }).click();
       await page.waitForURL(base + "exercises/new");
     } finally {

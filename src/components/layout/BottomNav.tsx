@@ -9,58 +9,48 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, matchPath, useLocation, useNavigate } from "react-router-dom";
 
 interface NavigationItem {
   to: string;
   label: string;
   icon: LucideIcon;
-  end?: boolean;
 }
 
 const navigationItems: NavigationItem[] = [
-  { to: "/", label: "Home", icon: House, end: true },
+  { to: "/", label: "Home", icon: House },
   { to: "/exercises", label: "Esercizi", icon: Dumbbell },
   { to: "/workout-plans", label: "Schede", icon: ListChecks },
   { to: "/sessions", label: "Sessioni", icon: CalendarDays },
 
 ];
 
-function NavigationLink({ to, label, icon: Icon, end }: NavigationItem) {
+function NavigationLink({ to, label, icon: Icon, active }: NavigationItem & { active: boolean }) {
   return (
-    <NavLink
+    <Link
       to={to}
-      end={end}
+      aria-current={active ? "page" : undefined}
       data-nav-target={to}
-      className={({ isActive }) =>
+      className={
         [
           "relative z-10 flex min-h-12 min-w-0 w-full flex-col",
           "items-center justify-center gap-1 rounded-xl",
           "transition-colors duration-200",
           "focus-visible:outline-2 focus-visible:outline-primary",
-          isActive
+          active
             ? "text-primary"
             : "text-text-secondary hover:text-text-primary",
         ].join(" ")
       }
     >
-      {({ isActive }) => (
-        <>
-          <Icon
-            size={21}
-            strokeWidth={isActive ? 2.2 : 1.8}
-            aria-hidden="true"
-          />
-          <span className="whitespace-nowrap text-[10px] font-medium leading-tight">
-            {label}
-          </span>
-        </>
-      )}
-    </NavLink>
+      <Icon size={21} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
+      <span className="whitespace-nowrap text-[10px] font-medium leading-tight">{label}</span>
+    </Link>
   );
 }
 
 function getActiveItem(pathname: string): string | null {
+  if (matchPath("/exercise/:id", pathname)) return "/exercises";
   const match = navigationItems.find(({ to }) =>
     to === "/"
       ? pathname === "/"
@@ -198,7 +188,7 @@ export function BottomNav() {
             />
           )}
           {navigationItems.slice(0, 2).map((item) => (
-            <NavigationLink key={item.to} {...item} />
+            <NavigationLink key={item.to} {...item} active={activeItem === item.to} />
           ))}
           <button
             type="button"
@@ -211,7 +201,7 @@ export function BottomNav() {
             <Plus size={22} strokeWidth={2.5} aria-hidden="true" />
           </button>
           {navigationItems.slice(2).map((item) => (
-            <NavigationLink key={item.to} {...item} />
+            <NavigationLink key={item.to} {...item} active={activeItem === item.to} />
           ))}
         </nav>
       </div>
