@@ -150,8 +150,9 @@ export function AppShell() {
   const showNavigation = currentPage.mode !== "flow" && !currentPage.hideNavigation;
   const hasBottomNav = showNavigation && isStandalone;
   const isExercises = pathname === "/exercises";
+  const isActiveSession = Boolean(matchPath("/sessions/:sessionId", pathname));
   const isFormFlow = currentPage.mode === "flow" && !pathname.startsWith("/sessions/");
-  const boundedContent = hasBottomNav || isExercises || currentPage.hideNavigation;
+  const boundedContent = hasBottomNav || isExercises || isActiveSession || currentPage.hideNavigation;
   const isSessions = pathname === "/sessions";
   const sessionView = isSessions ? search : "";
   const calendarView = new URLSearchParams(sessionView).get("vista") === "calendario";
@@ -182,8 +183,8 @@ export function AppShell() {
 
   return (
     <div className={`w-full max-w-full overflow-x-clip bg-app-bg ${boundedContent ? "h-dvh" : "min-h-screen"}`}>
-      <FormViewport enabled={isFormFlow} className={`relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow || boundedContent ? "h-dvh" : "min-h-screen"}`}>
-        <AppHeader
+      <FormViewport enabled={isFormFlow || isActiveSession} className={`relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow || boundedContent ? "h-dvh" : "min-h-screen"}`}>
+        {!isActiveSession && <AppHeader
           title={currentPage.title}
           actions={isSessions && (
             <Button variant="ghost" to={calendarView ? "/sessions" : "/sessions?vista=calendario"}
@@ -203,10 +204,10 @@ export function AppShell() {
               : undefined}
           showSettings={showSettings}
           onMenuClick={openMenu}
-        />
+        />}
 
         <main ref={content} data-form-scroll={isFormFlow ? "" : undefined}
-          className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col ${isExercises ? "overflow-hidden" : isFormFlow || boundedContent ? "overflow-y-auto overscroll-contain" : ""}`}>
+          className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col ${isExercises || isActiveSession ? "overflow-hidden" : isFormFlow || boundedContent ? "overflow-y-auto overscroll-contain" : ""}`}>
           <Outlet />
         </main>
 

@@ -17,7 +17,7 @@ type StartSessionInput = {
   requireActivePlan?: boolean;
 };
 
-type ExerciseChanges = Partial<Pick<SessionExercise, "restSeconds" | "sets">>;
+type ExerciseChanges = Partial<Pick<SessionExercise, "restSeconds" | "sets" | "sessionNotes">>;
 
 export interface ScheduledOccurrence {
   workoutId: string;
@@ -484,6 +484,7 @@ export const workoutSessionApi = {
             restSeconds:
               previousExercise?.restSeconds ?? configuration.restSeconds,
             notes: configuration.notes,
+            equipment: exercise.equipment,
             sets,
           });
         }

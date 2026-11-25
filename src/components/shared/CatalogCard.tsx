@@ -10,11 +10,12 @@ type CatalogCardProps = {
 } & (
   | { to: string; state?: unknown; onNavigate?: () => void; selected?: never; onSelect?: never }
   | { to?: never; state?: never; onNavigate?: never; selected: boolean; onSelect: () => void }
+  | { to?: never; state?: never; onNavigate?: never; selected?: never; onSelect?: never; onActivate: () => void; current?: boolean }
 );
 
 const cardClass = `${workoutRowClass} w-full border border-border-subtle bg-surface`;
 
-export function CatalogCard({ icon, title, subtitle, to, state, onNavigate, selected, onSelect }: CatalogCardProps) {
+export function CatalogCard({ icon, title, subtitle, to, state, onNavigate, selected, onSelect, ...action }: CatalogCardProps) {
   const content = (
     <>
       <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-elevated">
@@ -33,6 +34,16 @@ export function CatalogCard({ icon, title, subtitle, to, state, onNavigate, sele
         {content}
         <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-text-secondary group-hover:text-primary" />
       </Link>
+    );
+  }
+
+  if ("onActivate" in action) {
+    return (
+      <button type="button" aria-current={action.current || undefined} onClick={action.onActivate}
+        className={`${cardClass} group hover:bg-surface-elevated ${action.current ? "border-primary! bg-primary/10!" : ""}`}>
+        {content}
+        <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-text-secondary group-hover:text-primary" />
+      </button>
     );
   }
 

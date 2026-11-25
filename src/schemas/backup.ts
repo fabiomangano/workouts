@@ -84,6 +84,8 @@ const sessionExerciseSchema = z.strictObject({
   order: z.number().int().nonnegative(),
   restSeconds: z.number().int().nonnegative(),
   notes: z.string().optional(),
+  sessionNotes: z.string().optional(),
+  equipment: z.string().optional(),
   sets: z.array(sessionSetSchema),
 });
 

@@ -93,6 +93,8 @@ export interface SessionExercise {
   order: number;
   restSeconds: number;
   notes?: string;
+  sessionNotes?: string;
+  equipment?: string;
   sets: SessionSet[];
 }
 

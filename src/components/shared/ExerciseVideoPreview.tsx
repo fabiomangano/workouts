@@ -9,6 +9,8 @@ import {
 interface ExerciseVideoPreviewProps {
   url: string;
   onPlay: () => void;
+  compact?: boolean;
+  imageUrl?: string;
 }
 
 function getVideoProvider(url: string): string {
@@ -35,14 +37,26 @@ function getVideoProvider(url: string): string {
 export function ExerciseVideoPreview({
   url,
   onPlay,
+  compact,
+  imageUrl,
 }: ExerciseVideoPreviewProps) {
   const youtubeId = getYouTubeVideoId(url);
   const canEmbed = canEmbedVideo(url);
   const provider = getVideoProvider(url);
 
-  const thumbnailUrl = youtubeId
-    ? `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`
-    : undefined;
+  const thumbnailUrl = imageUrl ?? (youtubeId ? `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg` : undefined);
+
+  if (compact) {
+    return (
+      <button type="button" onClick={onPlay} aria-label="Riproduci video dimostrativo"
+        className="relative grid aspect-video w-full place-items-center overflow-hidden rounded-card border border-border-subtle bg-surface focus-visible:outline-2 focus-visible:outline-primary">
+        {thumbnailUrl && <img src={thumbnailUrl} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} className="absolute inset-0 h-full w-full object-cover" />}
+        <span className="relative grid size-11 place-items-center rounded-full border border-white/60 bg-black/70 text-white">
+          <Play size={19} fill="currentColor" aria-hidden="true" />
+        </span>
+      </button>
+    );
+  }
 
   return (
     <button

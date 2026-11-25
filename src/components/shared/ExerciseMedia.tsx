@@ -16,15 +16,29 @@ type MediaTab = "video" | "image";
 
 interface ExerciseMediaProps {
   exercise: Exercise;
+  compact?: boolean;
 }
 
 export function ExerciseMedia({
   exercise,
+  compact = false,
 }: ExerciseMediaProps) {
   const [selectedTab, setSelectedTab] =
     useState<MediaTab>("video");
 
   const [isVideoOpen, setIsVideoOpen] = useState(false);
+  const [online, setOnline] = useState(() => navigator.onLine);
+
+  useEffect(() => {
+    if (!compact) return;
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, [compact]);
 
   const [imageState, setImageState] = useState<{
     id: string;
@@ -134,6 +148,20 @@ export function ExerciseMedia({
       console.error("URL video non valido:", videoUrl);
     }
   };
+
+  if (compact) {
+    return (
+      <>
+        {videoUrl && online ? (
+          <ExerciseVideoPreview compact url={videoUrl} imageUrl={imageUrl} onPlay={handleVideoPlay} />
+        ) : imageUrl && (
+          <img src={imageUrl} alt={`Dimostrazione di ${exercise.name}`} className="aspect-video w-full rounded-card border border-border-subtle bg-surface object-contain" />
+        )}
+        {videoUrl && !online && <p className="text-xs text-text-secondary">Video non disponibile offline.</p>}
+        {isVideoOpen && online && videoUrl && <ExerciseVideoOverlay url={videoUrl} onClose={() => setIsVideoOpen(false)} />}
+      </>
+    );
+  }
 
   return (
     <>

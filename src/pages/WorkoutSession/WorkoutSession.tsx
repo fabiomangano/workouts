@@ -1,537 +1,242 @@
-
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type TouchEvent } from "react";
 import { v4 as uuidv4 } from "uuid";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Minus,
-  Plus,
-} from "lucide-react";
+import * as Menu from "@radix-ui/react-dropdown-menu";
+import { CheckCircle2, ChevronLeft, ChevronRight, EllipsisVertical, ListChecks, Timer, XCircle } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { db } from "../../db";
-import type {
-  AppSettings,
-  SessionExercise,
-  SessionSet,
-  WorkoutSession as WorkoutSessionModel,
-} from "../../db";
+import { db, type AppSettings, type SessionExercise, type WorkoutSession as WorkoutSessionModel } from "../../db";
 import { workoutSessionApi } from "../../apis/workout-session";
-
+import { DEFAULT_SETTINGS } from "../../apis/settings";
+import { AppHeader } from "../../components/layout/AppHeader";
+import { Button } from "../../components/shared/Button";
+import { NumericStepper } from "../../components/shared/NumericStepper";
 import { SessionExerciseSets } from "./SessionExerciseSets";
-import { SessionEndActions } from "./SessionEndActions";
+import { SessionEndActions, type SessionAction } from "./SessionEndActions";
+import { SessionExerciseDetails, SessionNotes } from "./SessionExerciseDetails";
+import { SessionOverview } from "./SessionOverview";
+import { completedCount, isExerciseComplete } from "./session-progress";
 
-type SetField = "reps" | "weightKg";
+type ExerciseChanges = Parameters<typeof workoutSessionApi.updateExercise>[2];
 
-const DEFAULT_REPS_INCREMENT = 1;
-const DEFAULT_WEIGHT_INCREMENT = 2.5;
-const DEFAULT_REST_INCREMENT = 15;
-
-function roundWeight(value: number): number {
-  return Math.round(value * 100) / 100;
-}
+const menuItem = "flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-3 text-sm outline-none data-highlighted:bg-surface-elevated";
 
 export function WorkoutSession() {
-  const { sessionId } = useParams<{ sessionId: string }>();
+  const { sessionId } = useParams();
+  return <SessionExecution key={sessionId} sessionId={sessionId} />;
+}
+
+function SessionExecution({ sessionId }: { sessionId?: string }) {
   const navigate = useNavigate();
-
-  const [session, setSession] = useState<WorkoutSessionModel | null>(null);
+  const reducedMotion = useReducedMotion();
+  const [session, setSession] = useState<WorkoutSessionModel>();
   const [exercises, setExercises] = useState<SessionExercise[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [position, setPosition] = useState({ index: 0, direction: 0 });
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const savingRef = useRef(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [overview, setOverview] = useState(false);
+  const [action, setAction] = useState<SessionAction | null>(null);
+  const [ending, setEnding] = useState(false);
+  const endingRef = useRef(false);
+  const scroller = useRef<HTMLDivElement>(null);
+  const gesture = useRef<{ x: number; y: number; id: number } | null>(null);
+  const savedExercises = useRef<SessionExercise[]>([]);
+  const queue = useRef(Promise.resolve());
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadSession() {
-      setLoading(true);
-      setError(null);
-      setSession(null);
-
-      if (!sessionId) {
-        setError("Sessione non valida.");
-        setLoading(false);
-        return;
-      }
-
+    let active = true;
+    async function load() {
       try {
-        const [
-          loadedSession,
-          loadedExercises,
-          loadedSettings,
-        ] = await Promise.all([
+        if (!sessionId) throw new Error("Sessione non valida.");
+        const [result, rows, preferences] = await Promise.all([
           workoutSessionApi.getById(sessionId),
           workoutSessionApi.getExercises(sessionId),
           db.appSettings.get("app"),
         ]);
-
-        if (cancelled) return;
-
-        if (!loadedSession) {
-          setError("Sessione non trovata.");
+        if (!active) return;
+        if (!result) throw new Error("Sessione non trovata.");
+        if (result.status === "completed") {
+          navigate(`/sessions/${sessionId}/summary`, { replace: true });
           return;
         }
-
-        setSession(loadedSession);
-        setExercises(loadedExercises);
-        setSettings(loadedSettings ?? null);
-
-        const lastIndex = loadedExercises.findIndex(
-          (exercise) =>
-            exercise.id === loadedSession.lastSessionExerciseId,
-        );
-
-        setCurrentIndex(lastIndex >= 0 ? lastIndex : 0);
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Impossibile caricare la sessione.",
-          );
-        }
+        savedExercises.current = rows;
+        setSession(result);
+        setExercises(rows);
+        setSettings(preferences ?? DEFAULT_SETTINGS);
+        setPosition({ index: Math.max(0, rows.findIndex(({ id }) => id === result.lastSessionExerciseId)), direction: 0 });
+      } catch (reason) {
+        if (active) setError(reason instanceof Error ? reason.message : "Impossibile caricare la sessione.");
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     }
+    void load();
+    return () => { active = false; };
+  }, [sessionId, navigate]);
 
-    void loadSession();
+  const { index, direction } = position;
+  const current = exercises[index];
+  const currentId = current?.id;
+  useLayoutEffect(() => {
+    if (currentId) scroller.current?.scrollTo({ top: 0, behavior: "instant" });
+  }, [currentId]);
+  const editable = session?.status === "in_progress";
+  const total = exercises.reduce((count, exercise) => count + exercise.sets.length, 0);
+  const completed = exercises.reduce((count, exercise) => count + completedCount(exercise), 0);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [sessionId]);
-
-  const currentExercise = exercises[currentIndex];
-
-  const repsIncrement =
-    settings?.repsIncrement && settings.repsIncrement > 0
-      ? settings.repsIncrement
-      : DEFAULT_REPS_INCREMENT;
-
-  const weightIncrement =
-    settings?.weightIncrementKg && settings.weightIncrementKg > 0
-      ? settings.weightIncrementKg
-      : DEFAULT_WEIGHT_INCREMENT;
-
-  const restIncrement =
-    settings?.restIncrementSeconds && settings.restIncrementSeconds > 0
-      ? settings.restIncrementSeconds
-      : DEFAULT_REST_INCREMENT;
-
-  const totalSets = exercises.reduce(
-    (total, exercise) => total + exercise.sets.length,
-    0,
-  );
-
-  const completedSets = exercises.reduce(
-    (total, exercise) =>
-      total + exercise.sets.filter((set) => set.completed).length,
-    0,
-  );
-
-  const progress =
-    totalSets > 0 ? (completedSets / totalSets) * 100 : 0;
-
-  function updateLocalExercise(updatedExercise: SessionExercise) {
-    setExercises((current) =>
-      current.map((exercise) =>
-        exercise.id === updatedExercise.id
-          ? updatedExercise
-          : exercise,
-      ),
-    );
+  function enqueue(operation: () => Promise<void>) {
+    if (endingRef.current) return;
+    setError(null);
+    queue.current = queue.current.then(operation).catch(() => {
+      setError("Impossibile salvare le modifiche alla sessione. Riprova.");
+    });
   }
 
-  async function runSave<T>(
-    operation: () => Promise<T>,
-  ): Promise<T | undefined> {
-    if (savingRef.current) return undefined;
+  function updateExercise(getChanges: (exercise: SessionExercise) => ExerciseChanges) {
+    if (!sessionId || !current || !editable) return;
+    const target = current.id;
+    enqueue(async () => {
+      const previous = savedExercises.current.find(({ id }) => id === target);
+      if (!previous) return;
+      const result = await workoutSessionApi.updateExercise(sessionId, target, getChanges(previous));
+      savedExercises.current = savedExercises.current.map((item) => item.id === target ? result : item);
+      setExercises(savedExercises.current);
+    });
+  }
 
-    savingRef.current = true;
-    setSaving(true);
-    setError(null);
+  function goTo(next: number) {
+    if (!sessionId || !editable || endingRef.current || next === index || !exercises[next]) return;
+    const target = exercises[next].id;
+    setPosition({ index: next, direction: next > index ? 1 : -1 });
+    enqueue(() => workoutSessionApi.setLastExercise(sessionId, target));
+  }
 
+  function startSwipe(event: TouchEvent<HTMLDivElement>) {
+    const touch = event.touches[0];
+    const interactive = event.target instanceof Element && event.target.closest("button, input, textarea, a, summary, video, iframe, [contenteditable]");
+    gesture.current = event.touches.length === 1 && touch.clientX > 24 && touch.clientX < window.innerWidth - 24 && !interactive
+      ? { x: touch.clientX, y: touch.clientY, id: touch.identifier }
+      : null;
+  }
+
+  function endSwipe(event: TouchEvent<HTMLDivElement>) {
+    const start = gesture.current;
+    gesture.current = null;
+    if (!start) return;
+    const end = Array.from(event.changedTouches).find(({ identifier }) => identifier === start.id);
+    if (!end) return;
+    const dx = end.clientX - start.x;
+    const dy = end.clientY - start.y;
+    if (Math.abs(dx) >= 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) goTo(index + (dx < 0 ? 1 : -1));
+  }
+
+  async function finish() {
+    if (!sessionId || !editable || !action || endingRef.current) return;
+    endingRef.current = true;
+    setEnding(true);
+    setActionError(null);
     try {
-      return await operation();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Impossibile salvare le modifiche.",
-      );
-
-      return undefined;
+      await queue.current;
+      if (action === "complete") await workoutSessionApi.complete(sessionId);
+      else await workoutSessionApi.cancel(sessionId);
+      navigate(action === "complete" ? `/sessions/${sessionId}/summary` : "/", { replace: true });
+    } catch {
+      setActionError(action === "complete" ? "Impossibile terminare l’allenamento. Riprova." : "Impossibile annullare l’allenamento. Riprova.");
     } finally {
-      savingRef.current = false;
-      setSaving(false);
+      endingRef.current = false;
+      setEnding(false);
     }
   }
 
-  async function navigateToExercise(index: number) {
-    if (!sessionId || !session || session.status !== "in_progress") return;
-    if (index < 0 || index >= exercises.length) return;
-
-    const exercise = exercises[index];
-
-    await runSave(async () => {
-      await workoutSessionApi.setLastExercise(sessionId, exercise.id);
-      setCurrentIndex(index);
-    });
+  function requestEnd(next: SessionAction) {
+    setOverview(false);
+    setActionError(null);
+    void queue.current.then(() => setAction(next));
   }
-
-  async function handleSetCompleted(
-    setId: string,
-    completed: boolean,
-  ) {
-    if (!sessionId || !session || !currentExercise) return;
-    if (session.status !== "in_progress") return;
-
-    await runSave(async () => {
-      const updatedExercise = await workoutSessionApi.setSetCompleted(
-        sessionId,
-        currentExercise.id,
-        setId,
-        completed,
-      );
-
-      updateLocalExercise(updatedExercise);
-    });
-  }
-
-  async function handleSetValueChange(
-    setId: string,
-    field: SetField,
-    direction: -1 | 1,
-  ) {
-    if (!sessionId || !session || !currentExercise) return;
-    if (session.status !== "in_progress") return;
-
-    const updatedSets: SessionSet[] = currentExercise.sets.map((set) => {
-      if (set.id !== setId) return set;
-
-      if (field === "reps") {
-        return {
-          ...set,
-          reps: Math.max(
-            0,
-            set.reps + direction * repsIncrement,
-          ),
-        };
-      }
-
-      return {
-        ...set,
-        weightKg: roundWeight(
-          Math.max(
-            0,
-            (set.weightKg ?? 0) + direction * weightIncrement,
-          ),
-        ),
-      };
-    });
-
-    await runSave(async () => {
-      const updatedExercise = await workoutSessionApi.updateExercise(
-        sessionId,
-        currentExercise.id,
-        { sets: updatedSets },
-      );
-
-      updateLocalExercise(updatedExercise);
-    });
-  }
-
-  async function handleAddSet() {
-    if (!sessionId || !session || !currentExercise) return;
-    if (session.status !== "in_progress") return;
-
-    const lastSet = currentExercise.sets.at(-1);
-
-    if (!lastSet) return;
-
-    const newSet: SessionSet = {
-      id: uuidv4(),
-      reps: lastSet.reps,
-      weightKg: lastSet.weightKg,
-      completed: false,
-    };
-
-    await runSave(async () => {
-      const updatedExercise = await workoutSessionApi.updateExercise(
-        sessionId,
-        currentExercise.id,
-        {
-          sets: [...currentExercise.sets, newSet],
-        },
-      );
-
-      updateLocalExercise(updatedExercise);
-    });
-  }
-
-  async function handleRemoveSet(setId: string) {
-    if (!sessionId || !session || !currentExercise) return;
-    if (session.status !== "in_progress") return;
-    if (currentExercise.sets.length <= 1) return;
-
-    const updatedSets = currentExercise.sets.filter(
-      (set) => set.id !== setId,
-    );
-
-    await runSave(async () => {
-      const updatedExercise = await workoutSessionApi.updateExercise(
-        sessionId,
-        currentExercise.id,
-        { sets: updatedSets },
-      );
-
-      updateLocalExercise(updatedExercise);
-    });
-  }
-
-  async function handleRestChange(direction: -1 | 1) {
-    if (!sessionId || !session || !currentExercise) return;
-    if (session.status !== "in_progress") return;
-
-    const restSeconds = Math.max(
-      0,
-      currentExercise.restSeconds + direction * restIncrement,
-    );
-
-    await runSave(async () => {
-      const updatedExercise = await workoutSessionApi.updateExercise(
-        sessionId,
-        currentExercise.id,
-        { restSeconds },
-      );
-
-      updateLocalExercise(updatedExercise);
-    });
-  }
-
-  async function handleCompleteSession(): Promise<void> {
-    if (!sessionId || !session || session.status !== "in_progress") return;
-    if (savingRef.current) return;
-
-    savingRef.current = true;
-    setSaving(true);
-    setError(null);
-
-    try {
-      await workoutSessionApi.complete(sessionId);
-
-      navigate(`/sessions/${sessionId}/summary`, {
-        replace: true,
-      });
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Impossibile terminare l'allenamento.",
-      );
-
-      throw err;
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
-  }
-
-  async function handleCancelSession(): Promise<void> {
-    if (!sessionId || !session || session.status !== "in_progress") return;
-    if (savingRef.current) return;
-
-    savingRef.current = true;
-    setSaving(true);
-    setError(null);
-
-    try {
-      await workoutSessionApi.cancel(sessionId);
-
-      navigate("/", {
-        replace: true,
-      });
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Impossibile annullare l'allenamento.",
-      );
-
-      throw err;
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
-  }
-
-  if (loading) {
-    return (
-      <div className="flex flex-1 items-center justify-center bg-app-bg">
-        <p className="text-sm text-text-secondary">Caricamento...</p>
-      </div>
-    );
-  }
-
-  if (error && !session) {
-    return (
-      <div className="flex flex-1 items-center justify-center px-6 text-center">
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      </div>
-    );
-  }
-
-  if (!session || !currentExercise) {
-    return (
-      <div className="flex flex-1 items-center justify-center px-6 text-center">
-        <p className="text-sm text-text-secondary">
-          Nessun esercizio disponibile.
-        </p>
-      </div>
-    );
-  }
-
-  const isEditable = session.status === "in_progress";
-  const controlsDisabled = !isEditable || saving;
 
   return (
-    <section className="flex flex-1 flex-col bg-app-bg px-6 py-6">
-      <div className="mb-8">
-        <p className="text-xs uppercase tracking-[0.2em] text-text-secondary">
-          {session.workoutName}
-        </p>
-
-        <div className="mt-4 flex items-center justify-between">
-          <span className="text-sm text-text-secondary">
-            Esercizio {currentIndex + 1} di {exercises.length}
-          </span>
-
-          <span className="text-sm text-text-secondary">
-            {completedSets}/{totalSets} serie
-          </span>
+    <section className="flex min-h-0 flex-1 flex-col">
+      <AppHeader title={session?.workoutName ?? "Allenamento in corso"} backTo="/" actions={editable && (
+        <div className="flex items-center">
+          <Button variant="ghost" className="size-11" aria-haspopup="dialog" aria-label="Riepilogo esercizi" onClick={() => setOverview(true)}>
+            <ListChecks size={21} aria-hidden="true" />
+          </Button>
+          <Menu.Root>
+            <Menu.Trigger asChild>
+              <Button variant="ghost" className="size-11 text-text-primary!" aria-label="Azioni allenamento">
+                <EllipsisVertical size={21} aria-hidden="true" />
+              </Button>
+            </Menu.Trigger>
+            <Menu.Portal>
+              <Menu.Content align="end" sideOffset={4} className="z-70 rounded-card border border-border-subtle bg-surface p-1">
+                <Menu.Item className={menuItem} onSelect={() => requestEnd("complete")}><CheckCircle2 size={18} /> Termina allenamento</Menu.Item>
+                <Menu.Item className={`${menuItem} text-danger`} onSelect={() => requestEnd("cancel")}><XCircle size={18} /> Annulla allenamento</Menu.Item>
+              </Menu.Content>
+            </Menu.Portal>
+          </Menu.Root>
         </div>
-
-        <div
-          role="progressbar"
-          aria-label="Avanzamento allenamento"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress)}
-          className="mt-3 h-1 overflow-hidden rounded-full bg-surface"
-        >
-          <div
-            className="h-full rounded-full bg-primary transition-all"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-1 flex-col justify-center">
-        <h1 className="text-3xl font-bold tracking-tight text-text-primary">
-          {currentExercise.exerciseName}
-        </h1>
-
-        <div className="mt-5 flex items-center justify-between gap-4">
-          <span className="text-sm text-text-secondary">
-            Recupero (secondi)
-          </span>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label="Diminuisci recupero"
-              disabled={
-                controlsDisabled ||
-                currentExercise.restSeconds === 0
-              }
-              onClick={() => void handleRestChange(-1)}
-              className="flex size-9 items-center justify-center rounded-control bg-surface text-text-primary disabled:opacity-40"
-            >
-              <Minus size={16} aria-hidden="true" />
-            </button>
-
-            <span className="min-w-10 text-center font-semibold tabular-nums">
-              {currentExercise.restSeconds}
-            </span>
-
-            <button
-              type="button"
-              aria-label="Aumenta recupero"
-              disabled={controlsDisabled}
-              onClick={() => void handleRestChange(1)}
-              className="flex size-9 items-center justify-center rounded-control bg-surface text-text-primary disabled:opacity-40"
-            >
-              <Plus size={16} aria-hidden="true" />
-            </button>
+      )} />
+      {loading && <p role="status" className="m-auto text-sm text-text-secondary">Caricamento…</p>}
+      {error && <p role="alert" className="px-4 pb-2 text-sm text-danger">{error}</p>}
+      {!loading && !error && !current && <p className="m-auto text-sm text-text-secondary">Nessun esercizio disponibile.</p>}
+      {current && session && (
+        <>
+          <div className="shrink-0 space-y-2 px-4 pb-4">
+            <div className="flex justify-between gap-2 text-xs text-text-secondary">
+              <span>Esercizio {index + 1} di {exercises.length}</span><span>{completed}/{total} serie</span>
+            </div>
+            <div className="flex gap-1" aria-hidden="true">
+              {exercises.map((exercise, i) => (
+                <span key={exercise.id} className={`h-1 min-w-0 flex-1 rounded-full ${isExerciseComplete(exercise) ? "bg-primary" : i === index ? "bg-primary/45" : "bg-surface-elevated"} ${i === index ? "ring-1 ring-primary/60" : ""}`} />
+              ))}
+            </div>
           </div>
-        </div>
-
-        <SessionExerciseSets
-          exercise={currentExercise}
-          disabled={controlsDisabled}
-          onToggleCompleted={(setId, completed) =>
-            void handleSetCompleted(setId, completed)
-          }
-          onChangeValue={(setId, field, direction) =>
-            void handleSetValueChange(setId, field, direction)
-          }
-          onAddSet={() => void handleAddSet()}
-          onRemoveSet={(setId) => void handleRemoveSet(setId)}
-        />
-      </div>
-
-      {error && (
-        <p role="alert" className="mb-4 text-center text-sm text-danger">
-          {error}
-        </p>
+          <div ref={scroller} data-form-scroll className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [touch-action:pan-y_pinch-zoom]"
+            onTouchStart={startSwipe} onTouchEnd={endSwipe} onTouchCancel={() => { gesture.current = null; }}>
+            <motion.div key={current.id} initial={reducedMotion || !direction ? false : { x: direction > 0 ? "100%" : "-100%" }}
+              animate={{ x: 0 }} transition={{ duration: reducedMotion ? 0 : 0.25, ease: "easeOut" }}
+              className="min-w-0 space-y-3 px-4 pt-1 pb-4">
+              <SessionExerciseDetails exercise={current} />
+              <div className="relative pl-6">
+                <Timer size={17} aria-hidden="true" className="pointer-events-none absolute bottom-3 left-0 text-text-secondary" />
+                <NumericStepper variant="compact-inline" label="Recupero" unit="sec" value={current.restSeconds} disabled={!editable || ending}
+                  onCommit={(value) => { if (value !== null) updateExercise(() => ({ restSeconds: value })); }}
+                  onMinus={() => updateExercise((exercise) => ({ restSeconds: Math.max(0, exercise.restSeconds - settings.restIncrementSeconds) }))}
+                  onPlus={() => updateExercise((exercise) => ({ restSeconds: exercise.restSeconds + settings.restIncrementSeconds }))} />
+              </div>
+              <SessionExerciseSets sets={current.sets} disabled={!editable || ending}
+                repsIncrement={settings.repsIncrement} weightIncrement={settings.weightIncrementKg}
+                onChange={(id, change) => updateExercise((exercise) => ({ sets: exercise.sets.map((set) => set.id === id ? { ...set, ...change(set) } : set) }))}
+                onAdd={() => updateExercise((exercise) => {
+                  const last = exercise.sets.at(-1);
+                  return { sets: [...exercise.sets, { id: uuidv4(), reps: last?.reps ?? settings.defaultReps, weightKg: last?.weightKg ?? null, completed: false }] };
+                })}
+                onRemove={(id) => updateExercise((exercise) => ({ sets: exercise.sets.length > 1 ? exercise.sets.filter((set) => set.id !== id) : exercise.sets }))} />
+              <SessionNotes notes={current.sessionNotes} disabled={!editable || ending}
+                onSave={(value) => updateExercise(() => ({ sessionNotes: value || undefined }))} />
+            </motion.div>
+          </div>
+          <footer data-form-footer className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-t border-border-subtle/60 bg-app-bg px-4 pt-2 pb-[max(--spacing(3),env(safe-area-inset-bottom))]">
+            <Button variant="ghost" className="size-11 justify-self-start border! border-border-subtle! bg-surface! text-text-primary! disabled:opacity-40" aria-label="Precedente"
+              disabled={!editable || ending || index === 0} onClick={() => goTo(index - 1)}><ChevronLeft size={20} /></Button>
+            <div data-session-position className="text-center text-xs text-text-secondary" aria-label={`Esercizio ${index + 1} di ${exercises.length}`}>
+              {index + 1} di {exercises.length}
+            </div>
+            <Button variant="primary" className="size-11 justify-self-end p-0! disabled:opacity-40" disabled={!editable || ending}
+              aria-label={index === exercises.length - 1 ? "Riepilogo" : "Successivo"}
+              onClick={() => index === exercises.length - 1 ? setOverview(true) : goTo(index + 1)}>
+              <ChevronRight size={20} aria-hidden="true" />
+            </Button>
+          </footer>
+        </>
       )}
-
-      <div className="mt-8 flex items-center justify-between gap-4 pb-6">
-        <button
-          type="button"
-          disabled={currentIndex === 0 || controlsDisabled}
-          onClick={() =>
-            void navigateToExercise(currentIndex - 1)
-          }
-          className="flex flex-1 items-center justify-center gap-2 rounded-control border border-border-subtle px-4 py-3 text-sm font-medium text-text-primary disabled:opacity-40"
-        >
-          <ChevronLeft size={18} aria-hidden="true" />
-          Precedente
-        </button>
-
-        <button
-          type="button"
-          disabled={
-            currentIndex === exercises.length - 1 ||
-            controlsDisabled
-          }
-          onClick={() =>
-            void navigateToExercise(currentIndex + 1)
-          }
-          className="flex flex-1 items-center justify-center gap-2 rounded-control bg-primary px-4 py-3 text-sm font-semibold text-app-bg disabled:opacity-40"
-        >
-          Successivo
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-      </div>
-
-      {isEditable && (
-        <SessionEndActions
-          disabled={saving}
-          onComplete={handleCompleteSession}
-          onCancel={handleCancelSession}
-        />
-      )}
+      {session && <SessionOverview open={overview} onClose={() => setOverview(false)} name={session.workoutName}
+        exercises={exercises} currentIndex={index} completed={completed} total={total}
+        onSelect={(next) => { setOverview(false); goTo(next); }} onFinish={() => requestEnd("complete")} />}
+      <SessionEndActions action={action} remaining={total - completed} totalSets={total} busy={ending} error={actionError}
+        onClose={() => setAction(null)} onConfirm={() => void finish()} />
     </section>
   );
 }
