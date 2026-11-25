@@ -33,6 +33,7 @@ const pageConfig: Record<string, PageConfig> = {
   },
   "/workout-plans": { title: "Schede" },
   "/settings": { title: "Impostazioni", backTo: "/" },
+  "/settings/backup": { title: "Dati e backup", backTo: "/settings", hideNavigation: true },
 };
 
 function getPageConfig(pathname: string): PageConfig {

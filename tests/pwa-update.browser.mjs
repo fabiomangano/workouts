@@ -41,7 +41,8 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
         release = first;
         const browser = await engine.launch();
         try {
-          const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+          const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+          await context.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
           const page = await context.newPage();
           page.setDefaultTimeout(12_000);
           await page.goto(base);
@@ -54,8 +55,58 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
           });
           assert.equal(await page.getByRole("dialog", { name: "Aggiornamento disponibile" }).count(), 0);
           await page.goto(base + "/settings");
-          await page.getByText("1.0.0", { exact: true }).waitFor();
-          await page.getByRole("button", { name: "Aumenta peso" }).click();
+          await page.getByText("Versione 1.0.0", { exact: true }).waitFor();
+          const increments = page.getByRole("button", { name: /^Incrementi/ });
+          const defaults = page.getByRole("button", { name: /^Valori predefiniti/ });
+          const incrementSheet = page.getByRole("dialog", { name: "Incrementi" });
+          const defaultSheet = page.getByRole("dialog", { name: "Valori predefiniti" });
+          await increments.click();
+          await incrementSheet.waitFor();
+          assert.equal(await incrementSheet.evaluate((sheet) => {
+            const bounds = sheet.getBoundingClientRect();
+            const footer = sheet.querySelector("footer").getBoundingClientRect();
+            return bounds.top >= 0 && bounds.bottom <= innerHeight && footer.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth;
+          }), true);
+          await incrementSheet.getByRole("button", { name: "Aumenta peso" }).click();
+          await incrementSheet.getByRole("button", { name: "Fine" }).click();
+          await page.getByText("3 kg · 1 rep · 15 sec").waitFor();
+          await defaults.click();
+          await defaultSheet.getByRole("button", { name: "Aumenta serie" }).click();
+          await defaultSheet.getByRole("button", { name: "Fine" }).click();
+          await page.getByText("4 serie · 10 rep · 90 sec").waitFor();
+          await increments.click();
+          page.once("dialog", (dialog) => dialog.accept());
+          await incrementSheet.getByRole("button", { name: "Ripristina valori predefiniti" }).click();
+          await incrementSheet.getByText("Preferenze ripristinate.").waitFor();
+          await incrementSheet.getByRole("button", { name: "Fine" }).click();
+          await page.getByText("2,5 kg · 1 rep · 15 sec").waitFor();
+          await page.getByText("4 serie · 10 rep · 90 sec").waitFor();
+          await increments.click();
+          const weight = incrementSheet.getByRole("textbox", { name: "Peso", exact: true });
+          await weight.fill("3");
+          await incrementSheet.getByRole("button", { name: "Fine" }).click();
+          await page.getByText("3 kg · 1 rep · 15 sec").waitFor();
+          await defaults.click();
+          page.once("dialog", (dialog) => dialog.accept());
+          await defaultSheet.getByRole("button", { name: "Ripristina valori predefiniti" }).click();
+          await defaultSheet.getByText("Preferenze ripristinate.").waitFor();
+          await defaultSheet.getByRole("button", { name: "Fine" }).click();
+          await page.getByText("3 serie · 10 rep · 90 sec").waitFor();
+          await page.getByText("3 kg · 1 rep · 15 sec").waitFor();
+          await page.getByRole("link", { name: /^Dati e backup/ }).click();
+          await page.getByRole("heading", { name: "Dati e backup" }).waitFor();
+          const [download] = await Promise.all([
+            page.waitForEvent("download"),
+            page.getByRole("button", { name: /^Esporta backup/ }).click(),
+          ]);
+          const backup = await download.path();
+          await page.locator("input[type=file]").setInputFiles(backup);
+          await page.getByRole("button", { name: "Sostituisci dati" }).click();
+          await page.getByText(/^Backup ripristinato/).waitFor();
+          await page.getByRole("link", { name: "Torna indietro" }).click();
+          await page.getByRole("heading", { name: "Impostazioni" }).waitFor();
+          await page.getByRole("button", { name: "Verifica aggiornamenti" }).click();
+          await page.getByText("Workouts è aggiornata.").waitFor();
           await page.waitForFunction(async () => {
             const open = indexedDB.open("Workouts");
             const database = await new Promise((done) => { open.onsuccess = () => done(open.result); });
@@ -77,15 +128,25 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
           await page.getByRole("button", { name: "Verifica aggiornamenti" }).click();
           await sheet.getByRole("button", { name: "Aggiorna ora" }).click();
           await sheet.getByText("Chiudi le altre finestre di Workouts e riprova.").waitFor();
-          await page.getByText("1.0.0", { exact: true }).waitFor();
+          await page.getByText("Versione 1.0.0", { exact: true }).waitFor();
           await other.close();
           await sheet.getByRole("button", { name: "Aggiorna ora" }).click();
-          await page.getByText("1.0.1", { exact: true }).waitFor();
+          await page.getByText("Versione 1.0.1", { exact: true }).waitFor();
           await context.setOffline(true);
           await page.reload();
-          await page.getByText("1.0.1", { exact: true }).waitFor();
-          assert.equal(await page.getByRole("textbox", { name: "Peso", exact: true }).inputValue(), "3");
-          assert.equal(await page.locator("dt").filter({ hasText: "Versione catalogo" }).evaluate((node) => node.nextElementSibling.textContent), "3");
+          await page.getByText("Versione 1.0.1", { exact: true }).waitFor();
+          await page.getByText("3 kg · 1 rep · 15 sec").waitFor();
+          await page.getByRole("button", { name: "Verifica aggiornamenti" }).click();
+          await page.getByText("Connessione non disponibile.").waitFor();
+          await page.getByRole("button", { name: /^Informazioni/ }).click();
+          const about = page.getByRole("dialog", { name: "Informazioni" });
+          assert.equal(await about.locator("dt").filter({ hasText: "Versione catalogo" }).evaluate((node) => node.nextElementSibling.textContent), "3");
+          assert.equal(await about.getByText("Diagnostica viewport attiva").count(), 0);
+          const version = about.getByRole("button", { name: "Versione applicazione 1.0.1" });
+          for (let tap = 0; tap < 5; tap += 1) await version.click();
+          await about.getByText("Diagnostica viewport attiva").waitFor();
+          await about.getByRole("button", { name: "Disattiva" }).click();
+          await about.getByText("Diagnostica viewport attiva").waitFor({ state: "hidden" });
         } finally {
           await browser.close();
         }

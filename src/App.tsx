@@ -13,6 +13,7 @@ const StartWorkout = lazy(() => import("./pages/Sessions/StartWorkout").then((m)
 const Sessions = lazy(() => import("./pages/Sessions").then((m) => ({ default: m.Sessions })));
 const WorkoutSession = lazy(() => import("./pages/WorkoutSession").then((m) => ({ default: m.WorkoutSession })));
 const SessionSummary = lazy(() => import("./pages/SessionSummary").then((m) => ({ default: m.SessionSummary })));
+const BackupSettings = lazy(() => import("./pages/Settings/BackupSettings").then((m) => ({ default: m.BackupSettings })));
 const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
 const CreateEditExercise = lazy(() => import("./pages/CreateEditExercise").then((m) => ({ default: m.CreateEditExercise })));
 const Exercise = lazy(() => import("./pages/Exercise").then((m) => ({ default: m.Exercise })));
@@ -69,6 +70,7 @@ const router = createBrowserRouter(
         <Route path="sessions/:sessionId" element={<WorkoutSession />} />
         <Route path="sessions/:sessionId/summary" element={<SessionSummary />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="settings/backup" element={<BackupSettings />} />
       </Route>
       <Route path="workout-plans/new" element={
         <Suspense fallback={<RouteLoading />}>

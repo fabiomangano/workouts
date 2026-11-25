@@ -92,7 +92,7 @@ Riusare `AppHeader`, `AppLogo` e `Breadcrumbs` per gli elementi di layout. Per i
 
 ## Backup e ripristino
 
-- `Settings` contiene il flusso di download ZIP e selezione del file da ripristinare. Dopo un ripristino riuscito aggiorna le preferenze visualizzate e chiede di ricaricare l'app per aggiornare le altre schermate.
+- `BackupSettings` gestisce il download ZIP e la selezione del file da ripristinare nella rotta `/settings/backup`. Dopo un ripristino riuscito chiede di ricaricare l'app per aggiornare le altre schermate. Le preferenze salvate vengono rilette tornando a Impostazioni.
 - `src/apis/backup.ts` espone `createBackupApi(database)` e `backupApi`. `exportAll` legge le tabelle in una transazione e genera un archivio ZIP v5 con `manifest.json`, `data.json` e immagini in `images/<id>`. `restoreAll` valida il contenuto prima di sostituire integralmente le tabelle e applicare le migrazioni mancanti nella stessa transazione. Gli archivi sperimentali o più recenti vengono rifiutati prima delle scritture. I test verificano anche la conservazione dei dati in caso di backup non valido.
 - Gli schemi Zod verificano manifest e dati. Gli helper in `src/utils/backup.ts` applicano limiti di dimensione, controlli sui nomi e sulle voci ZIP e validazione dei contenuti delle immagini. Tenere allineati entità, schema ZIP, fixture e compatibilità del formato quando si interviene su dati persistiti.
 
@@ -124,7 +124,7 @@ Vitest seleziona `src/**/*.test.ts`; le suite coprono IndexedDB, rollback, inizi
 ## Incongruenze rilevate
 
 - **Versionamento.** App, schema Dexie, catalogo e backup hanno versioni indipendenti. Il README documenta la baseline, le release e la verifica della PWA su iPhone.
-- **Avvio.** `AppBootstrap` attende IndexedDB e il catalogo prima di montare il router. In caso di errore mostra una schermata con un nuovo tentativo. La diagnostica temporanea si attiva con `?startupTrace=1` e si disattiva con `?startupTrace=0`.
+- **Avvio.** `AppBootstrap` attende IndexedDB e il catalogo prima di montare il router. In caso di errore mostra una schermata con un nuovo tentativo. La traccia temporanea dell’avvio si attiva con `?startupTrace=1` e si disattiva con `?startupTrace=0`. Su iPhone standalone, per la diagnostica viewport toccare cinque volte il numero della versione in Impostazioni → Informazioni.
 - **Feedback incompleto.** `useExercises` espone `error` e `isLoadingMore`, ma restituisce sempre `null` e `false` per quei campi. Le sezioni della lista dedicate a questi stati non ricevono indicazioni dall'hook. In `Settings`, un errore nel caricamento iniziale può lasciare visibile anche il messaggio «Caricamento...».
 - **Aspetto PWA.** `index.html` contiene due meta `theme-color` con valori diversi. Il manifest usa `#080909`, mentre il token `app-bg` usa `#090a09`.
 - **Documentazione e confini.** `src/utils/index.ts` riesporta un helper da `src/db/__tests__/`.
