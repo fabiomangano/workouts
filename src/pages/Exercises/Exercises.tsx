@@ -9,11 +9,9 @@ import {
   MUSCLE_GROUP_LABELS,
 } from "../../constants";
 import { useExercises } from "../../hooks";
+import { ExerciseFilterChip } from "../../components/shared/ExerciseFilterChip";
 import { ExerciseCard } from "../../components/shared/ExerciseCard";
 import { ExerciseSearchBar } from "../../components/shared/ExerciseSearchBar";
-
-
-
 
 const quickTypes = [{ label: "Tutti", value: undefined }, ...EXERCISE_TYPE_OPTIONS];
 
@@ -78,10 +76,10 @@ export function Exercises() {
   }, [hasMore, isLoading, isLoadingMore, error, loadMore]);
 
   return (
-    <div className="mx-auto box-border w-full min-w-0 px-4 pb-36 pt-4 text-text-primary">
+    <div className="mx-auto box-border w-full min-w-0 px-4 pb-4 pt-4 text-text-primary">
       {/* Search and filters */}
       <section
-        className="mb-6 min-w-0 space-y-4"
+        className="mb-2 min-w-0 space-y-2"
         aria-label="Ricerca e filtri"
       >
         <ExerciseSearchBar search={search} filters={{ type, muscleGroup, equipment }} onSearch={setSearch}
@@ -93,28 +91,15 @@ export function Exercises() {
 
         {/* Exercise type quick filters */}
         <div
-          className="scrollbar-hide flex min-w-0 gap-2 overflow-x-auto"
+          className="scrollbar-hide flex min-w-0 items-center gap-2 overflow-x-auto py-1"
           role="group"
           aria-label="Filtra per tipologia"
         >
-          {quickTypes.map((option) => {
-            const selected = type === option.value;
-
-            return (
-              <button
-                key={option.label}
-                type="button"
-                onClick={() => setType(option.value)}
-                aria-pressed={selected}
-                className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected
-                  ? "bg-primary text-app-bg"
-                  : "bg-surface text-text-secondary hover:text-text-primary"
-                  }`}
-              >
-                {option.label}
-              </button>
-            );
-          })}
+          {quickTypes.map((option) => (
+            <ExerciseFilterChip key={option.label} onClick={() => setType(option.value)} aria-pressed={type === option.value}>
+              {option.label}
+            </ExerciseFilterChip>
+          ))}
         </div>
 
         {/* Active secondary filters */}
@@ -124,29 +109,25 @@ export function Exercises() {
             aria-label="Filtri attivi"
           >
             {muscleGroup && (
-              <button
-                type="button"
+              <ExerciseFilterChip
                 onClick={() => setMuscleGroup(undefined)}
                 aria-label={`Rimuovi filtro ${MUSCLE_GROUP_LABELS[muscleGroup] ?? muscleGroup
                   }`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {MUSCLE_GROUP_LABELS[muscleGroup] ?? muscleGroup}
                 <X size={13} aria-hidden="true" />
-              </button>
+              </ExerciseFilterChip>
             )}
 
             {equipment && (
-              <button
-                type="button"
+              <ExerciseFilterChip
                 onClick={() => setEquipment(undefined)}
                 aria-label={`Rimuovi filtro ${EQUIPMENT_LABELS[equipment] ?? equipment
                   }`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {EQUIPMENT_LABELS[equipment] ?? equipment}
                 <X size={13} aria-hidden="true" />
-              </button>
+              </ExerciseFilterChip>
             )}
           </div>
         )}

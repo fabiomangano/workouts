@@ -202,7 +202,7 @@ export function Workout() {
     `/workout-plans/${workout.planId}/workouts/${workout.id}`;
 
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6 px-4 pb-36 text-text-primary">
+    <div className="mx-auto w-full min-w-0 space-y-6 px-4 pb-4 text-text-primary">
       {/* General information */}
       <section className="space-y-4">
         <div className="flex items-start justify-between gap-3">

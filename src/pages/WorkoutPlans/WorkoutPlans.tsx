@@ -21,7 +21,7 @@ export function WorkoutPlans() {
   if (isLoading) return <p role="status" className="px-4 py-6 text-text-secondary">Caricamento schede...</p>;
 
   return (
-    <div className="flex w-full flex-col gap-6 px-4 pb-36 text-text-primary">
+    <div className="flex w-full flex-col gap-6 px-4 pb-4 text-text-primary">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-lg font-semibold">Le tue schede</h1>
         <Link to="/workout-plans/new" state={{ returnTo: "/workout-plans" }} className="inline-flex items-center gap-2 rounded-control bg-primary px-4 py-3 text-sm font-semibold text-app-bg">

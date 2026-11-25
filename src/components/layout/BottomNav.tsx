@@ -20,9 +20,10 @@ interface NavigationItem {
 
 const navigationItems: NavigationItem[] = [
   { to: "/", label: "Home", icon: House, end: true },
-  { to: "/sessions", label: "Sessioni", icon: CalendarDays },
   { to: "/exercises", label: "Esercizi", icon: Dumbbell },
   { to: "/workout-plans", label: "Schede", icon: ListChecks },
+  { to: "/sessions", label: "Sessioni", icon: CalendarDays },
+
 ];
 
 function NavigationLink({ to, label, icon: Icon, end }: NavigationItem) {
@@ -183,7 +184,7 @@ export function BottomNav() {
         </div>
       )}
 
-      <div className="fixed bottom-[calc(12px+env(safe-area-inset-bottom))] left-1/2 z-50 w-[calc(100%-32px)] max-w-99.5 -translate-x-1/2">
+      <div className="relative z-50 mx-auto mt-2 mb-[calc(0.75rem+env(safe-area-inset-bottom))] w-[calc(100%-32px)] max-w-99.5 shrink-0">
         <nav
           ref={navRef}
           aria-label="Navigazione principale"

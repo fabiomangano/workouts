@@ -443,7 +443,7 @@ export function Sessions() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-3xl px-5 py-6 pb-32">
+    <section className="mx-auto w-full max-w-3xl px-5 py-6">
       <div className="mb-7">
         <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-primary">
           Allenamento

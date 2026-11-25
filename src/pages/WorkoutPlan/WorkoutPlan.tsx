@@ -152,7 +152,7 @@ export function WorkoutPlan() {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6 px-4 pt-2 pb-36 text-text-primary">
+    <div className="mx-auto w-full min-w-0 space-y-6 px-4 pt-2 pb-4 text-text-primary">
       <section className="space-y-3">
         {plan.isActive && <p className="flex items-center gap-2 text-sm font-medium text-primary"><CheckCircle2 size={18} aria-hidden="true" />Scheda corrente</p>}
         <WorkoutPlanInformation goal={plan.goal} duration={plan.durationWeeks} timing={plan.startDate ? `Dal ${formatDate(plan.startDate)}` : "Da iniziare"} />

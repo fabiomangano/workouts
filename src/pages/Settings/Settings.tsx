@@ -109,7 +109,7 @@ export function Settings() {
   }
 
   return (
-    <main className="min-h-screen bg-app-bg px-5 pb-28 pt-8 text-text-primary">
+    <main className="flex-1 bg-app-bg px-5 pb-6 pt-8 text-text-primary">
       <h1 className="mb-8 text-3xl font-bold tracking-tight">Impostazioni</h1>
 
       {error && <p role="alert" className="mb-4 rounded-xl border border-danger p-3 text-sm text-danger">{error}</p>}

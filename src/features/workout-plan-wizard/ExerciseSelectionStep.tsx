@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Exercise } from "../../db";
 import { matchesExerciseFilters, type ExerciseFilters } from "../../apis/exercise";
 import { useExercises } from "../../hooks/useEsercises";
+import { ExerciseFilterChip } from "../../components/shared/ExerciseFilterChip";
 import { ExerciseCard } from "../../components/shared/ExerciseCard";
 import { ExerciseSearchBar } from "../../components/shared/ExerciseSearchBar";
 
@@ -39,10 +40,9 @@ export function ExerciseSelectionStep({ selected, onSelect }: {
         <ExerciseSearchBar search={search} filters={filters} onSearch={setSearch} onFilters={setFilters} />
         <div aria-label="Vista esercizi" role="group" className="flex items-center gap-2 py-1">
           {[false, true].map((only) => (
-            <button key={String(only)} type="button" aria-pressed={selectedOnly === only} onClick={() => setSelectedOnly(only)}
-              className={`min-h-9 rounded-full border px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary ${selectedOnly === only ? "border-primary bg-primary text-app-bg" : "border-border-subtle bg-surface text-text-secondary"}`}>
+            <ExerciseFilterChip key={String(only)} aria-pressed={selectedOnly === only} onClick={() => setSelectedOnly(only)}>
               {only ? `Selezionati (${selected.length})` : "Tutti"}
-            </button>
+            </ExerciseFilterChip>
           ))}
         </div>
       </div>

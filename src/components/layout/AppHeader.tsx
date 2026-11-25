@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Settings, X } from "lucide-react";
+import { ArrowLeft, Plus, Settings, X } from "lucide-react";
 
 const backClassName = "-ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+const borderedActionClass = "inline-flex h-11 shrink-0 items-center justify-center rounded-control border border-border-subtle bg-surface text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 interface AppHeaderProps {
   title: string;
@@ -88,21 +89,9 @@ export function AppHeader({
           <Link
             to="/exercises/new"
             state={{ returnTo: "/exercises" }}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className={`${borderedActionClass} gap-1 px-2.5 text-sm font-medium`}
           >
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              className="text-primary"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <Plus size={18} aria-hidden="true" className="text-primary" />
             Nuovo
           </Link>
         )}
@@ -124,7 +113,7 @@ export function AppHeader({
             onClick={onMenuClick}
             aria-label="Apri menu di navigazione"
             aria-haspopup="dialog"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border-subtle bg-surface text-text-primary transition-colors hover:bg-surface-elevated hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className={`${borderedActionClass} w-11 hover:text-primary`}
           >
             <svg
               aria-hidden="true"

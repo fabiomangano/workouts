@@ -98,7 +98,7 @@ export function Exercise() {
   }
 
   return (
-    <div className="mx-auto flex w-full min-w-0 flex-col gap-6 px-4 pb-36 pt-4 text-text-primary">
+    <div className="mx-auto flex w-full min-w-0 flex-col gap-6 px-4 pb-4 pt-4 text-text-primary">
       {/* Exercise title and metadata */}
       <section className="space-y-3">
         <h1 className="text-2xl font-bold leading-tight">

@@ -3,7 +3,7 @@ import { Pencil } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import { planIconClass } from "../shared/workout-plan-styles";
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Link, matchPath, Outlet, useLocation } from "react-router-dom";
 
 import { useStandalone } from "../../hooks/useStandalone";
@@ -158,7 +158,12 @@ export function AppShell() {
   const detailName = detailId && detailHeader?.id === detailId ? detailHeader.name : undefined;
   const currentPage = getPageConfig(pathname);
   const showNavigation = currentPage.mode !== "flow";
+  const hasBottomNav = showNavigation && isStandalone;
   const isFormFlow = currentPage.mode === "flow" && !pathname.startsWith("/sessions/");
+  const content = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (hasBottomNav) content.current?.scrollTo(0, 0);
+  }, [hasBottomNav, pathname]);
   const returnTo = (state as { returnTo?: unknown } | null)?.returnTo;
   const closeTo = isFormFlow
     ? typeof returnTo === "string" && returnTo.startsWith("/") && !returnTo.startsWith("//") && !returnTo.includes("\\") && returnTo !== pathname
@@ -176,8 +181,8 @@ export function AppShell() {
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-app-bg">
-      <FormViewport enabled={isFormFlow} className={`relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow ? "h-dvh" : "min-h-screen"}`}>
+    <div className={`w-full max-w-full overflow-x-clip bg-app-bg ${hasBottomNav ? "h-dvh" : "min-h-screen"}`}>
+      <FormViewport enabled={isFormFlow} className={`relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow || hasBottomNav ? "h-dvh" : "min-h-screen"}`}>
         <AppHeader
           title={detailId ? detailName ?? currentPage.title : currentPage.title}
           actions={detailId && detailName ? (
@@ -195,8 +200,8 @@ export function AppShell() {
           onMenuClick={openMenu}
         />
 
-        <main data-form-scroll={isFormFlow ? "" : undefined}
-          className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col ${isFormFlow ? "overflow-y-auto overscroll-contain" : ""}`}>
+        <main ref={content} data-form-scroll={isFormFlow ? "" : undefined}
+          className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col ${isFormFlow || hasBottomNav ? "overflow-y-auto overscroll-contain" : ""}`}>
           <Outlet />
         </main>
 

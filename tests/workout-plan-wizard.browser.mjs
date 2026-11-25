@@ -82,6 +82,36 @@ async function expectFilterSheetLayout(page) {
 }
 
 for (const engine of [chromium, webkit]) {
+  test(`il catalogo standalone scorre sopra la BottomNav su ${engine.name()}`, async () => {
+    const browser = await engine.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 700 }, isMobile: true, hasTouch: true });
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      await page.goto(base + "exercises");
+      const navbar = page.getByRole("navigation", { name: "Navigazione principale" });
+      await navbar.waitFor();
+      const results = page.getByRole("region", { name: "Elenco esercizi" });
+      await results.getByRole("link").first().waitFor();
+      await page.getByRole("searchbox").fill("Affondi");
+      await page.waitForFunction(() => {
+        const links = document.querySelectorAll('section[aria-label="Elenco esercizi"] a');
+        return links.length > 0 && [...links].every((link) => link.textContent.includes("Affondi"));
+      });
+      const layout = await page.getByRole("main").evaluate((content) => {
+        content.scrollTop = content.scrollHeight;
+        const viewport = content.getBoundingClientRect();
+        const nav = document.querySelector('nav[aria-label="Navigazione principale"]').getBoundingClientRect();
+        const last = [...content.querySelectorAll('a[href^="/exercise/"]')].at(-1).getBoundingClientRect();
+        return { contained: viewport.bottom <= nav.top, lastVisible: last.top >= viewport.top && last.bottom <= viewport.bottom };
+      });
+      assert.deepEqual(layout, { contained: true, lastVisible: true });
+      await page.getByRole("link", { name: "Nuovo", exact: true }).click();
+      await page.waitForURL(base + "exercises/new");
+    } finally {
+      await browser.close();
+    }
+  });
+
   test(`creazione, abbandono e attivazione su ${engine.name()}`, async () => {
     const browser = await engine.launch();
     try {
