@@ -127,7 +127,6 @@ export function Home() {
       return (
         <ActiveWorkout
           workoutName={data.session.workoutName}
-          planName={data.plan?.name ?? "Allenamento"}
           exerciseCount={data.exerciseCount}
           status="in_progress"
           startedAt={data.session.startedAt}
@@ -165,7 +164,6 @@ export function Home() {
       return (
         <ActiveWorkout
           workoutName={data.completedSession.workoutName}
-          planName={data.plan.name}
           exerciseCount={data.exerciseCount}
           status={anticipated ? "anticipated" : "completed"}
           executionDate={anticipated ? data.completedSession.startedAt : undefined}
@@ -176,7 +174,6 @@ export function Home() {
     return (
       <ActiveWorkout
         workoutName={data.workout.name}
-        planName={data.plan.name}
         exerciseCount={data.exerciseCount}
         status="scheduled"
         onAction={() => void handleWorkoutAction()}
@@ -184,11 +181,11 @@ export function Home() {
     );
   }
 
-  const readyToTrain = Boolean(data.session || (data.workout && !data.completedSession));
+  const hasWorkout = !loading && Boolean(data.session || data.workout);
   const restDay = !loading && !data.session && Boolean(data.plan) && !data.workout;
   const defaultBackground = "/images/woman-squat.jpg";
   let background = defaultBackground;
-  if (readyToTrain) background = "/images/man-pullup.jpg";
+  if (hasWorkout) background = "/images/man-pullup.jpg";
   if (restDay) background = "/images/man-sitting.jpg";
 
   return (
@@ -197,7 +194,7 @@ export function Home() {
         key={background}
         src={background}
         fallbackSrc={defaultBackground}
-        monochrome={readyToTrain || restDay}
+        monochrome={hasWorkout || restDay}
         dimmed={restDay}
         imageClassName={restDay ? "origin-bottom scale-110 brightness-75" : undefined}
       />

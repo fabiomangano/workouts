@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, Dumbbell, Play } from "lucide-react";
+import { Check, Clock, Dumbbell, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export type WorkoutStatus =
@@ -9,7 +9,6 @@ export type WorkoutStatus =
 
 interface ActiveWorkoutProps {
   workoutName: string;
-  planName: string;
   exerciseCount: number;
   status: WorkoutStatus;
   onAction: () => void;
@@ -31,12 +30,12 @@ const statusConfig = {
   completed: {
     eyebrow: "Allenamento completato",
     actionLabel: "Visualizza riepilogo",
-    Icon: CheckCircle2,
+    Icon: Check,
   },
   anticipated: {
     eyebrow: "Allenamento già anticipato",
     actionLabel: "Visualizza riepilogo",
-    Icon: CheckCircle2,
+    Icon: Check,
   },
 } as const;
 
@@ -48,7 +47,6 @@ const EXECUTION_DATE_FORMATTER = new Intl.DateTimeFormat("it-IT", {
 
 export function ActiveWorkout({
   workoutName,
-  planName,
   exerciseCount,
   status,
   onAction,
@@ -56,7 +54,6 @@ export function ActiveWorkout({
   startedAt,
 }: ActiveWorkoutProps) {
   const { eyebrow, actionLabel, Icon } = statusConfig[status];
-  const actionable = status === "scheduled" || status === "in_progress";
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!startedAt) return;
@@ -77,33 +74,27 @@ export function ActiveWorkout({
         {workoutName}
       </h2>
 
-      {actionable ? (
-        <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm text-text-secondary">
-          {startedAt && Number.isFinite(elapsedMinutes) && elapsedMinutes >= 0 && (
-            <>
-              <span className="inline-flex items-center gap-2"><Clock size={15} className="text-primary" aria-hidden="true" />{elapsedMinutes < 1 ? "<1 min" : `${elapsedMinutes} min`}</span>
-              <span aria-hidden="true">·</span>
-            </>
-          )}
-          <span className="inline-flex items-center gap-2"><Dumbbell size={16} className="text-primary" aria-hidden="true" />{exerciseLabel}</span>
-        </p>
-      ) : (
-        <>
-          <p className="mt-3 text-sm text-text-secondary">{planName}</p>
-          <p className="mt-2 text-sm text-text-secondary">{exerciseLabel}</p>
-        </>
-      )}
-
-      {status === "anticipated" && executionDate && (
-        <p className="mt-3 text-sm font-medium text-primary">
-          Eseguito in anticipo {EXECUTION_DATE_FORMATTER.format(new Date(executionDate))}
-        </p>
-      )}
+      <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm text-text-secondary">
+        {startedAt && Number.isFinite(elapsedMinutes) && elapsedMinutes >= 0 && (
+          <>
+            <span className="inline-flex items-center gap-2"><Clock size={15} className="text-primary" aria-hidden="true" />{elapsedMinutes < 1 ? "<1 min" : `${elapsedMinutes} min`}</span>
+            <span aria-hidden="true">·</span>
+          </>
+        )}
+        <span className="inline-flex items-center gap-2"><Dumbbell size={16} className="text-primary" aria-hidden="true" />{exerciseLabel}</span>
+        {status === "anticipated" && executionDate && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>Eseguito {EXECUTION_DATE_FORMATTER.format(new Date(executionDate))}</span>
+          </>
+        )}
+      </p>
 
       <button
         type="button"
         onClick={onAction}
         aria-label={actionLabel}
+        title={actionLabel}
         className="mt-5 flex size-16 items-center justify-center rounded-full bg-primary text-app-bg shadow-[0_0_28px_rgba(198,255,0,0.18)] transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
       >
         <Icon
@@ -113,9 +104,6 @@ export function ActiveWorkout({
         />
       </button>
 
-      {!actionable && <p className="mt-3 text-sm font-medium text-text-primary">
-        {actionLabel}
-      </p>}
     </div>
   );
 }
