@@ -27,7 +27,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,webp,ico}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,ico}", "images/{woman-squat,man-pullup,man-sitting}.jpg"],
         navigateFallback: "/index.html",
       },
     }),

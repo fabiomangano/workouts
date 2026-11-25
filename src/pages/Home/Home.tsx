@@ -130,6 +130,7 @@ export function Home() {
           planName={data.plan?.name ?? "Allenamento"}
           exerciseCount={data.exerciseCount}
           status="in_progress"
+          startedAt={data.session.startedAt}
           onAction={() => void handleWorkoutAction()}
         />
       );
@@ -183,10 +184,28 @@ export function Home() {
     );
   }
 
+  const readyToTrain = Boolean(data.session || (data.workout && !data.completedSession));
+  const restDay = !loading && !data.session && Boolean(data.plan) && !data.workout;
+  const defaultBackground = "/images/woman-squat.jpg";
+  let background = defaultBackground;
+  if (readyToTrain) background = "/images/man-pullup.jpg";
+  if (restDay) background = "/images/man-sitting.jpg";
+
   return (
     <section className="flex flex-1 flex-col">
-      <PageBackground src="/images/woman-squat.jpg" />
-      {renderContent()}
+      <PageBackground
+        key={background}
+        src={background}
+        fallbackSrc={defaultBackground}
+        monochrome={readyToTrain || restDay}
+        dimmed={restDay}
+        imageClassName={restDay ? "origin-bottom scale-110 brightness-75" : undefined}
+      />
+      <div className="grid flex-1 grid-rows-[minmax(0,1.1fr)_auto_minmax(0,0.9fr)]">
+        <div className="row-start-2 flex min-w-0 flex-col">
+          {renderContent()}
+        </div>
+      </div>
       {error && (
         <div role="alert" className="relative z-10 mx-6 mb-6 rounded-control border border-danger p-3 text-center text-sm text-danger">
           {error}
