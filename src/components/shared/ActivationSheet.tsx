@@ -1,7 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Check } from "lucide-react";
-import { BottomSheetContent } from "../../components/shared/BottomSheetContent";
-import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
+import { BottomSheetContent } from "./BottomSheetContent";
+import { planPrimaryClass } from "./workout-plan-styles";
 
 export function ActivationSheet({ onClose, onActivate, busy, activeName, canActivate, error, checking, onFocusReturn }: {
   onClose: () => void;

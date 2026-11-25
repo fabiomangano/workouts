@@ -275,9 +275,14 @@ for (const engine of [chromium, webkit]) {
       await button("Salva scheda").click();
       await heading("Scheda creata!").waitFor();
       assert.deepEqual(await counts(page), [1, 1, 1]);
-      await page.getByText("Forza", { exact: true }).waitFor();
+      const summaryUrl = page.url();
+      assert.equal(summaryUrl, base + "workout-plans/new");
       await button("Attiva scheda").click();
-      await page.getByText("Scheda corrente", { exact: true }).waitFor();
+      await page.getByText("Attiva", { exact: true }).waitFor();
+      await heading("Riepilogo scheda").waitFor();
+      assert.equal(page.url(), summaryUrl);
+      assert.equal(await page.getByRole("navigation", { name: "Navigazione principale" }).count(), 0);
+      assert.equal(await button("Salva scheda").count(), 0);
       const dates = await page.evaluate(async () => {
         const { db } = await import("/src/db/database.ts");
         const { workoutSessionApi } = await import("/src/apis/workout-session.ts");
@@ -296,6 +301,8 @@ for (const engine of [chromium, webkit]) {
         return { before, first, after };
       });
       assert.deepEqual(dates, { before: undefined, first: "2026-03-29", after: "2026-03-29" });
+      await page.getByRole("link", { name: "Chiudi", exact: true }).click();
+      await page.getByRole("link", { name: /Scheda prova/ }).click();
       await page.getByRole("link", { name: "Modifica scheda", exact: true }).click();
       await page.getByLabel("Nome", { exact: true }).fill("Scheda prova modificata");
       await expectKeyboardLayout(page, page.getByLabel("Nome", { exact: true }));
@@ -344,6 +351,9 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await button("Attiva scheda").isDisabled(), true);
       await button("Non ora").click();
       assert.equal(await heading("Scheda creata!").count(), 0);
+      await heading("Riepilogo scheda").waitFor();
+      assert.equal(page.url(), base + "workout-plans/new");
+      assert.equal(await page.getByRole("link", { name: "Torna alla Home" }).count(), 1);
       assert.deepEqual(await counts(page), [2, 2, 2]);
       const existing = await page.evaluate(async () => {
         const { db } = await import("/src/db/database.ts");

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import { CheckCircle2, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { WeeklySchedule, WorkoutListHeading, WorkoutPlanInformation, WorkoutRowText } from "../../components/shared/WorkoutPlanOverview";
 import { planAddClass, planIconClass, planPrimaryClass, workoutRowClass } from "../../components/shared/workout-plan-styles";
@@ -10,8 +10,6 @@ import type {
   Workout,
   WorkoutPlan as WorkoutPlanEntity,
 } from "../../db";
-
-import { ActivationSheet } from "./ActivationSheet";
 
 function formatDate(value: string): string {
   const [year, month, day] = value.split("-").map(Number);
@@ -25,37 +23,6 @@ function formatDate(value: string): string {
 
 export function WorkoutPlan() {
   const { id } = useParams<{ id: string }>();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [showActivation, setShowActivation] = useState(() => Boolean(id && location.state?.offerActivation === id));
-  const [previousActiveName, setPreviousActiveName] = useState<string>();
-  const [checkingActive, setCheckingActive] = useState(showActivation);
-  const [activeCheckFailed, setActiveCheckFailed] = useState(false);
-  const detailContent = useRef<HTMLDivElement>(null);
-  const [activationError, setActivationError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (id && location.state?.offerActivation === id) {
-      void navigate(location.pathname, { replace: true, state: null });
-    }
-  }, [id, location.pathname, location.state, navigate]);
-
-  useEffect(() => {
-    if (!showActivation) return;
-    let cancelled = false;
-    void workoutPlanApi.getActive().then((active) => {
-      if (!cancelled) setPreviousActiveName(active?.id === id ? undefined : active?.name);
-    }).catch(() => {
-      if (!cancelled) {
-        setActiveCheckFailed(true);
-        setActivationError("Impossibile verificare la scheda corrente. Riprova dal dettaglio.");
-      }
-    }).finally(() => {
-      if (!cancelled) setCheckingActive(false);
-    });
-    return () => { cancelled = true; };
-  }, [id, showActivation]);
-
   const [plan, setPlan] = useState<WorkoutPlanEntity | null>(null);
   const [workouts, setWorkouts] = useState<(Workout & { exerciseCount: number })[]>([]);
 
@@ -120,23 +87,19 @@ export function WorkoutPlan() {
     };
   }, [id, loadPlan]);
 
-  const handleActivate = async (fromSheet = false) => {
+  const handleActivate = async () => {
     if (!id || isActivating) return;
 
     setIsActivating(true);
     setError(null);
 
-    setActivationError(null);
     try {
       await workoutPlanApi.activate(id);
-      if (fromSheet) setShowActivation(false);
-
       const updated = await workoutPlanApi.getById(id);
       if (updated) setPlan(updated);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Impossibile attivare la scheda.";
-      if (fromSheet) setActivationError(message);
-      else setError(message);
+      setError(message);
     } finally {
       setIsActivating(false);
     }
@@ -189,7 +152,7 @@ export function WorkoutPlan() {
   }
 
   return (
-    <div ref={detailContent} tabIndex={-1} className="mx-auto w-full min-w-0 space-y-6 px-4 pt-2 pb-36 text-text-primary outline-none">
+    <div className="mx-auto w-full min-w-0 space-y-6 px-4 pt-2 pb-36 text-text-primary">
       <section className="space-y-3">
         {plan.isActive && <p className="flex items-center gap-2 text-sm font-medium text-primary"><CheckCircle2 size={18} aria-hidden="true" />Scheda corrente</p>}
         <WorkoutPlanInformation goal={plan.goal} duration={plan.durationWeeks} timing={plan.startDate ? `Dal ${formatDate(plan.startDate)}` : "Da iniziare"} />
@@ -227,11 +190,6 @@ export function WorkoutPlan() {
       )}
       {error && <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}
 
-      {showActivation && (
-        <ActivationSheet onClose={() => setShowActivation(false)} onActivate={() => void handleActivate(true)}
-          busy={isActivating} activeName={previousActiveName} canActivate={workouts.some((workout) => workout.weekdays.length > 0)}
-          checking={checkingActive || activeCheckFailed} error={activationError} onFocusReturn={() => detailContent.current?.focus()} />
-      )}
     </div>
   );
 }

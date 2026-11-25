@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownUp } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
-import { createPath, useBlocker, useLocation, useNavigate, useResolvedPath } from "react-router-dom";
+import { createPath, Link, useBlocker, useLocation, useResolvedPath } from "react-router-dom";
 import { FormViewport } from "../../components/layout/FormViewport";
 import { AppHeader } from "../../components/layout/AppHeader";
 import { DEFAULT_SETTINGS, settingsApi } from "../../apis/settings";
 import { suggestPlanName, workoutPlanApi } from "../../apis/workout-plan";
-import type { AppSettings, Exercise } from "../../db";
+import type { AppSettings, Exercise, WorkoutPlan } from "../../db";
 import { daysLabel, type Duration, type WorkoutPlanGoal } from "../../constants/workout-plan";
+import { ActivationSheet } from "../../components/shared/ActivationSheet";
 import { planPrimaryClass, planSecondaryClass } from "../../components/shared/workout-plan-styles";
 import { PlanDetailsStep, WorkoutDetailsStep } from "./DetailsSteps";
 import { ExerciseSelectionStep } from "./ExerciseSelectionStep";
@@ -37,7 +38,6 @@ function nextWorkout(workouts: DraftWorkout[]): DraftWorkout {
 }
 
 export default function WorkoutPlanWizard() {
-  const navigate = useNavigate();
   const { state } = useLocation();
   const returnTo: unknown = state?.returnTo;
   const origin = typeof returnTo === "string" && returnTo.startsWith("/") &&
@@ -60,12 +60,16 @@ export default function WorkoutPlanWizard() {
   const [currentId, setCurrentId] = useState<string>();
   const [planFromSummary, setPlanFromSummary] = useState(false);
   const [workoutFromSummary, setWorkoutFromSummary] = useState(false);
+  const [savedPlan, setSavedPlan] = useState<WorkoutPlan>();
+  const [showActivation, setShowActivation] = useState(false);
+  const [activationCheck, setActivationCheck] = useState<{ name?: string; error?: string }>();
+  const [activationError, setActivationError] = useState<string | null>(null);
+  const [activating, setActivating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const [loadError, setLoadError] = useState<string>();
   const [loadAttempt, setLoadAttempt] = useState(0);
   const savingRef = useRef(false);
-  const allowExit = useRef(false);
   const lastBlock = useRef<ReturnType<typeof useBlocker>>(undefined);
   const content = useRef<HTMLElement>(null);
   const previousStep = useRef<Step>("plan");
@@ -79,7 +83,7 @@ export default function WorkoutPlanWizard() {
 
   const blocker = useBlocker(({ historyAction, nextLocation }) => {
     const closing = historyAction === "REPLACE" && createPath(nextLocation) === closePath;
-    return !allowExit.current && (savingRef.current || (dirty && !closing));
+    return savingRef.current || (!savedPlan && dirty && !closing);
   });
 
   useEffect(() => {
@@ -114,6 +118,17 @@ export default function WorkoutPlanWizard() {
     scroller?.scrollTo(0, 0);
     content.current?.focus({ preventScroll: true });
   }, [step]);
+
+  useEffect(() => {
+    if (!showActivation) return;
+    let disposed = false;
+    void workoutPlanApi.getActive().then((active) => {
+      if (!disposed) setActivationCheck({ name: active?.name });
+    }).catch(() => {
+      if (!disposed) setActivationCheck({ error: "Impossibile verificare la scheda corrente." });
+    });
+    return () => { disposed = true; };
+  }, [showActivation]);
 
   function go(next: Step) {
     setReordering(false);
@@ -198,7 +213,7 @@ export default function WorkoutPlanWizard() {
   }
 
   async function save() {
-    if (savingRef.current) return;
+    if (savingRef.current || savedPlan) return;
     savingRef.current = true;
     setSaving(true);
     setError(undefined);
@@ -213,12 +228,30 @@ export default function WorkoutPlanWizard() {
           })),
         })),
       });
-      allowExit.current = true;
-      await navigate(`/workout-plans/${plan.id}`, { replace: true, state: { offerActivation: plan.id } });
+      setSavedPlan(plan);
+      setShowActivation(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Impossibile salvare la scheda.");
+    } finally {
       savingRef.current = false;
       setSaving(false);
+    }
+  }
+
+  async function activateSavedPlan() {
+    if (!savedPlan || savingRef.current) return;
+    savingRef.current = true;
+    setActivating(true);
+    setActivationError(null);
+    try {
+      await workoutPlanApi.activate(savedPlan.id);
+      setSavedPlan({ ...savedPlan, isActive: true });
+      setShowActivation(false);
+    } catch (reason) {
+      setActivationError(reason instanceof Error ? reason.message : "Impossibile attivare la scheda.");
+    } finally {
+      savingRef.current = false;
+      setActivating(false);
     }
   }
 
@@ -257,7 +290,7 @@ export default function WorkoutPlanWizard() {
   return (
     <FormViewport className="mx-auto flex h-dvh w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
       <AppHeader title={step === "workout" && current && workouts.some(({ id }) => id === current.id) ? "Modifica allenamento" : titles[step]}
-        closeTo={origin} onBack={step === "plan" ? undefined : back} navigationDisabled={saving} />
+        closeTo={origin} onBack={step === "plan" || savedPlan ? undefined : back} navigationDisabled={saving} />
 
       <main ref={content} data-form-scroll={isSelecting ? undefined : ""} inert={saving} tabIndex={-1}
         aria-label={titles[step]}
@@ -292,7 +325,7 @@ export default function WorkoutPlanWizard() {
               )}
               {step === "selection" && current && <ExerciseSelectionStep selected={current.exercises.map(({ exercise }) => exercise)} onSelect={selectExercise} />}
               {step === "configuration" && current && <ExerciseConfigurationStep exercises={current.exercises} settings={settings} reordering={reordering} onRemove={removeExercise} onChange={updateExercises} onAdd={() => go("selection")} />}
-              {step === "summary" && <PlanSummaryStep name={name.trim() || suggestedName} duration={durationWeeks} goal={goal} workouts={workouts}
+              {step === "summary" && <PlanSummaryStep name={savedPlan?.name ?? (name.trim() || suggestedName)} duration={durationWeeks} goal={goal} workouts={workouts} readOnly={Boolean(savedPlan)} active={savedPlan?.isActive}
                 onPlan={() => { setPlanFromSummary(true); go("plan"); }}
                 onAdd={() => openNewWorkout(true)}
                 onEdit={(id) => { const workout = workouts.find((item) => item.id === id); if (workout) openWorkout(workout, true); }}
@@ -309,15 +342,28 @@ export default function WorkoutPlanWizard() {
         )}
         {error && <p role="alert" className="mb-2 text-sm text-danger">{error}</p>}
         {step === "selection" && <p aria-live="polite" className="mb-2 text-center text-xs text-text-secondary">{selected === 1 ? "1 esercizio selezionato" : `${selected} esercizi selezionati`}</p>}
-        <button type="button" disabled={disabled}
+        {savedPlan ? (
+          <Link to="/" replace className={planPrimaryClass}>Torna alla Home</Link>
+        ) : <button type="button" disabled={disabled}
           onPointerDown={() => {
             if (step === "configuration" && document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
           }}
           onClick={continueStep}
           className={planPrimaryClass}>
           {buttonLabel}
-        </button>
+        </button>}
       </footer>
+      {showActivation && savedPlan && (
+        <ActivationSheet
+          onClose={() => setShowActivation(false)}
+          onActivate={() => void activateSavedPlan()}
+          busy={activating} activeName={activationCheck?.name}
+          canActivate={workouts.some((workout) => workout.weekdays.length > 0)}
+          checking={!activationCheck || Boolean(activationCheck.error)}
+          error={activationError ?? activationCheck?.error ?? null}
+          onFocusReturn={() => content.current?.focus({ preventScroll: true })}
+        />
+      )}
     </FormViewport>
   );
 }

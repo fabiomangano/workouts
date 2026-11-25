@@ -87,7 +87,7 @@ Riusare `AppHeader`, `AppLogo` e `Breadcrumbs` per gli elementi di layout. Per i
 
 - `/workout-plans/new` monta la feature in `src/features/workout-plan-wizard/` fuori da `AppShell`. Riusa `AppHeader`, con layout autonomo, footer persistente, viewport dinamico e safe area. I cinque step condividono una bozza React locale. La freccia cambia step, mentre X e Indietro del browser possono uscire dal wizard. `useBlocker` protegge la bozza nelle navigazioni gestite dal router. Un refresh o la chiusura dell’app perde la bozza.
 - I form del wizard leggono il catalogo e le impostazioni locali. Gli ID temporanei, l’ordine, le serie e gli altri valori restano in memoria fino a **Salva scheda**. L’abbandono scarta la bozza.
-- `workoutPlanApi.createWithWorkouts` valida l’aggregato e usa una transazione su schede, allenamenti, configurazioni e catalogo. Salva la scheda inattiva e senza `startDate`. Il dettaglio ordinario riceve l’offerta di attivazione una sola volta e usa `workoutPlanApi.activate` come operazione separata.
+- `workoutPlanApi.createWithWorkouts` valida l’aggregato e usa una transazione su schede, allenamenti, configurazioni e catalogo. Salva la scheda inattiva e senza `startDate`. Il riepilogo offre l’attivazione tramite `workoutPlanApi.activate` come operazione separata. Dopo la scelta di attivare o rimandare, il riepilogo resta visibile in sola lettura e offre «Torna alla Home».
 - La prima sessione completata valorizza `startDate` con la data locale del suo inizio, nella stessa transazione del completamento. Attivare e disattivare conserva il valore. La finestra di calendario usa `durationWeeks` e termina prima del giorno corrispondente dopo il numero di settimane impostato. Il record non contiene una data di fine.
 
 ## Backup e ripristino
