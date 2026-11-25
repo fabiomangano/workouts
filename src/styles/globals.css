@@ -71,3 +71,13 @@
     font-size: max(1rem, var(--text-base));
   }
 }
+
+/* Paint the standalone backdrop through the viewport without resizing the
+   content shell or changing the safe-area inset reserved by BottomNav. */
+[data-app-standalone] .app-viewport-backdrop {
+  position: fixed;
+  inset: 0;
+  max-width: calc(var(--spacing) * 107.5);
+  min-height: 100lvh;
+  margin-inline: auto;
+}

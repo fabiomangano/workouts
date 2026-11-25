@@ -24,8 +24,8 @@ export default defineConfig({
         scope: "/",
         display: "standalone",
         orientation: "portrait-primary",
-        background_color: "#080909",
-        theme_color: "#080909",
+        background_color: "#090a09",
+        theme_color: "#090a09",
         icons: [
           { src: "/workouts-icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "/workouts-icon-512.png", sizes: "512x512", type: "image/png" },

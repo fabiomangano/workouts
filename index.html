@@ -21,21 +21,72 @@
     <link rel="icon" type="image/svg+xml" href="/workouts-logo.svg" />
 
     <link rel="apple-touch-icon" sizes="180x180" href="/workouts-apple-touch-icon.png" />
-    <meta name="theme-color" content="#080909" />
 
-    <!-- Preload home background -->
-    <link
-      rel="preload"
-      as="image"
-      href="/images/woman-squat.jpg"
-      fetchpriority="high"
-    />
+    <style>
+      html {
+        background-color: var(--color-app-bg, #090a09);
+      }
+      body, #root {
+        min-height: 100vh;
+        min-height: 100dvh;
+      }
+      body {
+        margin: 0;
+      }
+      #startup-feedback {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: var(--color-primary, #c6ff00);
+      }
+      #startup-feedback:not([data-show-logo]) svg {
+        visibility: hidden;
+      }
+    </style>
 
     <title>Workouts</title>
   </head>
 
   <body>
+    <div id="startup-feedback" role="status" aria-label="Avvio di Workouts">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="72" height="72" aria-hidden="true">
+        <g transform="translate(60 60) scale(.9) rotate(-35) translate(-60 -60)" fill="currentColor">
+          <rect x="14" y="36" width="11" height="48" rx="3"/>
+          <rect x="31" y="24" width="16" height="72" rx="3"/>
+          <rect x="47" y="54" width="26" height="12"/>
+          <rect x="73" y="24" width="16" height="72" rx="3"/>
+          <rect x="95" y="36" width="11" height="48" rx="3"/>
+        </g>
+      </svg>
+    </div>
     <div id="root"></div>
+    <script>
+      const startupTrace = new URLSearchParams(location.search).get("startupTrace");
+      let traceStartup = startupTrace === "1";
+      try {
+        if (startupTrace === "1") localStorage.setItem("workouts.startupTrace", "1");
+        if (startupTrace === "0") localStorage.removeItem("workouts.startupTrace");
+        if (startupTrace === null) traceStartup = localStorage.getItem("workouts.startupTrace") === "1";
+      } catch {
+        // Storage access is optional for diagnostics.
+      }
+      const feedback = document.getElementById("startup-feedback");
+      const logoTimer = window.setTimeout(() => {
+        feedback.setAttribute("data-show-logo", "");
+        if (traceStartup) performance.mark("workouts.startup.static-logo-visible");
+      }, 300);
+      feedback.addEventListener("workouts:bootstrap-ready", () => window.clearTimeout(logoTimer), { once: true });
+      if (traceStartup) {
+        performance.mark("workouts.startup.html-inline");
+        window.addEventListener("pageshow", (event) => {
+          performance.mark(event.persisted ? "workouts.startup.pageshow-restored" : "workouts.startup.pageshow");
+        });
+        document.addEventListener("visibilitychange", () => {
+          performance.mark("workouts.startup.visibility-" + document.visibilityState);
+        });
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

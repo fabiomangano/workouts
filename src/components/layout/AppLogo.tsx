@@ -1,13 +1,11 @@
 interface AppLogoProps {
   size?: number;
   className?: string;
-  animated?: boolean;
 }
 
 export function AppLogo({
   size = 28,
   className = "",
-  animated = false,
 }: AppLogoProps) {
   return (
     <img
@@ -16,7 +14,7 @@ export function AppLogo({
       height={size}
       alt=""
       aria-hidden="true"
-      className={`${className}${animated ? " pump-logo" : ""}`}
+      className={className}
     />
   );
 }

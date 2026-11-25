@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import type { Workout, WorkoutPlan, WorkoutSession } from "../../db";
@@ -9,6 +9,7 @@ import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 
 import { PageBackground } from "./PageBackground";
 import { NoWorkoutPlan } from "./NoWorkoutPlan";
+import { startupFirstMark, startupMark, startupMeasure } from "../../utils/startup-performance";
 import { ActiveWorkout } from "./ActiveWorkout";
 
 type HomeData = {
@@ -41,9 +42,15 @@ export function Home() {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useLayoutEffect(() => {
+    startupFirstMark("home-first-commit");
+    if (!loading) startupFirstMark(error ? "home-error-commit" : "home-ready-commit");
+  }, [loading, error]);
+
   useEffect(() => {
     let cancelled = false;
     async function loadHome() {
+      const started = startupMark("home-data-start");
       try {
         const activeSession = await workoutSessionApi.getInProgress();
         const activePlan = await workoutPlanApi.getActive();
@@ -85,6 +92,7 @@ export function Home() {
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Impossibile caricare l'allenamento.");
       } finally {
+        startupMeasure("home-data", started);
         if (!cancelled) setLoading(false);
       }
     }

@@ -1,6 +1,7 @@
 /// <reference types="vite-plugin-pwa/client" />
 import { useSyncExternalStore } from "react";
 import { registerSW } from "virtual:pwa-register";
+import { startupMark, startupMeasure } from "../../utils/startup-performance";
 
 type Status = "idle" | "checking" | "current" | "available" | "offline" | "error" | "unsupported";
 type UpdateState = { status: Status; available: boolean; deferred: boolean; manual: boolean };
@@ -31,16 +32,19 @@ function showAvailable() {
   publish({ status: "available", available: true });
 }
 
+const swStarted = startupMark("sw-registration-start");
 const activateWaitingWorker = registerSW({
   immediate: true,
   onNeedRefresh: showAvailable,
   // A controller change elsewhere must never reload this document.
   onNeedReload: () => {},
   onRegisteredSW: (_url, result) => {
+    startupMeasure("sw-registration", swStarted);
     registration = result;
     if (result?.waiting && navigator.serviceWorker.controller) showAvailable();
   },
   onRegisterError: () => {
+    startupMeasure("sw-registration-error", swStarted);
     registrationFailed = true;
     publish({ status: "error" });
   },

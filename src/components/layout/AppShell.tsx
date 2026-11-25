@@ -182,7 +182,7 @@ export function AppShell() {
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
 
   return (
-    <div className={`w-full max-w-full overflow-x-clip bg-app-bg ${boundedContent ? "h-dvh" : "min-h-screen"}`}>
+    <div data-app-standalone={isStandalone ? "" : undefined} className={`w-full max-w-full overflow-x-clip bg-app-bg ${boundedContent ? "h-dvh" : "min-h-screen"}`}>
       <FormViewport enabled={isFormFlow || isActiveSession} className={`relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow || boundedContent ? "h-dvh" : "min-h-screen"}`}>
         {!isActiveSession && <AppHeader
           title={currentPage.title}

@@ -18,7 +18,7 @@ Workouts è un diario personale di allenamento. La SPA gestisce catalogo eserciz
 - Tailwind CSS 4 tramite il plugin Vite. Lucide React fornisce icone. Il manifest delle dipendenze include anche primitive Radix UI, Motion, Recharts, `clsx` e `tailwind-merge`.
 - IndexedDB tramite Dexie 4, con `dexie-react-hooks` per le query reattive. UUID v4 per gli ID generati dalle API, Zod per la validazione dei backup e JSZip per gli archivi.
 - `src/main.tsx` avvia l'inizializzazione del DB e monta React in `StrictMode`. `src/App.tsx` definisce le rotte.
-- `src/pages/` raggruppa le viste per funzionalità, di norma con un componente TSX e un `index.tsx` che lo riesporta. `src/components/layout/` contiene shell, header, navigazione e splash. `src/components/shared/` raccoglie soprattutto componenti per foto e video degli esercizi.
+- `src/pages/` raggruppa le viste per funzionalità, di norma con un componente TSX e un `index.tsx` che lo riesporta. `src/components/layout/` contiene shell, header e navigazione. `src/components/shared/` raccoglie soprattutto componenti per foto e video degli esercizi.
 - `src/apis/` contiene le operazioni applicative locali, incluse regole di dominio e transazioni. `src/db/` contiene tipi, schema e inizializzazione. `src/data/` contiene il catalogo incorporato e `src/constants/` le costanti del dominio esercizi.
 - `src/hooks/` contiene logica React riutilizzabile. `src/utils/` contiene helper per immagini, video, download e backup. `src/schemas/` contiene gli schemi Zod del backup. Gli asset statici sono in `public/`, gli stili di base in `src/styles/` e la configurazione di build, PWA e test in `vite.config.ts`.
 
@@ -39,7 +39,7 @@ Workouts è un diario personale di allenamento. La SPA gestisce catalogo eserciz
 
 - Le API gestiscono le relazioni con ID e applicano le regole di dominio. L'attivazione di una scheda disattiva le altre nella stessa transazione, richiede almeno un allenamento programmato, impedisce sovrapposizioni dei giorni e richiede esercizi per ciascun allenamento programmato. La rimozione di una scheda elimina allenamenti e configurazioni, scollega le sessioni storiche e si ferma se trova una sessione in corso.
 - Le serie memorizzano il peso in chilogrammi, con `null` per un peso non specificato. I recuperi sono in secondi. I timestamp sono stringhe ISO e `scheduledDate` usa una data di calendario `YYYY-MM-DD`.
-- `initializeDatabase` apre il DB e delega a `src/db/catalog-migrations.ts`. Il catalogo ufficiale parte dalla v1 con 99 esercizi. Le migrazioni incrementali in `src/data/exercises/versions/` aggiornano dati e versione nella stessa transazione. La splash attende il completamento. I builtin sono di sola lettura e si possono duplicare come custom. Gli archiviati restano disponibili tramite i riferimenti esistenti.
+- `initializeDatabase` apre il DB e delega a `src/db/catalog-migrations.ts`. Il catalogo ufficiale parte dalla v1 con 99 esercizi. Le migrazioni incrementali in `src/data/exercises/versions/` aggiornano dati e versione nella stessa transazione. Il bootstrap attende il completamento prima di montare il router. I builtin sono di sola lettura e si possono duplicare come custom. Gli archiviati restano disponibili tramite i riferimenti esistenti.
 
 ## Convenzioni di sviluppo
 
@@ -71,7 +71,7 @@ Usare `src/styles/theme.css` per palette, tipografia e raggi e la scala di spazi
 | raggi `card`, `control` | `1.25rem`, `0.875rem` |
 | testo da `xs` a `4xl` | `0.75rem`, `0.875rem`, `1rem`, `1.25rem`, `1.5625rem`, `1.9375rem`, `2.4375rem`, `3.0625rem` |
 
-La famiglia sans parte da Inter, con fallback di sistema e nessun caricamento esplicito di Inter nel progetto. Il layout è mobile-first e centrato con larghezza massima nella shell. Gli effetti condivisi includono `.surface-glass`, `.glow-primary` e `.bottom-navigation`. Alcune superfici e lo splash usano valori inline o letterali.
+La famiglia sans parte da Inter, con fallback di sistema e nessun caricamento esplicito di Inter nel progetto. Il layout è mobile-first e centrato con larghezza massima nella shell. Gli effetti condivisi includono `.surface-glass`, `.glow-primary` e `.bottom-navigation`.
 
 Riusare `AppHeader`, `AppLogo` e `Breadcrumbs` per gli elementi di layout. Per i media degli esercizi, partire da `ExerciseMedia`, `ExerciseVideoPreview`, `ExerciseVideoOverlay`, `ExerciseVideoPlayer` e `PhotoCredit`. Le viste compongono card e controlli con utility Tailwind e token semantici.
 
@@ -100,8 +100,8 @@ Riusare `AppHeader`, `AppLogo` e `Breadcrumbs` per gli elementi di layout. Per i
 
 - `vite-plugin-pwa` genera manifest e service worker in build, con registrazione `prompt` da `src/features/pwa/`. L'aggiornamento richiede conferma, attende che le attività protette siano concluse e si blocca quando sono aperti altri client dello stesso scope. Il manifest usa `display: standalone`, `start_url: /`, `scope: /` e icone PNG da 192 e 512 px, con variante maskable.
 - Workbox configura il precache per JS, CSS, HTML, SVG, PNG, WebP e ICO, con `navigateFallback: /index.html`. I dati utente e le immagini caricate restano in IndexedDB. Il catalogo incorporato arriva con il bundle. Le funzioni locali dipendono dalla disponibilità del DB e, per il caricamento offline dell'app, da un precache già popolato. Il codice non configura un backend, sincronizzazione o cache a runtime.
-- I video YouTube e TikTok e le miniature YouTube richiedono rete. Anche la foto locale della Home, `public/images/woman-squat.jpg`, è esclusa dai glob di precache malgrado il preload HTML.
-- `index.html` imposta `viewport-fit=cover`, la modalità web app Apple, la status bar `black-translucent` e l'Apple touch icon. Shell, navigazione e overlay usano gli inset superiori o inferiori con `env(safe-area-inset-*)`. `useStandalone` riconosce sia `navigator.standalone` sia `display-mode: standalone`. Lo splash in modalità installata rispetta `prefers-reduced-motion`.
+- I video YouTube e TikTok e le miniature YouTube richiedono rete. Gli sfondi locali della Home sono inclusi nel precache e richiesti dalla pagina quando servono.
+- `index.html` imposta `viewport-fit=cover`, la modalità web app Apple, la status bar `black-translucent` e l'Apple touch icon. Il colore di fondo del documento è disponibile prima di React. Gli inset di safe area posizionano il contenuto interattivo e lo sfondo standalone resta indipendente dalla shell. `useStandalone` riconosce sia `navigator.standalone` sia `display-mode: standalone`. Il marchio statico inline si mostra dopo 300 ms solo se il bootstrap è ancora in corso. La Home fa parte del bundle iniziale, le altre pagine sono caricate in lazy loading.
 - I test WebKit verificano operazioni sul DB e sul backup a livello browser. La configurazione non include controlli end-to-end per installazione, safe area o avvio offline su un dispositivo iOS.
 
 ## Comandi e verifiche
@@ -124,7 +124,7 @@ Vitest seleziona `src/**/*.test.ts`; le suite coprono IndexedDB, rollback, inizi
 ## Incongruenze rilevate
 
 - **Versionamento.** App, schema Dexie, catalogo e backup hanno versioni indipendenti. Il README documenta la baseline, le release e la verifica della PWA su iPhone.
-- **Avvio.** `main.tsx` avvia l'inizializzazione senza attenderla prima del render. In caso di errore, il bootstrap scrive in console. Lo splash è temporizzato e non rappresenta lo stato di inizializzazione.
+- **Avvio.** `AppBootstrap` attende IndexedDB e il catalogo prima di montare il router. In caso di errore mostra una schermata con un nuovo tentativo. La diagnostica temporanea si attiva con `?startupTrace=1` e si disattiva con `?startupTrace=0`.
 - **Feedback incompleto.** `useExercises` espone `error` e `isLoadingMore`, ma restituisce sempre `null` e `false` per quei campi. Le sezioni della lista dedicate a questi stati non ricevono indicazioni dall'hook. In `Settings`, un errore nel caricamento iniziale può lasciare visibile anche il messaggio «Caricamento...».
 - **Aspetto PWA.** `index.html` contiene due meta `theme-color` con valori diversi. Il manifest usa `#080909`, mentre il token `app-bg` usa `#090a09`.
 - **Documentazione e confini.** `src/utils/index.ts` riesporta un helper da `src/db/__tests__/`.

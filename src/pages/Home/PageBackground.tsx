@@ -17,7 +17,7 @@ export function PageBackground({
   imageClassName = "",
 }: BackgroundProps) {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div aria-hidden="true" className="app-viewport-backdrop pointer-events-none absolute inset-0 overflow-hidden">
       <img
         src={src}
         alt=""

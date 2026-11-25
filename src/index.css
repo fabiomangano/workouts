@@ -5,19 +5,9 @@
 @import "./styles/effects.css";
 
 html {
-  min-height: 100%;
-  background-color: var(--color-app-bg);
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  min-height: 100%;
-  margin: 0;
-  background-color: var(--color-app-bg);
   color: var(--color-text-primary);
-}
-
-#root {
-  min-height: 100%;
-  background-color: var(--color-app-bg);
 }

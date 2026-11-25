@@ -1,13 +1,17 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { SplashScreen } from "./components/layout/SplashScreen";
+import { AppBootstrap } from "./AppBootstrap";
 import App from './App.tsx'
 
-import { initializeDatabase } from "./db/initialize";
+import { startupMark, startupMeasureFrom } from "./utils/startup-performance";
+
+startupMark("entry-module");
+startupMeasureFrom("html-to-entry-module", "html-inline");
+startupMark("react-render-requested");
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <SplashScreen initialize={initializeDatabase}><App /></SplashScreen>
+    <AppBootstrap><App /></AppBootstrap>
   </StrictMode>,
 )

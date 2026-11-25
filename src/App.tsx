@@ -2,9 +2,9 @@ import { lazy, Suspense } from "react";
 import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider } from "react-router-dom";
 import { PwaUpdateLayout } from "./features/pwa/PwaUpdateLayout";
 import { AppShell } from "./components/layout";
+import { Home } from "./pages/Home";
 
 
-const Home = lazy(() => import("./pages/Home").then((m) => ({ default: m.Home })));
 const Exercises = lazy(() => import("./pages/Exercises").then((m) => ({ default: m.Exercises })));
 const WorkoutPlans = lazy(() => import("./pages/WorkoutPlans").then((m) => ({ default: m.WorkoutPlans })));
 const WorkoutPlan = lazy(() => import("./pages/WorkoutPlan").then((m) => ({ default: m.WorkoutPlan })));
@@ -24,12 +24,20 @@ const WorkoutPlanWizard = lazy(() => import("./features/workout-plan-wizard/Work
 
 const WorkoutExerciseEditor = lazy(() => import("./features/workout-plan-wizard/WorkoutExerciseEditor"));
 
+function RouteLoading() {
+  return (
+    <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-2 bg-app-bg text-sm text-text-secondary">
+      <span>Caricamento…</span>
+    </div>
+  );
+}
+
 const router = createBrowserRouter(
   createRoutesFromElements(
     <Route element={<PwaUpdateLayout />}>
       <Route
         element={
-          <Suspense fallback={<div className="min-h-screen bg-app-bg" />}>
+          <Suspense fallback={<RouteLoading />}>
             <AppShell />
           </Suspense>
         }
@@ -54,12 +62,12 @@ const router = createBrowserRouter(
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="workout-plans/new" element={
-        <Suspense fallback={<div className="min-h-screen bg-app-bg" />}>
+        <Suspense fallback={<RouteLoading />}>
           <WorkoutPlanWizard />
         </Suspense>
       } />
       <Route path="workout-plans/:planId/workouts/:workoutId/configure" element={
-        <Suspense fallback={<div className="min-h-screen bg-app-bg" />}>
+        <Suspense fallback={<RouteLoading />}>
           <WorkoutExerciseEditor />
         </Suspense>
       } />
