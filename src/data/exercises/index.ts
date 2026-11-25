@@ -1,5 +1,7 @@
 import type { CatalogMigration } from "./types";
 import { v1 } from "./versions/v1";
+import { v2 } from "./versions/v2";
+import { v3 } from "./versions/v3";
 
-export const catalogMigrations: readonly CatalogMigration[] = [v1];
+export const catalogMigrations: readonly CatalogMigration[] = [v1, v2, v3];
 export const BUILTIN_CATALOG_VERSION = catalogMigrations.at(-1)?.version ?? 0;

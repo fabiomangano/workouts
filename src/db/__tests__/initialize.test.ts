@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { BUILTIN_CATALOG_VERSION } from "../../data/exercises";
+import { migrateCatalog } from "../catalog-migrations";
 import { v1 } from "../../data/exercises/versions/v1";
 import { createBackupApi } from "../../apis/backup";
 import { initializeDatabase } from "../initialize";
@@ -26,7 +28,7 @@ describe("initializeDatabase", () => {
     const exercises = await database.exercises.toArray();
 
     expect(settings).toBeDefined();
-    expect(settings?.builtinCatalogVersion).toBe(1);
+    expect(settings?.builtinCatalogVersion).toBe(BUILTIN_CATALOG_VERSION);
 
     expect(exercises).toHaveLength(builtinExercises.length);
 
@@ -34,6 +36,26 @@ describe("initializeDatabase", () => {
       const saved = await database.exercises.get(builtin.id);
 
       expect(saved).toMatchObject(builtin);
+    }
+  });
+
+  it("enriches all 99 v1 builtin exercises in place without changing their identity", async () => {
+    await migrateCatalog(database, [v1]);
+    const before = await database.exercises.toArray();
+    await initializeDatabase(database);
+    const after = await database.exercises.toArray();
+
+    expect(after).toHaveLength(99);
+    for (const [index, exercise] of after.entries()) {
+      const previous = before[index];
+      expect(exercise).toMatchObject({
+        id: previous.id, name: previous.name, source: previous.source, createdAt: previous.createdAt,
+        muscleGroup: previous.muscleGroup, equipment: previous.equipment, type: previous.type,
+      });
+      expect(exercise.instructions?.length).toBeGreaterThan(0);
+      expect(exercise.commonMistakes?.length).toBeGreaterThan(0);
+      expect(exercise.aliases?.length).toBeGreaterThan(0);
+      expect(exercise.videoUrl).toBe(exercise.id === "builtin-pull-up" ? "https://www.youtube.com/shorts/9rckBLbVe8c" : previous.videoUrl);
     }
   });
 
@@ -76,7 +98,7 @@ describe("initializeDatabase", () => {
 
     const settings = await database.appSettings.get("app");
 
-    expect(settings?.builtinCatalogVersion).toBe(1);
+    expect(settings?.builtinCatalogVersion).toBe(BUILTIN_CATALOG_VERSION);
   });
 
   it("rejects collisions in an unversioned database without overwriting existing exercises", async () => {
@@ -133,6 +155,6 @@ describe("initializeDatabase", () => {
 
     const settings = await database.appSettings.get("app");
 
-    expect(settings?.builtinCatalogVersion).toBe(1);
+    expect(settings?.builtinCatalogVersion).toBe(BUILTIN_CATALOG_VERSION);
   });
 });

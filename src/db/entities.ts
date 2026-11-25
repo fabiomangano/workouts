@@ -49,6 +49,9 @@ export interface Exercise {
   equipment: string;
   secondaryMuscles?: string[];
   description?: string;
+  instructions?: string[];
+  commonMistakes?: string[];
+  aliases?: string[];
   videoUrl?: string;
   imageId?: string;
   createdAt: string;

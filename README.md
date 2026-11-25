@@ -17,10 +17,10 @@ Diario di allenamento mobile-first. L'app usa IndexedDB per dati, impostazioni e
 | --- | --- | --- |
 | Applicazione | `package.json`, letta in build | 1.0.0 |
 | Schema IndexedDB | `src/db/database.ts` | 1 |
-| Catalogo predefinito | Ultima migrazione in `src/data/exercises/index.ts` | 1 |
+| Catalogo predefinito | Ultima migrazione in `src/data/exercises/index.ts` | 3 |
 | Formato di backup | `src/apis/backup.ts` | 5 |
 
-IndexedDB conserva l'ultima migrazione applicata in `appSettings.builtinCatalogVersion`. Un database nuovo parte da zero. Backup e aggiornamenti conservano i dati utente. L'app non può proteggere i dati dalla cancellazione dello storage.
+IndexedDB conserva l'ultima migrazione applicata in `appSettings.builtinCatalogVersion`. Un database nuovo parte da zero. La v1 contiene i 99 esercizi originali e la v2 li arricchisce in-place con dati tecnici e alias. Backup e aggiornamenti conservano i dati utente. L'app non può proteggere i dati dalla cancellazione dello storage.
 
 ### Aggiungere una migrazione al catalogo
 
@@ -35,7 +35,7 @@ Questa procedura riguarda esclusivamente ambienti di sviluppo con dati sacrifica
 
 1. Controlla l'origin e conserva separatamente eventuali dati utili, ad esempio esportando con la vecchia app prima di cambiare build. Gli archivi sperimentali non sono ripristinabili direttamente nella nuova baseline.
 2. Chiudi le altre schede o istanze di test. Negli strumenti di sviluppo del browser elimina manualmente **solo** IndexedDB `Workouts` dell'origin di sviluppo. L'operazione cancella definitivamente i dati locali di quell'ambiente.
-3. Riapri l'app. In Impostazioni verifica catalogo `1` e, nel catalogo esercizi, la disponibilità dei 99 builtin. Per testare aggiornamenti successivi usa questo stesso database.
+3. Riapri l'app. In Impostazioni verifica catalogo `3` e, nel catalogo esercizi, la disponibilità dei 99 builtin. Per testare aggiornamenti successivi usa questo stesso database.
 
 ### Ripristinare un backup
 

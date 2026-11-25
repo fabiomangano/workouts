@@ -4,6 +4,8 @@ import { BookOpen, ChevronDown, SquarePen } from "lucide-react";
 import { db, type SessionExercise } from "../../db";
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS } from "../../constants/exercise";
 import { Button } from "../../components/shared/Button";
+import { ExerciseTechnique } from "../../components/shared/ExerciseTechnique";
+import { hasExerciseTechnique } from "../../utils/exercise-technique";
 import { ExerciseMedia } from "../../components/shared/ExerciseMedia";
 
 export function SessionExerciseDetails({ exercise }: { exercise: SessionExercise }) {
@@ -13,7 +15,7 @@ export function SessionExerciseDetails({ exercise }: { exercise: SessionExercise
     catalog && (MUSCLE_GROUP_LABELS[catalog.muscleGroup] ?? catalog.muscleGroup),
     equipment && (EQUIPMENT_LABELS[equipment] ?? equipment),
   ].filter(Boolean).join(" · ");
-  const description = catalog?.description?.trim();
+
 
   return (
     <>
@@ -22,13 +24,13 @@ export function SessionExerciseDetails({ exercise }: { exercise: SessionExercise
         {metadata && <p className="mt-1 text-sm text-text-secondary">{metadata}</p>}
       </div>
       {catalog && <ExerciseMedia exercise={catalog} compact />}
-      {description && (
+      {catalog && hasExerciseTechnique(catalog) && (
         <details className="group rounded-control border border-border-subtle bg-surface">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
             <BookOpen size={16} aria-hidden="true" /> Descrizione e tecnica
             <ChevronDown size={16} aria-hidden="true" className="ml-auto group-open:rotate-180" />
           </summary>
-          <p className="whitespace-pre-wrap px-3 pb-3 text-sm text-text-secondary">{description}</p>
+          <div className="px-3 pb-3"><ExerciseTechnique exercise={catalog} /></div>
         </details>
       )}
       {exercise.notes?.trim() && (

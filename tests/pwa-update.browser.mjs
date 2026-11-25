@@ -62,7 +62,7 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
             const get = database.transaction("appSettings").objectStore("appSettings").get("app");
             const result = await new Promise((done) => { get.onsuccess = () => done(get.result); });
             database.close();
-            return result.weightIncrementKg === 3 && result.builtinCatalogVersion === 1;
+            return result.weightIncrementKg === 3 && result.builtinCatalogVersion === 3;
           });
           const other = await context.newPage();
           await other.goto(base + "/workout-plans/new");
@@ -85,7 +85,7 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
           await page.reload();
           await page.getByText("1.0.1", { exact: true }).waitFor();
           assert.equal(await page.getByRole("textbox", { name: "Peso", exact: true }).inputValue(), "3");
-          assert.equal(await page.locator("dt").filter({ hasText: "Versione catalogo" }).evaluate((node) => node.nextElementSibling.textContent), "1");
+          assert.equal(await page.locator("dt").filter({ hasText: "Versione catalogo" }).evaluate((node) => node.nextElementSibling.textContent), "3");
         } finally {
           await browser.close();
         }

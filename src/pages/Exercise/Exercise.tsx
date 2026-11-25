@@ -8,6 +8,8 @@ import type { Exercise as ExerciseModel } from "../../db";
 
 import { ExerciseTypeIcon } from "../../components/shared/ExerciseTypeIcon";
 import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
+import { ExerciseTechnique } from "../../components/shared/ExerciseTechnique";
+import { hasExerciseTechnique } from "../../utils/exercise-technique";
 import { ExerciseMedia } from "../../components/shared/ExerciseMedia";
 
 import {
@@ -133,14 +135,16 @@ export function Exercise() {
         </dl>
       )}
 
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold">Descrizione</h2>
-        <p className="whitespace-pre-line text-sm leading-relaxed text-text-secondary">
-          {exercise.description?.trim() || "Nessuna descrizione disponibile."}
-        </p>
-      </section>
+      {hasExerciseTechnique(exercise) && <ExerciseTechnique exercise={exercise} />}
 
-      <ExerciseMedia exercise={exercise} />
+      {exercise.aliases?.some((alias) => alias.trim()) && (
+        <section className="space-y-1">
+          <h3 className="text-sm font-semibold">Nomi alternativi</h3>
+          <p className="break-words text-sm text-text-secondary">{exercise.aliases.filter((alias) => alias.trim()).join(", ")}</p>
+        </section>
+      )}
+
+      {(exercise.videoUrl?.trim() || exercise.imageId) && <ExerciseMedia exercise={exercise} />}
 
       {duplicateError && <p role="alert" className="text-sm text-danger">Impossibile duplicare l’esercizio.</p>}
       {exercise.source === "builtin" ? (

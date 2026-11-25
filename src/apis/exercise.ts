@@ -16,7 +16,8 @@ export function matchesExerciseFilters(filters: ExerciseFilters) {
     (!type || exercise.type === type) &&
     (!muscleGroup || exercise.muscleGroup === muscleGroup) &&
     (!equipment || exercise.equipment === equipment) &&
-    (!search || exercise.name.toLocaleLowerCase().includes(search));
+    (!search || exercise.name.toLocaleLowerCase().includes(search) ||
+      Boolean(exercise.aliases?.some((alias) => alias.toLocaleLowerCase().includes(search))));
 }
 
 export interface ExercisePageParams {

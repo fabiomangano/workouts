@@ -30,6 +30,19 @@ const EXERCISE_TYPES: {
     { label: "Stretching", value: "stretching" },
   ];
 
+const techniqueFields = [
+  { key: "instructions", label: "Istruzioni di esecuzione" },
+  { key: "commonMistakes", label: "Errori comuni" },
+  { key: "aliases", label: "Nomi alternativi" },
+] as const;
+
+const emptyTechnique = { instructions: "", commonMistakes: "", aliases: "" };
+
+function parseLines(text: string): string[] | undefined {
+  const lines = [...new Set(text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean))];
+  return lines.length > 0 ? lines : undefined;
+}
+
 export function CreateEditExercise() {
   const { id } = useParams<{ id: string }>();
   const isEditing = Boolean(id);
@@ -58,6 +71,8 @@ export function CreateEditExercise() {
   const [image, setImage] = useState<Blob | undefined>();
   const [imageName, setImageName] = useState("");
   const [description, setDescription] = useState("");
+  const [technique, setTechnique] = useState(emptyTechnique);
+  const [secondaryMuscles, setSecondaryMuscles] = useState<string[]>([]);
 
   const [mediaOpen, setMediaOpen] = useState(false);
   const [descriptionOpen, setDescriptionOpen] = useState(false);
@@ -85,12 +100,18 @@ export function CreateEditExercise() {
       setEquipment(exercise.equipment ?? "");
       setVideoUrl(exercise.videoUrl ?? "");
       setDescription(exercise.description ?? "");
+      setSecondaryMuscles(exercise.secondaryMuscles ?? []);
+      setTechnique({
+        instructions: exercise.instructions?.join("\n") ?? "",
+        commonMistakes: exercise.commonMistakes?.join("\n") ?? "",
+        aliases: exercise.aliases?.join("\n") ?? "",
+      });
       setExistingImage(Boolean(exercise.imageId));
       setRemoveExistingImage(false);
       setImage(undefined);
       setImageName("");
       setMediaOpen(Boolean(exercise.videoUrl || exercise.imageId));
-      setDescriptionOpen(Boolean(exercise.description));
+      setDescriptionOpen(Boolean(exercise.description || exercise.secondaryMuscles?.length || techniqueFields.some(({ key }) => exercise[key]?.length)));
     }).catch(() => {
       if (!cancelled) setLoadError("Impossibile caricare l’esercizio.");
     }).finally(() => {
@@ -164,6 +185,10 @@ export function CreateEditExercise() {
         muscleGroup,
         equipment: equipment || "",
         description: description.trim() || undefined,
+        secondaryMuscles: secondaryMuscles.length > 0 ? secondaryMuscles : undefined,
+        instructions: parseLines(technique.instructions),
+        commonMistakes: parseLines(technique.commonMistakes),
+        aliases: parseLines(technique.aliases),
         videoUrl: videoUrl.trim() || undefined,
         image,
       };
@@ -467,13 +492,14 @@ export function CreateEditExercise() {
             {descriptionOpen && (
               <div
                 id="exercise-description-fields"
-                className="pb-5"
+                className="space-y-4 pb-5"
               >
+                <div>
                 <label
                   htmlFor="exercise-description"
                   className="mb-2 block text-sm text-text-secondary"
                 >
-                  Istruzioni di esecuzione
+                  Descrizione
                 </label>
 
                 <textarea
@@ -483,9 +509,33 @@ export function CreateEditExercise() {
                     setDescription(event.target.value)
                   }
                   placeholder="Descrivi come eseguire correttamente l'esercizio..."
-                  rows={5}
+                  rows={3}
                   className="block w-full resize-y rounded-control border border-border-subtle bg-surface px-4 py-3 text-base text-text-primary outline-none placeholder:text-text-secondary/70 focus:border-primary"
                 />
+                </div>
+                <fieldset className="space-y-2">
+                  <legend className="text-sm text-text-secondary">Muscoli secondari</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {Object.entries({ ...Object.fromEntries(secondaryMuscles.map((muscle) => [muscle, muscle])), ...MUSCLE_GROUP_LABELS }).map(([value, label]) => {
+                      const selected = secondaryMuscles.includes(value);
+                      return (
+                        <button key={value} type="button" aria-pressed={selected}
+                          onClick={() => setSecondaryMuscles((current) => selected ? current.filter((muscle) => muscle !== value) : [...current, value])}
+                          className={`min-h-11 rounded-full px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary ${selected ? "bg-primary text-app-bg" : "bg-surface-elevated text-text-secondary"}`}>
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+                {techniqueFields.map(({ key, label }) => (
+                  <div key={key}>
+                    <label htmlFor={`exercise-${key}`} className="mb-2 block text-sm text-text-secondary">{label}</label>
+                    <textarea id={`exercise-${key}`} value={technique[key]} rows={3} placeholder="Una voce per riga"
+                      onChange={(event) => setTechnique({ ...technique, [key]: event.currentTarget.value })}
+                      className="block w-full resize-y rounded-control border border-border-subtle bg-surface px-4 py-3 text-base text-text-primary outline-none focus:border-primary" />
+                  </div>
+                ))}
               </div>
             )}
           </section>

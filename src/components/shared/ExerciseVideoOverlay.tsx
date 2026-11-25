@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
+import { getYouTubeVideoId } from "../../utils/video";
 import { ExerciseVideoPlayer } from "./ExerciseVideoPlayer";
 
 interface ExerciseVideoOverlayProps {
@@ -124,7 +125,7 @@ export function ExerciseVideoOverlay({
           rel="noopener noreferrer"
           className="text-sm font-semibold text-primary"
         >
-          Apri video originale
+          {getYouTubeVideoId(url) ? "Apri su YouTube" : "Apri video originale"}
         </a>
       </footer>
     </div>,

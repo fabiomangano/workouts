@@ -2,13 +2,22 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import JSZip from "jszip";
 
 import { createBackupApi } from "../backup";
-import { createBackupFixture } from "../../db/__tests__/fixtures/backup";
+import { BUILTIN_CATALOG_VERSION } from "../../data/exercises";
+import { v1 } from "../../data/exercises/versions/v1";
+import { migrateCatalog } from "../../db/catalog-migrations";
+import { createBackupFixture as createBaseFixture } from "../../db/__tests__/fixtures/backup";
 import {
   createTestDatabase,
   deleteTestDatabase,
 } from "../../db/__tests__/helpers/database";
 import { seedDatabase } from "../../db/__tests__/helpers/seed";
 import type { AppDatabase } from "../../db/database";
+
+async function createBackupFixture() {
+  const fixture = await createBaseFixture();
+  fixture.appSettings[0].builtinCatalogVersion = BUILTIN_CATALOG_VERSION;
+  return fixture;
+}
 
 describe("backupApi", () => {
   let database: AppDatabase;
@@ -59,7 +68,7 @@ describe("backupApi", () => {
 
     // The backup must preserve the builtin catalog version.
     expect(data.appSettings).toHaveLength(1);
-    expect(data.appSettings[0].builtinCatalogVersion).toBe(1);
+    expect(data.appSettings[0].builtinCatalogVersion).toBe(BUILTIN_CATALOG_VERSION);
 
     // Image binaries must be stored separately from data.json.
     expect(data.exerciseImages).toEqual([
@@ -153,7 +162,7 @@ describe("backupApi", () => {
     const api = createBackupApi(database);
     const zip = await JSZip.loadAsync(await api.exportAll());
     const data = JSON.parse(await zip.file("data.json")!.async("string"));
-    data.appSettings[0].builtinCatalogVersion = scenario === "newer" ? 2 : 0;
+    data.appSettings[0].builtinCatalogVersion = scenario === "newer" ? BUILTIN_CATALOG_VERSION + 1 : 0;
     data.workoutPlans[0].name = "Incoming plan";
     if (scenario === "collision") data.exercises.push({ ...data.exercises[0], id: "builtin-bench-press" });
     zip.file("data.json", JSON.stringify(data));
@@ -161,7 +170,7 @@ describe("backupApi", () => {
 
     if (scenario === "older") {
       await api.restoreAll(incoming);
-      expect(await database.appSettings.get("app")).toMatchObject({ builtinCatalogVersion: 1 });
+      expect(await database.appSettings.get("app")).toMatchObject({ builtinCatalogVersion: BUILTIN_CATALOG_VERSION });
       expect(await database.exercises.get("builtin-bench-press")).toMatchObject({ source: "builtin" });
       expect((await database.workoutPlans.toArray())[0].name).toBe("Incoming plan");
     } else {
@@ -169,6 +178,24 @@ describe("backupApi", () => {
       expect(await database.workoutPlans.toArray()).toEqual(fixture.workoutPlans);
       expect(await database.exercises.toArray()).toEqual(fixture.exercises);
     }
+  });
+
+  it("upgrades a v1 backup and preserves technique fields on subsequent backup round trips", async () => {
+    await migrateCatalog(database, [v1]);
+    const api = createBackupApi(database);
+    const original = await api.exportAll();
+    await api.restoreAll(new File([original], "catalog-v1.zip"));
+    const enriched = await database.exercises.get("builtin-bench-press");
+    expect(enriched).toMatchObject({
+      aliases: ["Barbell bench press"],
+      secondaryMuscles: ["triceps", "shoulders"],
+      instructions: expect.any(Array),
+      commonMistakes: expect.any(Array),
+    });
+    const enrichedBackup = await api.exportAll();
+    await database.exercises.update("builtin-bench-press", { aliases: ["Changed alias"] });
+    await api.restoreAll(new File([enrichedBackup], "catalog-v2.zip"));
+    expect(await database.exercises.get("builtin-bench-press")).toEqual(enriched);
   });
 
   it("preserves existing data when restoring an invalid backup", async () => {
@@ -402,6 +429,6 @@ describe("backupApi", () => {
     // Its absence must not reset the catalog initialization state.
     const settings = await database.appSettings.get("app");
 
-    expect(settings?.builtinCatalogVersion).toBe(1);
+    expect(settings?.builtinCatalogVersion).toBe(BUILTIN_CATALOG_VERSION);
   });
 });

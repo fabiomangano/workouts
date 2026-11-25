@@ -2,7 +2,7 @@
 import { VideoOff } from "lucide-react";
 
 import {
-  getYouTubeVideoId,
+  getYouTubeEmbedUrl,
   getTikTokVideoId,
   isYouTubeShort,
 } from "../../utils/video";
@@ -14,10 +14,10 @@ interface ExerciseVideoPlayerProps {
 export function ExerciseVideoPlayer({
   url,
 }: ExerciseVideoPlayerProps) {
-  const youtubeId = getYouTubeVideoId(url);
+  const embedUrl = getYouTubeEmbedUrl(url);
   const tiktokId = getTikTokVideoId(url);
 
-  if (!youtubeId && !tiktokId) {
+  if (!embedUrl && !tiktokId) {
     return (
       <div className="flex w-full flex-col items-center justify-center gap-3 px-5 py-12 text-center">
         <VideoOff
@@ -50,9 +50,6 @@ export function ExerciseVideoPlayer({
 
   const isShort = isYouTubeShort(url);
 
-  const embedUrl =
-    `https://www.youtube-nocookie.com/embed/${youtubeId}`;
-
   return (
     <div
       className={
@@ -62,10 +59,10 @@ export function ExerciseVideoPlayer({
       }
     >
       <iframe
-        src={embedUrl}
+        src={embedUrl ?? undefined}
         title="Video dimostrativo YouTube"
         className="h-full w-full border-0"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         referrerPolicy="strict-origin-when-cross-origin"
         allowFullScreen
       />

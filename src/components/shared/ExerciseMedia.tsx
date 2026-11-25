@@ -30,15 +30,17 @@ export function ExerciseMedia({
   const [online, setOnline] = useState(() => navigator.onLine);
 
   useEffect(() => {
-    if (!compact) return;
-    const update = () => setOnline(navigator.onLine);
+    const update = () => {
+      setOnline(navigator.onLine);
+      if (!navigator.onLine) setIsVideoOpen(false);
+    };
     window.addEventListener("online", update);
     window.addEventListener("offline", update);
     return () => {
       window.removeEventListener("online", update);
       window.removeEventListener("offline", update);
     };
-  }, [compact]);
+  }, []);
 
   const [imageState, setImageState] = useState<{
     id: string;
@@ -47,7 +49,7 @@ export function ExerciseMedia({
   } | null>(null);
 
   const videoUrl = exercise.videoUrl?.trim();
-  const hasVideo = Boolean(videoUrl);
+  const hasVideo = Boolean(videoUrl) && online;
   const imageId = exercise.imageId;
 
   useEffect(() => {
@@ -122,7 +124,7 @@ export function ExerciseMedia({
       : "image";
 
   const handleVideoPlay = () => {
-    if (!videoUrl) return;
+    if (!videoUrl || !navigator.onLine) return;
 
     if (canEmbedVideo(videoUrl)) {
       setIsVideoOpen(true);
@@ -212,12 +214,13 @@ export function ExerciseMedia({
           </div>
         )}
 
-        {!hasVideo && !hasImage ? (
+        {videoUrl && !online && <p className="text-xs text-text-secondary">Video non disponibile offline.</p>}
+        {!hasVideo && !hasImage ? (videoUrl ? null : (
           <div className="flex flex-col items-center gap-2 rounded-card border border-border-subtle px-4 py-6 text-sm text-text-secondary">
             <Video size={20} aria-hidden="true" />
             <p>Nessun contenuto multimediale</p>
           </div>
-        ) : activeTab === "video" && hasVideo ? (
+        )) : activeTab === "video" && hasVideo ? (
           <ExerciseVideoPreview
             url={videoUrl!}
             onPlay={handleVideoPlay}
@@ -247,7 +250,7 @@ export function ExerciseMedia({
         )}
       </section>
 
-      {isVideoOpen && videoUrl && (
+      {isVideoOpen && online && videoUrl && (
         <ExerciseVideoOverlay
           url={videoUrl}
           onClose={() => setIsVideoOpen(false)}
