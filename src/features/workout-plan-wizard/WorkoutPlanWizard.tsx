@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownUp } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { createPath, Link, useBlocker, useLocation, useResolvedPath } from "react-router-dom";
 import { FormViewport } from "../../components/layout/FormViewport";
@@ -7,10 +6,11 @@ import { AppHeader } from "../../components/layout/AppHeader";
 import { DEFAULT_SETTINGS, settingsApi } from "../../apis/settings";
 import { suggestPlanName, workoutPlanApi } from "../../apis/workout-plan";
 import type { AppSettings, Exercise, WorkoutPlan } from "../../db";
-import { daysLabel, type Duration, type WorkoutPlanGoal } from "../../constants/workout-plan";
+import type { Duration, WorkoutPlanGoal } from "../../constants/workout-plan";
 import { ActivationSheet } from "../../components/shared/ActivationSheet";
-import { planPrimaryClass, planSecondaryClass } from "../../components/shared/workout-plan-styles";
+import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
 import { PlanDetailsStep, WorkoutDetailsStep } from "./DetailsSteps";
+import { ExerciseEditorHeading, ExerciseRemovalNotice } from "./ExerciseEditorControls";
 import { ExerciseSelectionStep } from "./ExerciseSelectionStep";
 import { ExerciseConfigurationStep } from "./ExerciseConfigurationStep";
 import { PlanSummaryStep } from "./PlanSummaryStep";
@@ -311,17 +311,9 @@ export default function WorkoutPlanWizard() {
                 selected={current.weekdays} assigned={daysAssigned} showFirstWorkoutTip={workouts.length === 0} onName={(name) => updateWorkout({ name })}
                 onDay={(day) => updateWorkout({ weekdays: current.weekdays.includes(day) ? current.weekdays.filter((value) => value !== day) : [...current.weekdays, day].sort((a, b) => a - b) })} />}
               {(step === "selection" || step === "configuration") && current && (
-                <div className="flex shrink-0 items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <h2 className="text-base font-semibold">{workoutName(current)}</h2>
-                    {!!current.weekdays.length && <p className="text-xs text-text-secondary">{daysLabel(current.weekdays)}</p>}
-                  </div>
-                  {step === "configuration" && (current.exercises.length > 1 || reordering) && (
-                    <button type="button" className={planSecondaryClass} onClick={() => setReordering((value) => !value)}>
-                      {!reordering && <ArrowDownUp size={18} aria-hidden="true" />}{reordering ? "Fine" : "Riordina"}
-                    </button>
-                  )}
-                </div>
+                <ExerciseEditorHeading name={workoutName(current)} weekdays={current.weekdays} reordering={reordering}
+                  onReorder={step === "configuration" && (current.exercises.length > 1 || reordering)
+                    ? () => setReordering((value) => !value) : undefined} />
               )}
               {step === "selection" && current && <ExerciseSelectionStep selected={current.exercises.map(({ exercise }) => exercise)} onSelect={selectExercise} />}
               {step === "configuration" && current && <ExerciseConfigurationStep exercises={current.exercises} settings={settings} reordering={reordering} onRemove={removeExercise} onChange={updateExercises} onAdd={() => go("selection")} />}
@@ -335,10 +327,7 @@ export default function WorkoutPlanWizard() {
       </main>
       <footer data-form-footer className="shrink-0 bg-app-bg px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {step === "configuration" && removedExercise && !reordering && (
-          <div className="mb-2 flex items-center justify-between gap-2 rounded-control border border-border-subtle bg-surface px-3 text-sm">
-            <span role="status">Esercizio rimosso</span>
-            <button type="button" onClick={undoRemoveExercise} className={planSecondaryClass}>Annulla</button>
-          </div>
+          <ExerciseRemovalNotice onUndo={undoRemoveExercise} />
         )}
         {error && <p role="alert" className="mb-2 text-sm text-danger">{error}</p>}
         {step === "selection" && <p aria-live="polite" className="mb-2 text-center text-xs text-text-secondary">{selected === 1 ? "1 esercizio selezionato" : `${selected} esercizi selezionati`}</p>}

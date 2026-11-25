@@ -1,5 +1,6 @@
+import { WeekdayChips } from "../../components/shared/WeekdayChips";
 import { Info } from "lucide-react";
-import { weekdays, type Duration, type WorkoutPlanGoal } from "../../constants/workout-plan";
+import type { Duration, WorkoutPlanGoal } from "../../constants/workout-plan";
 import { WorkoutPlanDurationField, WorkoutPlanGoalField } from "../../components/shared/WorkoutPlanFields";
 import { planFieldClass } from "../../components/shared/workout-plan-styles";
 
@@ -43,19 +44,7 @@ export function WorkoutDetailsStep({ name, suggestedName, selected, assigned, sh
       </label>
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium">Giorni della settimana</legend>
-        <div className="grid grid-cols-7 gap-2">
-          {weekdays.map(([day, initial, label]) => {
-            const active = selected.includes(day);
-            const unavailable = assigned.includes(day);
-            return (
-              <button key={day} type="button" aria-label={unavailable ? `${label}, già assegnato` : label} aria-pressed={active}
-                disabled={unavailable} onClick={() => onDay(day)}
-                className={`min-h-11 min-w-0 rounded-control border text-sm font-semibold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary ${active ? "border-primary bg-primary text-app-bg" : "border-border-subtle bg-surface text-text-secondary"}`}>
-                {initial}
-              </button>
-            );
-          })}
-        </div>
+        <WeekdayChips days={selected} unavailableDays={assigned} onToggle={onDay} />
         {!showFirstWorkoutTip && <p className="text-sm text-text-secondary">Seleziona i giorni in cui svolgerai questo allenamento.</p>}
       </fieldset>
       {showFirstWorkoutTip && (

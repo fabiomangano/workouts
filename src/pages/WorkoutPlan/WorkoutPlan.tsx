@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import { WorkoutPlanOverview } from "../../components/shared/WorkoutPlanOverview";
-import { planAddClass, planIconClass, planPrimaryClass, planSecondaryClass } from "../../components/shared/workout-plan-styles";
+import { Pencil, Plus } from "lucide-react";
+import { WorkoutPlanOverview, type WorkoutOverviewItem } from "../../components/shared/WorkoutPlanOverview";
+import { planAddClass, planPrimaryClass, planSecondaryClass } from "../../components/shared/workout-plan-styles";
+import { exerciseApi } from "../../apis/exercise";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import { workoutApi } from "../../apis/workout";
@@ -24,7 +25,7 @@ function formatDate(value: string): string {
 export function WorkoutPlan() {
   const { id } = useParams<{ id: string }>();
   const [plan, setPlan] = useState<WorkoutPlanEntity | null>(null);
-  const [workouts, setWorkouts] = useState<(Workout & { exerciseCount: number })[]>([]);
+  const [workouts, setWorkouts] = useState<WorkoutOverviewItem[]>([]);
 
   const [loadedId, setLoadedId] = useState<string>();
   const isLoading = loadedId !== id;
@@ -49,11 +50,23 @@ export function WorkoutPlan() {
       throw new Error("Scheda non trovata.");
     }
 
-    const withCounts = await Promise.all(workoutData.map(async (workout) => ({
-      ...workout,
-      exerciseCount: await exerciseConfigurationApi.countByWorkoutId(workout.id),
-    })));
-    return { planData, workoutData: withCounts };
+    const configurationsByWorkout = await Promise.all(
+      workoutData.map((workout) => exerciseConfigurationApi.getByWorkoutId(workout.id)),
+    );
+    const exerciseIds = [...new Set(configurationsByWorkout.flatMap((items) => items.map((item) => item.exerciseId)))];
+    const catalog = await exerciseApi.getByIds(exerciseIds);
+    const names = new Map(catalog.flatMap((exercise) => exercise ? [[exercise.id, exercise.name] as const] : []));
+    return {
+      planData,
+      workoutData: workoutData.map((workout, index) => ({
+        id: workout.id,
+        name: workout.name,
+        weekdays: workout.weekdays,
+        exercises: configurationsByWorkout[index].map(({ id, exerciseId, sets }) => ({
+          id, name: names.get(exerciseId) ?? "Esercizio non disponibile", reps: sets.map((set) => set.reps),
+        })),
+      })),
+    };
   }, [id]);
 
   useEffect(() => {
@@ -156,19 +169,20 @@ export function WorkoutPlan() {
       <WorkoutPlanOverview
         name={plan.name} goal={plan.goal} duration={plan.durationWeeks} active={plan.isActive}
         timing={plan.startDate ? `Dal ${formatDate(plan.startDate)}` : "Da iniziare"}
-        workouts={workouts.map((workout) => ({ ...workout, to: `/workout-plans/${plan.id}/workouts/${workout.id}` }))}
+        workouts={workouts}
         editAction={
           <Link to={`/workout-plans/${plan.id}/edit`} state={{ returnTo: `/workout-plans/${plan.id}` }}
             aria-label="Modifica scheda" className={`${planSecondaryClass} shrink-0 px-0`}>
             <Pencil size={16} aria-hidden="true" />Modifica
           </Link>
         }
-        workoutActions={(workout) => (
-          <button type="button" aria-label={`Elimina ${workout.name}`} disabled={deletingWorkoutId !== null}
-            onClick={() => void handleDeleteWorkout(workout)} className={`${planIconClass} text-text-secondary hover:text-danger`}>
-            <Trash2 size={18} aria-hidden="true" className={deletingWorkoutId === workout.id ? "animate-pulse" : ""} />
-          </button>
+        workoutActions={({ id, name }) => (
+          <Link to={`/workout-plans/${plan.id}/workouts/${id}/configure`} aria-label={`Modifica ${name}`} className={planSecondaryClass}>
+            <Pencil size={16} aria-hidden="true" />Modifica
+          </Link>
         )}
+        removeWorkout={(workout) => void handleDeleteWorkout(workout)}
+        removingWorkoutId={deletingWorkoutId ?? undefined}
         addAction={
           <Link to={`/workout-plans/${plan.id}/workouts/new`} className={planAddClass}>
             <Plus size={18} aria-hidden="true" />Aggiungi allenamento

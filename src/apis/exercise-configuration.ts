@@ -56,10 +56,6 @@ export const exerciseConfigurationApi = {
     return db.exerciseConfigurations.get(id);
   },
 
-  countByWorkoutId(workoutId: string): Promise<number> {
-    return db.exerciseConfigurations.where("workoutId").equals(workoutId).count();
-  },
-
   getByWorkoutId(workoutId: string): Promise<ExerciseConfiguration[]> {
     return db.exerciseConfigurations
       .where("[workoutId+order]")
@@ -192,6 +188,48 @@ export const exerciseConfigurationApi = {
         await db.exerciseConfigurations.delete(id);
       },
     );
+  },
+
+  async saveWorkoutConfiguration(
+    workoutId: string,
+    configurations: Omit<ConfigurationInput, "workoutId">[],
+    baseline: Pick<ExerciseConfiguration, "id" | "updatedAt">[],
+  ): Promise<void> {
+    const ids = new Set(configurations.map((item) => item.exerciseId));
+    if (ids.size !== configurations.length) throw new Error("Un esercizio è presente più volte.");
+    for (const item of configurations) {
+      validateSets(item.sets);
+      validateRestSeconds(item.restSeconds);
+    }
+
+    await db.transaction("rw", db.workouts, db.exercises, db.exerciseConfigurations, db.workoutSessions, async () => {
+      if (!(await db.workouts.get(workoutId))) throw new Error("Allenamento non trovato.");
+      const existing = await db.exerciseConfigurations.where("workoutId").equals(workoutId).toArray();
+      const versions = new Map(baseline.map((item) => [item.id, item.updatedAt]));
+      if (existing.length !== baseline.length || existing.some((item) => versions.get(item.id) !== item.updatedAt)) {
+        throw new Error("La configurazione è cambiata. Riapri l’allenamento per modificarla.");
+      }
+
+      const removed = existing.filter((item) => !ids.has(item.exerciseId));
+      if (removed.length > 0) {
+        const active = await db.workoutSessions.where("workoutId").equals(workoutId)
+          .filter((session) => session.status === "in_progress").first();
+        if (active) throw new Error("Non puoi rimuovere esercizi durante una sessione in corso.");
+      }
+      const catalog = await db.exercises.bulkGet([...ids]);
+      if (catalog.some((item) => !item)) throw new Error("Un esercizio non è più disponibile nel catalogo.");
+
+      const previous = new Map(existing.map((item) => [item.exerciseId, item]));
+      const now = new Date().toISOString();
+      await db.exerciseConfigurations.bulkDelete(removed.map((item) => item.id));
+      await db.exerciseConfigurations.bulkPut(configurations.map((item, order) => {
+        const current = previous.get(item.exerciseId);
+        return {
+          ...item, id: current?.id ?? uuidv4(), workoutId, order,
+          sets: cloneSets(item.sets), createdAt: current?.createdAt ?? now, updatedAt: now,
+        };
+      }));
+    });
   },
 
   async reorder(workoutId: string, configurationIds: string[]): Promise<void> {

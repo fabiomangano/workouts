@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { workoutName, type DraftWorkout } from "./draft";
 import type { WorkoutPlanGoal } from "../../constants/workout-plan";
 import { WorkoutPlanOverview } from "../../components/shared/WorkoutPlanOverview";
@@ -23,7 +23,6 @@ export function PlanSummaryStep({ name, duration, goal, workouts, readOnly, acti
         id: workout.id,
         name: workoutName(workout),
         weekdays: workout.weekdays,
-        exerciseCount: workout.exercises.length,
         exercises: workout.exercises.map(({ exercise, sets }) => ({
           id: exercise.id, name: exercise.name, reps: sets.map((set) => set.reps),
         })),
@@ -34,11 +33,11 @@ export function PlanSummaryStep({ name, duration, goal, workouts, readOnly, acti
         </button>
       )}
       workoutActions={readOnly ? undefined : ({ id, name }) => (
-        <>
-          <button type="button" className={planSecondaryClass} onClick={() => onEdit(id)} aria-label={`Modifica ${name}`}><Pencil size={16} aria-hidden="true" />Modifica</button>
-          <button type="button" className={`${planSecondaryClass} text-danger`} onClick={() => onRemove(id)} aria-label={`Elimina ${name}`}><Trash2 size={16} aria-hidden="true" />Elimina</button>
-        </>
+        <button type="button" className={planSecondaryClass} onClick={() => onEdit(id)} aria-label={`Modifica ${name}`}>
+          <Pencil size={16} aria-hidden="true" />Modifica
+        </button>
       )}
+      removeWorkout={readOnly ? undefined : ({ id }) => onRemove(id)}
       addAction={readOnly ? undefined : (
         <button type="button" className={planAddClass} onClick={onAdd}><Plus size={18} aria-hidden="true" />Aggiungi allenamento</button>
       )}

@@ -1,8 +1,8 @@
-import { CalendarDays, ChevronDown, ChevronRight, Dumbbell, Target } from "lucide-react";
+import { WeekdayChips } from "./WeekdayChips";
+import { CalendarDays, ChevronDown, Dumbbell, Target, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { workoutRowClass } from "./workout-plan-styles";
-import { daysLabel, weekdays, workoutPlanGoalLabels, type WorkoutPlanGoal } from "../../constants/workout-plan";
+import { planIconClass, workoutRowClass } from "./workout-plan-styles";
+import { daysLabel, workoutPlanGoalLabels, type WorkoutPlanGoal } from "../../constants/workout-plan";
 
 function WorkoutPlanInformation({ goal, duration, timing }: {
   goal?: WorkoutPlanGoal | null;
@@ -34,14 +34,7 @@ function WeeklySchedule({ days }: { days: number[] }) {
         <h3 className="font-medium">Settimana tipo</h3>
         <span className="text-text-secondary">{countLabel} / sett.</span>
       </div>
-      <ul className="grid grid-cols-7 gap-2">
-        {weekdays.map(([day, initial, label]) => (
-          <li key={day} className={`rounded-control border flex min-h-11 min-w-0 items-center justify-center text-center text-sm font-semibold ${planned.has(day) ? "border-primary bg-primary text-app-bg" : "border-border-subtle bg-surface text-text-secondary"}`}>
-            <span aria-hidden="true">{initial}</span>
-            <span className="sr-only">{label}, {planned.has(day) ? "allenamento" : "libero"}</span>
-          </li>
-        ))}
-      </ul>
+      <WeekdayChips days={days} />
     </section>
   );
 }
@@ -73,56 +66,55 @@ export interface WorkoutOverviewItem {
   id: string;
   name: string;
   weekdays: number[];
-  exerciseCount: number;
-  to?: string;
-  exercises?: { id: string; name: string; reps: number[] }[];
+  exercises: { id: string; name: string; reps: number[] }[];
 }
 
 const workoutCardClass = "group rounded-card border border-border-subtle bg-surface";
 const workoutHeadingClass = `${workoutRowClass} py-3`;
 
-function WorkoutOverviewCard({ workout, actions }: { workout: WorkoutOverviewItem; actions?: ReactNode }) {
-  const label = <WorkoutRowText name={workout.name} days={workout.weekdays} exerciseCount={workout.exerciseCount} />;
-
-  if (workout.to) {
-    return (
-      <div className={`${workoutCardClass} flex min-w-0 items-center`}>
-        <Link to={workout.to} className={`${workoutHeadingClass} flex-1`}>
-          {label}
-          <ChevronRight size={18} className="shrink-0 text-text-secondary" aria-hidden="true" />
-        </Link>
-        {actions && <div className="shrink-0 pr-2">{actions}</div>}
-      </div>
-    );
-  }
-
+function WorkoutOverviewCard({ workout, actions, onRemove, removing, removeDisabled }: {
+  workout: WorkoutOverviewItem;
+  actions?: ReactNode;
+  onRemove?: () => void;
+  removing: boolean;
+  removeDisabled: boolean;
+}) {
   return (
-    <details className={workoutCardClass}>
-      <summary className={`${workoutHeadingClass} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-        {label}
-        <ChevronDown size={18} className="shrink-0 group-open:rotate-180" aria-hidden="true" />
-      </summary>
-      <div className="border-t border-border-subtle px-3 py-2">
-        <ol role="list" className="space-y-2 text-sm text-text-secondary">
-          {workout.exercises?.map(({ id, name, reps }) => {
-            const repetitions = reps.every((rep) => rep === reps[0]) ? reps[0] : reps.join("/");
-            return (
-              <li key={id} className="min-w-0 overflow-x-auto">
-                <div className="flex w-max min-w-full items-center justify-between gap-2 leading-5 whitespace-nowrap">
-                  <span>{name}</span>
-                  <span className="text-xs leading-5 tabular-nums">{reps.length} serie · {repetitions} rip.</span>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        {actions && <div className="mt-2 flex flex-wrap justify-between gap-2">{actions}</div>}
-      </div>
-    </details>
+    <div className="relative">
+      <details className={workoutCardClass}>
+        <summary className={`${workoutHeadingClass} cursor-pointer list-none [&::-webkit-details-marker]:hidden ${onRemove ? "pr-14" : ""}`}>
+          <WorkoutRowText name={workout.name} days={workout.weekdays} exerciseCount={workout.exercises.length} />
+          <ChevronDown size={18} className="shrink-0 text-text-secondary group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <div className="border-t border-border-subtle px-3 py-2">
+          {workout.exercises.length === 0 && <p className="text-sm text-text-secondary">Nessun esercizio.</p>}
+          <ol role="list" className="space-y-2 text-sm text-text-secondary">
+            {workout.exercises.map(({ id, name, reps }) => {
+              const repetitions = reps.every((rep) => rep === reps[0]) ? reps[0] : reps.join("/");
+              return (
+                <li key={id} className="min-w-0 overflow-x-auto">
+                  <div className="flex w-max min-w-full items-center justify-between gap-2 leading-5 whitespace-nowrap">
+                    <span>{name}</span>
+                    <span className="text-xs leading-5 tabular-nums">{reps.length} serie · {repetitions} rip.</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          {actions && <div className="mt-2 flex flex-wrap justify-between gap-2">{actions}</div>}
+        </div>
+      </details>
+      {onRemove && (
+        <button type="button" aria-label={`Elimina ${workout.name}`} disabled={removeDisabled} onClick={onRemove}
+          className={`${planIconClass} absolute top-3 right-2 text-text-secondary hover:text-danger`}>
+          <Trash2 size={18} aria-hidden="true" className={removing ? "animate-pulse" : undefined} />
+        </button>
+      )}
+    </div>
   );
 }
 
-export function WorkoutPlanOverview({ name, goal, duration, timing, active, workouts, editAction, addAction, workoutActions }: {
+export function WorkoutPlanOverview({ name, goal, duration, timing, active, workouts, editAction, addAction, workoutActions, removeWorkout, removingWorkoutId }: {
   name: string;
   goal?: WorkoutPlanGoal | null;
   duration: number | null;
@@ -132,6 +124,8 @@ export function WorkoutPlanOverview({ name, goal, duration, timing, active, work
   editAction?: ReactNode;
   addAction?: ReactNode;
   workoutActions?: (workout: WorkoutOverviewItem) => ReactNode;
+  removeWorkout?: (workout: WorkoutOverviewItem) => void;
+  removingWorkoutId?: string;
 }) {
   return (
     <div className="space-y-4">
@@ -151,7 +145,11 @@ export function WorkoutPlanOverview({ name, goal, duration, timing, active, work
       <section aria-label="Allenamenti configurati" className="space-y-3">
         <WorkoutListHeading count={workouts.length} />
         {workouts.length === 0 && <p className="text-sm text-text-secondary">Nessun allenamento.</p>}
-        {workouts.map((workout) => <WorkoutOverviewCard key={workout.id} workout={workout} actions={workoutActions?.(workout)} />)}
+        {workouts.map((workout) => (
+          <WorkoutOverviewCard key={workout.id} workout={workout} actions={workoutActions?.(workout)}
+            onRemove={removeWorkout ? () => removeWorkout(workout) : undefined}
+            removing={removingWorkoutId === workout.id} removeDisabled={Boolean(removingWorkoutId)} />
+        ))}
         {addAction}
       </section>
     </div>

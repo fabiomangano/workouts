@@ -75,6 +75,8 @@ async function deleteImageIfUnused(id: string): Promise<void> {
 export const exerciseApi = {
   getAll: (): Promise<Exercise[]> => db.exercises.toArray(),
 
+  getByIds: (ids: string[]): Promise<(Exercise | undefined)[]> => db.exercises.bulkGet(ids),
+
   getById: (id: string): Promise<Exercise | undefined> => db.exercises.get(id),
 
   getByMuscleGroup: (muscleGroup: string): Promise<Exercise[]> =>

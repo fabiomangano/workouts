@@ -20,6 +20,8 @@ const CreateEditWorkoutExercise = lazy(() => import("./pages/CreateEditWorkoutEx
 
 const WorkoutPlanWizard = lazy(() => import("./features/workout-plan-wizard/WorkoutPlanWizard"));
 
+const WorkoutExerciseEditor = lazy(() => import("./features/workout-plan-wizard/WorkoutExerciseEditor"));
+
 const router = createBrowserRouter(
   createRoutesFromElements(
     <>
@@ -51,6 +53,11 @@ const router = createBrowserRouter(
       <Route path="workout-plans/new" element={
         <Suspense fallback={<div className="min-h-screen bg-app-bg" />}>
           <WorkoutPlanWizard />
+        </Suspense>
+      } />
+      <Route path="workout-plans/:planId/workouts/:workoutId/configure" element={
+        <Suspense fallback={<div className="min-h-screen bg-app-bg" />}>
+          <WorkoutExerciseEditor />
         </Suspense>
       } />
       <Route path="*" element={<></>} />
