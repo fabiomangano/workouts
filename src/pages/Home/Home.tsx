@@ -46,7 +46,10 @@ export function Home() {
 
   useLayoutEffect(() => {
     startupFirstMark("home-first-commit");
-    if (!loading) startupFirstMark(error ? "home-error-commit" : "home-ready-commit");
+    if (!loading) {
+      startupFirstMark(error ? "home-error-commit" : "home-ready-commit");
+      document.getElementById("startup-feedback")?.dispatchEvent(new Event("workouts:bootstrap-ready"));
+    }
   }, [loading, error]);
 
   useEffect(() => {

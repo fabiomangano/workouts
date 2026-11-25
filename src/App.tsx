@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider } from "react-router-dom";
+import { lazy, Suspense, useLayoutEffect, type ReactNode } from "react";
+import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider, useLocation } from "react-router-dom";
 import { PwaUpdateLayout } from "./features/pwa/PwaUpdateLayout";
 import { AppShell } from "./components/layout";
 import { Home } from "./pages/Home";
@@ -32,13 +32,22 @@ function RouteLoading() {
   );
 }
 
+function StartupRoute({ children, waitForHome = false }: { children?: ReactNode; waitForHome?: boolean }) {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    if (waitForHome && pathname === "/") return;
+    document.getElementById("startup-feedback")?.dispatchEvent(new Event("workouts:bootstrap-ready"));
+  }, [pathname, waitForHome]);
+  return children;
+}
+
 const router = createBrowserRouter(
   createRoutesFromElements(
     <Route element={<PwaUpdateLayout />}>
       <Route
         element={
           <Suspense fallback={<RouteLoading />}>
-            <AppShell />
+            <StartupRoute waitForHome><AppShell /></StartupRoute>
           </Suspense>
         }
       >
@@ -63,15 +72,15 @@ const router = createBrowserRouter(
       </Route>
       <Route path="workout-plans/new" element={
         <Suspense fallback={<RouteLoading />}>
-          <WorkoutPlanWizard />
+          <StartupRoute><WorkoutPlanWizard /></StartupRoute>
         </Suspense>
       } />
       <Route path="workout-plans/:planId/workouts/:workoutId/configure" element={
         <Suspense fallback={<RouteLoading />}>
-          <WorkoutExerciseEditor />
+          <StartupRoute><WorkoutExerciseEditor /></StartupRoute>
         </Suspense>
       } />
-      <Route path="*" element={<></>} />
+      <Route path="*" element={<StartupRoute />} />
     </Route>
   ),
 );

@@ -55,14 +55,13 @@
         inset: 0;
         display: grid;
         place-items: center;
+        z-index: 100;
+        background: var(--color-app-bg, #090a09);
         color: var(--color-primary, #c6ff00);
       }
       html[data-standalone-viewport] #startup-feedback {
         bottom: auto;
         height: var(--app-viewport-height);
-      }
-      #startup-feedback:not([data-show-logo]) svg {
-        visibility: hidden;
       }
     </style>
     <script>
@@ -93,6 +92,9 @@
     </div>
     <div id="root"></div>
     <script>
+      const MIN_SPLASH_DURATION_MS = 600;
+      const SPLASH_FADE_DURATION_MS = 150;
+      const splashStartedAt = performance.now();
       const startupParams = new URLSearchParams(location.search);
       const startupTrace = startupParams.get("startupTrace");
       const viewportTrace = startupParams.get("viewportDebug");
@@ -129,13 +131,41 @@
         });
         safeArea.remove();
       }
-      const logoTimer = window.setTimeout(() => {
-        feedback.setAttribute("data-show-logo", "");
-        if (traceStartup) performance.mark("workouts.startup.static-logo-visible");
-      }, 300);
-      feedback.addEventListener("workouts:bootstrap-ready", () => window.clearTimeout(logoTimer), { once: true });
+      let splashTimer;
+      let splashFade;
+      function removeStartupFeedback() {
+        if (!feedback.isConnected) return;
+        feedback.remove();
+        if (traceStartup) {
+          const end = performance.mark("workouts.startup.static-feedback-hidden").startTime;
+          performance.measure("workouts.startup.static-feedback-duration", { start: splashStartedAt, end });
+        }
+      }
+      function fadeStartupFeedback() {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !feedback.animate) {
+          removeStartupFeedback();
+          return;
+        }
+        if (traceStartup) performance.mark("workouts.startup.static-feedback-fade");
+        splashFade = feedback.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: SPLASH_FADE_DURATION_MS,
+          fill: "forwards",
+        });
+        void splashFade.finished.then(removeStartupFeedback, removeStartupFeedback);
+      }
+      feedback.addEventListener("workouts:bootstrap-ready", () => {
+        const remaining = MIN_SPLASH_DURATION_MS - (performance.now() - splashStartedAt);
+        if (remaining > 0) splashTimer = window.setTimeout(fadeStartupFeedback, remaining);
+        else fadeStartupFeedback();
+      }, { once: true });
+      feedback.addEventListener("workouts:bootstrap-error", () => {
+        window.clearTimeout(splashTimer);
+        splashFade?.cancel();
+        removeStartupFeedback();
+      }, { once: true });
       if (traceStartup) {
         performance.mark("workouts.startup.html-inline");
+        performance.mark("workouts.startup.static-logo-visible", { startTime: splashStartedAt });
         window.addEventListener("pageshow", (event) => {
           performance.mark(event.persisted ? "workouts.startup.pageshow-restored" : "workouts.startup.pageshow");
         });

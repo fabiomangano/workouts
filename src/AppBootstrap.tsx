@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "./components/shared/Button";
 import { initializeDatabase } from "./db/initialize";
-import { startupFirstMark, startupMark, startupMeasureFrom } from "./utils/startup-performance";
+import { startupFirstMark, startupMeasureFrom } from "./utils/startup-performance";
 
 type StartupState = { phase: "loading"; retry?: boolean } | { phase: "ready" } | { phase: "error"; message: string };
 
@@ -17,12 +17,8 @@ export function AppBootstrap({ children }: { children: ReactNode }) {
       startupMeasureFrom("react-first-commit-delay", "react-render-requested");
     }
 
-    const feedback = document.getElementById("startup-feedback");
-    if (state.phase !== "loading" && feedback) {
-      feedback.dispatchEvent(new Event("workouts:bootstrap-ready"));
-      feedback.remove();
-      startupMark("static-feedback-hidden");
-      startupMeasureFrom("static-feedback-duration", "html-inline");
+    if (state.phase === "error") {
+      document.getElementById("startup-feedback")?.dispatchEvent(new Event("workouts:bootstrap-error"));
     }
   }, [state.phase]);
 
