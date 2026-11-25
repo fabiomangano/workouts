@@ -152,6 +152,11 @@ export function AppShell() {
   const updateBackdrop = useCallback((backdrop: HomeBackdrop) => {
     setHomeBackdrop((current) => current?.src === backdrop.src ? current : backdrop);
   }, []);
+  const settleBackdrop = useCallback((src: string) => {
+    setSettledBackdrop((current) => current && current.requested === homeBackdrop?.src && current.src === src
+      ? current
+      : { requested: homeBackdrop?.src ?? src, src });
+  }, [homeBackdrop?.src]);
 
   const currentPage = getPageConfig(pathname);
   const showNavigation = currentPage.mode !== "flow" && !currentPage.hideNavigation;
@@ -192,8 +197,8 @@ export function AppShell() {
       <FormViewport enabled={isFormFlow || isActiveSession} className={`app-shell-content relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow || boundedContent ? "h-(--app-viewport-height)" : "min-h-screen"}`}>
         {homeBackdrop && (
           <div data-home-backdrop aria-hidden="true" className={`pointer-events-none absolute inset-0 ${isHome ? "" : "invisible"}`}>
-            <PageBackground key={homeBackdrop.src} {...homeBackdrop}
-              onSettled={(src) => setSettledBackdrop({ requested: homeBackdrop.src, src })} />
+            <PageBackground {...homeBackdrop}
+              onSettled={settleBackdrop} />
           </div>
         )}
         {!isActiveSession && <AppHeader

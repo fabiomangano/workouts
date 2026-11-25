@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef } from "react";
+import { getHomeImageElement, preloadHomeImage } from "./home-image-cache";
 
 export interface HomeBackdrop {
   src: string;
@@ -25,31 +26,38 @@ export function PageBackground({
   imageClassName = "",
   onSettled,
 }: BackgroundProps) {
-  const [failed, setFailed] = useState(false);
-  const image = failed && fallbackSrc ? fallbackSrc : src;
+  const imageLayer = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    const show = (imageSrc: string) => {
+      const image = getHomeImageElement(imageSrc);
+      const layer = imageLayer.current;
+      if (!image || !layer) return;
+      image.alt = "";
+      image.setAttribute("aria-hidden", "true");
+      image.className = `h-full w-full object-cover ${monochrome ? "grayscale" : ""} ${imageClassName}`;
+      image.style.objectPosition = position;
+      if (image.parentElement !== layer) layer.replaceChildren(image);
+      onSettled(imageSrc);
+    };
+
+    void preloadHomeImage(src, "high").then(() => {
+      if (active) show(src);
+    }).catch(() => {
+      if (!active) return;
+      if (fallbackSrc && src !== fallbackSrc) {
+        void preloadHomeImage(fallbackSrc, "high").then(() => {
+          if (active) show(fallbackSrc);
+        }).catch(() => onSettled(src));
+      } else onSettled(src);
+    });
+    return () => { active = false; };
+  }, [src, position, fallbackSrc, monochrome, dimmed, imageClassName, onSettled]);
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      <img
-        src={image}
-        alt=""
-        fetchPriority="high"
-        loading="eager"
-        decoding="async"
-        className={`h-full w-full object-cover ${monochrome ? "grayscale" : ""} ${imageClassName}`}
-        onLoad={(event) => {
-          const element = event.currentTarget;
-          const decoded = () => {
-            if (element.isConnected && element.getAttribute("src") === image) onSettled(image);
-          };
-          void element.decode().then(decoded, decoded);
-        }}
-        onError={() => {
-          if (fallbackSrc && image !== fallbackSrc) setFailed(true);
-          else onSettled(image);
-        }}
-        style={{ objectPosition: position }}
-      />
+      <div ref={imageLayer} className="absolute inset-0" />
 
       {dimmed && <div className="absolute inset-0 bg-black/20" />}
       <div className="app-viewport-backdrop-shade absolute inset-0 bg-linear-to-b from-black/40 via-black/65 to-app-bg" />

@@ -8,6 +8,7 @@ import { isWithinPlanPeriod, workoutSessionApi } from "../../apis/workout-sessio
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 
 import type { HomeBackdropContext } from "./PageBackground";
+import { preloadHomeImage } from "./home-image-cache";
 import { NoWorkoutPlan } from "./NoWorkoutPlan";
 import { startupFirstMark, startupMark, startupMeasure } from "../../utils/startup-performance";
 import { ActiveWorkout } from "./ActiveWorkout";
@@ -25,7 +26,6 @@ const HOME_BACKGROUNDS = {
   workout: "/images/man-pullup.jpg",
   rest: "/images/man-sitting.jpg",
 };
-const warmedBackgrounds = new Set<string>();
 
 function getLocalDateKey(date: Date): string {
   const year = date.getFullYear();
@@ -82,16 +82,11 @@ export function Home() {
 
   useEffect(() => {
     if (!settledBackground) return;
-    // A production service worker already warms these via its install precache.
-    if (import.meta.env.PROD && "serviceWorker" in navigator) return;
-    warmedBackgrounds.add(background);
-    warmedBackgrounds.add(settledBackground);
     for (const src of Object.values(HOME_BACKGROUNDS)) {
-      if (warmedBackgrounds.has(src)) continue;
-      warmedBackgrounds.add(src);
-      const image = new Image();
-      image.fetchPriority = "low";
-      image.src = src;
+      if (src === background || src === settledBackground) continue;
+      // Retain decoded images after the active background is ready; low priority
+      // keeps them from competing with bootstrap and the first Home image.
+      void preloadHomeImage(src, "low").catch(() => undefined);
     }
   }, [background, settledBackground]);
 
