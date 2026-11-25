@@ -12,7 +12,207 @@ before(async () => {
 });
 after(() => server?.close());
 
+async function homeActionsLayout(page, action, details) {
+  await action.waitFor();
+  const circle = await action.locator(":scope > span").first().boundingBox();
+  const label = await action.getByText(/^(Inizia allenamento|Riprendi sessione)$/).boundingBox();
+  const secondary = await details.boundingBox();
+  const header = await page.locator("header").boundingBox();
+  const navigation = await page.getByRole("navigation", { name: "Navigazione principale" }).boundingBox();
+  const viewport = page.viewportSize();
+  assert.equal(circle.width, 84);
+  assert.equal(circle.height, circle.width);
+  assert.equal(label.y - circle.y - circle.height, 8);
+  const progress = page.getByRole("progressbar", { name: "Esercizi completati" });
+  if (await progress.count()) {
+    const bar = await progress.boundingBox();
+    const progressText = await page.getByText(/^\d+ di \d+ esercizi completati$/).boundingBox();
+    assert.equal(bar.width, 200);
+    assert.equal(bar.height, 6);
+    assert.equal(bar.x, progressText.x);
+    assert.equal(progressText.y - label.y - label.height, 12);
+    assert.equal(secondary.y - bar.y - bar.height, 12);
+  } else {
+    assert.equal(secondary.y - label.y - label.height, 16);
+  }
+  assert.ok(secondary.height >= 44);
+  assert.ok(circle.y > header.y + header.height);
+  assert.ok(secondary.y + secondary.height < navigation.y);
+  assert.ok(navigation.y + navigation.height <= viewport.height);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  assert.equal(await action.locator("svg").getAttribute("fill"), "currentColor");
+
+  const contrast = await details.evaluate((button) => {
+    const context = document.createElement("canvas").getContext("2d");
+    const style = getComputedStyle(button);
+    const luminance = ([red, green, blue]) => [red, green, blue].map((component) => component / 255)
+      .map((component) => component <= 0.04045 ? component / 12.92 : ((component + 0.055) / 1.055) ** 2.4)
+      .reduce((value, component, index) => value + component * [0.2126, 0.7152, 0.0722][index], 0);
+    context.fillStyle = "white";
+    context.fillRect(0, 0, 1, 1);
+    context.fillStyle = style.backgroundColor;
+    context.fillRect(0, 0, 1, 1);
+    const background = luminance(context.getImageData(0, 0, 1, 1).data);
+    context.fillStyle = style.color;
+    context.fillRect(0, 0, 1, 1);
+    const foreground = luminance(context.getImageData(0, 0, 1, 1).data);
+    return (foreground + 0.05) / (background + 0.05);
+  });
+  assert.ok(contrast >= 4.5, `contrasto della CTA secondaria: ${contrast}`);
+  return { circle, navigation };
+}
+
+async function savedSessionState(page) {
+  return page.evaluate(async () => {
+    const request = indexedDB.open("Workouts");
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(["workoutSessions", "sessionExercises"]);
+    try {
+      return await Promise.all(["workoutSessions", "sessionExercises"].map((table) => new Promise((resolve, reject) => {
+        const rows = transaction.objectStore(table).getAll();
+        rows.onsuccess = () => resolve(rows.result);
+        rows.onerror = () => reject(rows.error);
+      })));
+    } finally {
+      db.close();
+    }
+  });
+}
+
 for (const engine of [chromium, webkit]) {
+  test(`${engine.name()} · azioni Home standalone e consultazione della sessione`, async () => {
+    const browser = await engine.launch();
+    try {
+      const viewport = { width: 393, height: 852 };
+      const page = await browser.newPage({ viewport, isMobile: true, hasTouch: true });
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      await page.goto(base);
+      await page.getByRole("heading", { name: "Inizia qui" }).waitFor();
+      await page.evaluate(async () => {
+        const request = indexedDB.open("Workouts");
+        const db = await new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        const date = new Date();
+        const timestamps = { createdAt: date.toISOString(), updatedAt: date.toISOString() };
+        const transaction = db.transaction(["workoutPlans", "workouts", "exercises", "exerciseConfigurations"], "readwrite");
+        await new Promise((resolve, reject) => {
+          transaction.oncomplete = resolve;
+          transaction.onabort = () => reject(transaction.error);
+          transaction.objectStore("workoutPlans").add({ id: "home-plan", name: "Scheda di prova", durationWeeks: null, isActive: true, ...timestamps });
+          transaction.objectStore("workouts").add({ id: "home-workout", planId: "home-plan", name: "Allenamento A", weekdays: [date.getDay() || 7], order: 0, ...timestamps });
+          for (const [order, name] of ["Affondi prova", "Plank prova"].entries()) {
+            const exerciseId = `home-exercise-${order}`;
+            transaction.objectStore("exercises").add({ id: exerciseId, name, type: "strength", source: "custom", muscleGroup: "quadriceps", equipment: "bodyweight", ...timestamps });
+            transaction.objectStore("exerciseConfigurations").add({ id: `home-config-${order}`, workoutId: "home-workout", exerciseId, order, restSeconds: 60, sets: [{ id: `home-set-${order}`, reps: 10, weightKg: null }], ...timestamps });
+          }
+        });
+        db.close();
+      });
+      await page.reload();
+
+      const start = page.getByRole("button", { name: "Inizia allenamento" });
+      const scheduledDetails = page.getByRole("link", { name: "Vedi allenamento" });
+      const progress = page.getByRole("progressbar", { name: "Esercizi completati" });
+      await page.getByText("Allenamento di oggi").waitFor();
+      assert.equal(await progress.count(), 0);
+      const scheduledLayout = await homeActionsLayout(page, start, scheduledDetails);
+      assert.equal(await start.locator("svg path").count(), 1);
+      await scheduledDetails.click();
+      await page.getByRole("heading", { name: "Dettaglio allenamento" }).waitFor();
+      await page.getByText("Affondi prova", { exact: true }).waitFor();
+      assert.deepEqual(await savedSessionState(page), [[], []]);
+      await page.getByRole("link", { name: "Home", exact: true }).click();
+      await start.getByText("Inizia allenamento").click();
+      await page.getByRole("heading", { name: "Affondi prova" }).waitFor();
+      const sessionUrl = page.url();
+      const home = page.getByRole("link", { name: "Torna indietro" });
+      await home.click();
+
+      const resume = page.getByRole("button", { name: "Riprendi sessione" });
+      const runningDetails = page.getByRole("button", { name: "Vedi allenamento" });
+      await page.getByText("In corso", { exact: true }).waitFor();
+      await page.getByText("<1 min", { exact: true }).waitFor();
+      await page.getByText("2 esercizi", { exact: true }).waitFor();
+      await page.getByText("0 di 2 esercizi completati", { exact: true }).waitFor();
+      assert.equal(await progress.getAttribute("aria-valuenow"), "0");
+      assert.equal(await progress.getAttribute("aria-valuemax"), "2");
+      const runningLayout = await homeActionsLayout(page, resume, runningDetails);
+      assert.deepEqual(runningLayout.navigation, scheduledLayout.navigation);
+      assert.equal(runningLayout.circle.x, scheduledLayout.circle.x);
+      assert.ok(Math.abs(runningLayout.circle.y - scheduledLayout.circle.y) <= 28);
+      assert.equal(await resume.locator("svg path").count(), 2);
+      await page.setViewportSize({ width: 320, height: 568 });
+      await homeActionsLayout(page, resume, runningDetails);
+      await page.setViewportSize(viewport);
+      await resume.click();
+      await page.waitForURL(sessionUrl);
+      await page.getByRole("button", { name: "Successivo" }).click();
+      await page.getByRole("heading", { name: "Plank prova" }).waitFor();
+      await home.click();
+      await page.getByText("0 di 2 esercizi completati", { exact: true }).waitFor();
+      await resume.click();
+      await page.getByRole("button", { name: "Precedente" }).click();
+      await page.getByRole("button", { name: "Serie 1 completata" }).click();
+      await page.getByText("1/2 serie", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "Successivo" }).click();
+      await page.getByRole("heading", { name: "Plank prova" }).waitFor();
+      await home.click();
+      await page.getByText("1 di 2 esercizi completati", { exact: true }).waitFor();
+      assert.equal(await progress.getAttribute("aria-valuenow"), "1");
+      await page.waitForFunction(() => {
+        const bar = document.querySelector('[aria-label="Esercizi completati"]');
+        return bar?.firstElementChild.getBoundingClientRect().width === 100;
+      });
+
+      const saved = await savedSessionState(page);
+      assert.equal(saved[0].length, 1);
+      assert.equal(saved[0][0].status, "in_progress");
+      await runningDetails.focus();
+      await page.keyboard.press("Enter");
+      const overview = page.getByRole("dialog", { name: "Allenamento A" });
+      await overview.getByText("1/2 esercizi completati").waitFor();
+      await overview.getByText("1/1 serie · Completato").waitFor();
+      await overview.getByText("0/1 serie · Da iniziare").waitFor();
+      assert.equal(await overview.getByRole("button").count(), 1);
+      await page.keyboard.press("Escape");
+      await overview.waitFor({ state: "hidden" });
+      await runningDetails.and(page.locator(":focus")).waitFor();
+      assert.equal(page.url(), base);
+      assert.deepEqual(await savedSessionState(page), saved);
+
+      await resume.click();
+      await page.waitForURL(sessionUrl);
+      await page.getByRole("heading", { name: "Plank prova" }).waitFor();
+
+      await page.evaluate(async () => {
+        const request = indexedDB.open("Workouts");
+        const db = await new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        const transaction = db.transaction("sessionExercises", "readwrite");
+        await new Promise((resolve, reject) => {
+          transaction.oncomplete = resolve;
+          transaction.onabort = () => reject(transaction.error);
+          transaction.objectStore("sessionExercises").clear();
+        });
+        db.close();
+      });
+      await home.click();
+      const emptyProgress = "0 di 0 esercizi completati";
+      await page.getByText(emptyProgress, { exact: true }).waitFor();
+      assert.equal(await progress.getAttribute("aria-valuetext"), emptyProgress);
+      assert.equal(await progress.locator(":scope > div").evaluate((element) => element.getBoundingClientRect().width), 0);
+    } finally {
+      await browser.close();
+    }
+  });
+
   test(`${engine.name()} · sessione mobile, ripresa e storico offline`, async () => {
     const browser = await engine.launch();
     try {

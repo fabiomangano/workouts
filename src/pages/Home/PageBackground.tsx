@@ -5,6 +5,7 @@ export interface HomeBackdrop {
   src: string;
   position?: string;
   fallbackSrc?: string;
+  fullscreen?: boolean;
   monochrome?: boolean;
   dimmed?: boolean;
   imageClassName?: string;
@@ -21,6 +22,7 @@ export function PageBackground({
   src,
   position = "center",
   fallbackSrc,
+  fullscreen = false,
   monochrome = false,
   dimmed = false,
   imageClassName = "",
@@ -56,7 +58,7 @@ export function PageBackground({
   }, [src, position, fallbackSrc, monochrome, dimmed, imageClassName, onSettled]);
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div aria-hidden="true" className={`pointer-events-none inset-0 overflow-hidden ${fullscreen ? "fixed" : "absolute"}`}>
       <div ref={imageLayer} className="absolute inset-0" />
 
       {dimmed && <div className="absolute inset-0 bg-black/20" />}

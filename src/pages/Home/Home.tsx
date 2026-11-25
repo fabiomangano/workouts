@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 
-import type { Workout, WorkoutPlan, WorkoutSession } from "../../db";
+import type { SessionExercise, Workout, WorkoutPlan, WorkoutSession } from "../../db";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import { workoutApi } from "../../apis/workout";
 import { isWithinPlanPeriod, workoutSessionApi } from "../../apis/workout-session";
@@ -11,12 +11,13 @@ import type { HomeBackdropContext } from "./PageBackground";
 import { preloadHomeImage } from "./home-image-cache";
 import { NoWorkoutPlan } from "./NoWorkoutPlan";
 import { startupFirstMark, startupMark, startupMeasure } from "../../utils/startup-performance";
+import { getSessionProgress } from "../WorkoutSession/session-progress";
 import { ActiveWorkout } from "./ActiveWorkout";
 
 type HomeData = {
   plan?: WorkoutPlan;
   workout?: Workout;
-  session?: WorkoutSession;
+  session?: WorkoutSession & { exercises: SessionExercise[] };
   completedSession?: WorkoutSession;
   exerciseCount: number;
 };
@@ -68,6 +69,7 @@ export function Home() {
     updateBackdrop({
       src: background,
       fallbackSrc: HOME_BACKGROUNDS.default,
+      fullscreen: hasWorkout,
       monochrome: hasWorkout || restDay,
       dimmed: restDay,
       imageClassName: restDay ? "origin-bottom scale-110 brightness-75" : undefined,
@@ -101,7 +103,7 @@ export function Home() {
         if (activeSession) {
           const exercises = await workoutSessionApi.getExercises(activeSession.id);
           if (!cancelled) {
-            setData({ plan: activePlan, session: activeSession, exerciseCount: exercises.length });
+            setData({ plan: activePlan, session: { ...activeSession, exercises }, exerciseCount: exercises.length });
           }
           return;
         }
@@ -181,6 +183,7 @@ export function Home() {
           exerciseCount={data.exerciseCount}
           status="in_progress"
           startedAt={data.session.startedAt}
+          details={{ exercises: data.session.exercises, progress: getSessionProgress(data.session.exercises) }}
           onAction={() => void handleWorkoutAction()}
         />
       );
@@ -227,6 +230,7 @@ export function Home() {
         workoutName={data.workout.name}
         exerciseCount={data.exerciseCount}
         status="scheduled"
+        details={{ to: `/workout-plans/${data.workout.planId}/workouts/${data.workout.id}` }}
         onAction={() => void handleWorkoutAction()}
       />
     );

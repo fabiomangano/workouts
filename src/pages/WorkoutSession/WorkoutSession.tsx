@@ -15,7 +15,7 @@ import { SessionExerciseSets } from "./SessionExerciseSets";
 import { SessionEndActions, type SessionAction } from "./SessionEndActions";
 import { SessionExerciseDetails, SessionNotes } from "./SessionExerciseDetails";
 import { SessionOverview } from "./SessionOverview";
-import { completedCount, isExerciseComplete } from "./session-progress";
+import { getSessionProgress, isExerciseComplete } from "./session-progress";
 
 type ExerciseChanges = Parameters<typeof workoutSessionApi.updateExercise>[2];
 
@@ -83,8 +83,8 @@ function SessionExecution({ sessionId }: { sessionId?: string }) {
     if (currentId) scroller.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [currentId]);
   const editable = session?.status === "in_progress";
-  const total = exercises.reduce((count, exercise) => count + exercise.sets.length, 0);
-  const completed = exercises.reduce((count, exercise) => count + completedCount(exercise), 0);
+  const progress = getSessionProgress(exercises);
+  const { completedSets: completed, totalSets: total } = progress;
 
   function enqueue(operation: () => Promise<void>) {
     if (endingRef.current) return;
@@ -233,7 +233,7 @@ function SessionExecution({ sessionId }: { sessionId?: string }) {
         </>
       )}
       {session && <SessionOverview open={overview} onClose={() => setOverview(false)} name={session.workoutName}
-        exercises={exercises} currentIndex={index} completed={completed} total={total}
+        exercises={exercises} currentIndex={index} progress={progress}
         onSelect={(next) => { setOverview(false); goTo(next); }} onFinish={() => requestEnd("complete")} />}
       <SessionEndActions action={action} remaining={total - completed} totalSets={total} busy={ending} error={actionError}
         onClose={() => setAction(null)} onConfirm={() => void finish()} />
