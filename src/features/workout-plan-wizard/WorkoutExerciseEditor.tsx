@@ -126,7 +126,7 @@ function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workout
 
   const title = selecting ? "Seleziona esercizi" : "Configura esercizi";
   return (
-    <FormViewport className="mx-auto flex h-dvh w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
+    <FormViewport className="mx-auto flex h-(--app-viewport-height) w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
       <AppHeader title={title} closeTo={destination} onBack={selecting ? () => setSelecting(false) : undefined} navigationDisabled={saving} />
       <main ref={main} tabIndex={-1} data-form-scroll={selecting ? undefined : ""} inert={saving} aria-label={title}
         className={`min-h-0 flex-1 space-y-3 px-4 pt-2 outline-none ${selecting ? "flex flex-col" : "overflow-y-auto overscroll-contain pb-4"}`}>
@@ -144,7 +144,7 @@ function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workout
           </>
         ) : !error && <p role="status" className="text-sm text-text-secondary">Caricamento…</p>}
       </main>
-      <footer data-form-footer className="shrink-0 bg-app-bg px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <footer data-form-footer className="shrink-0 bg-app-bg px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom),var(--app-viewport-overhang))]">
         {error && <p role="alert" className="mb-2 text-sm text-danger">{error}</p>}
         {removed && !selecting && !reordering && <ExerciseRemovalNotice onUndo={undoRemoval} />}
         {selecting && <p aria-live="polite" className="mb-2 text-center text-xs text-text-secondary">{exercises.length === 1 ? "1 esercizio selezionato" : `${exercises.length} esercizi selezionati`}</p>}

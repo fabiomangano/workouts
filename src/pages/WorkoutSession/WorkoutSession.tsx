@@ -218,7 +218,7 @@ function SessionExecution({ sessionId }: { sessionId?: string }) {
                 onSave={(value) => updateExercise(() => ({ sessionNotes: value || undefined }))} />
             </motion.div>
           </div>
-          <footer data-form-footer className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-t border-border-subtle/60 bg-app-bg px-4 pt-2 pb-[max(--spacing(3),env(safe-area-inset-bottom))]">
+          <footer data-form-footer className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-t border-border-subtle/60 bg-app-bg px-4 pt-2 pb-[max(--spacing(3),env(safe-area-inset-bottom),var(--app-viewport-overhang))]">
             <Button variant="ghost" className="size-11 justify-self-start border! border-border-subtle! bg-surface! text-text-primary! disabled:opacity-40" aria-label="Precedente"
               disabled={!editable || ending || index === 0} onClick={() => goTo(index - 1)}><ChevronLeft size={20} /></Button>
             <div data-session-position className="text-center text-xs text-text-secondary" aria-label={`Esercizio ${index + 1} di ${exercises.length}`}>

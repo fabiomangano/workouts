@@ -65,6 +65,11 @@
   padding-bottom: 1rem;
 }
 
+/* Keep interactive controls inside the visible area when lvh extends past it. */
+:not([data-form-keyboard-open]) > [data-viewport-end] {
+  margin-bottom: var(--app-viewport-overhang);
+}
+
 @media (any-pointer: coarse) {
   /* iOS Safari can zoom a focused text editor below 16px. */
   [data-form-viewport] :is(textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="url"], input[type="email"], input[type="tel"], input[type="password"]) {
@@ -72,12 +77,6 @@
   }
 }
 
-/* Paint the standalone backdrop through the viewport without resizing the
-   content shell or changing the safe-area inset reserved by BottomNav. */
-[data-app-standalone] .app-viewport-backdrop {
-  position: fixed;
-  inset: 0;
-  max-width: calc(var(--spacing) * 107.5);
-  min-height: 100lvh;
-  margin-inline: auto;
+html[data-standalone-viewport] .app-viewport-backdrop-shade {
+  --tw-gradient-to-position: 90%;
 }

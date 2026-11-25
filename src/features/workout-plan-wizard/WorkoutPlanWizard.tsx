@@ -288,7 +288,7 @@ export default function WorkoutPlanWizard() {
   const buttonLabel = saving ? "Salvataggio…" : step === "summary" ? "Salva scheda" : step === "configuration" ? "Completa allenamento" : step === "selection" ? "Configura esercizi" : "Continua";
 
   return (
-    <FormViewport className="mx-auto flex h-dvh w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
+    <FormViewport className="mx-auto flex h-(--app-viewport-height) w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
       <AppHeader title={step === "workout" && current && workouts.some(({ id }) => id === current.id) ? "Modifica allenamento" : titles[step]}
         closeTo={origin} onBack={step === "plan" || savedPlan ? undefined : back} navigationDisabled={saving} />
 
@@ -325,7 +325,7 @@ export default function WorkoutPlanWizard() {
             </>
           )}
       </main>
-      <footer data-form-footer className="shrink-0 bg-app-bg px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <footer data-form-footer className="shrink-0 bg-app-bg px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom),var(--app-viewport-overhang))]">
         {step === "configuration" && removedExercise && !reordering && (
           <ExerciseRemovalNotice onUndo={undoRemoveExercise} />
         )}

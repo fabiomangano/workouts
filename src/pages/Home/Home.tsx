@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { createPortal } from "react-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 
 import type { Workout, WorkoutPlan, WorkoutSession } from "../../db";
 import { workoutPlanApi } from "../../apis/workout-plan";
@@ -37,6 +38,7 @@ function getTodayWeekday(): number {
 
 export function Home() {
   const navigate = useNavigate();
+  const backdropHost = useOutletContext<HTMLDivElement | null>();
   const [data, setData] = useState<HomeData>({ exerciseCount: 0 });
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
@@ -198,14 +200,14 @@ export function Home() {
 
   return (
     <section className="flex flex-1 flex-col">
-      <PageBackground
+      {backdropHost && createPortal(<PageBackground
         key={background}
         src={background}
         fallbackSrc={defaultBackground}
         monochrome={hasWorkout || restDay}
         dimmed={restDay}
         imageClassName={restDay ? "origin-bottom scale-110 brightness-75" : undefined}
-      />
+      />, backdropHost)}
       <div className="grid flex-1 grid-rows-[minmax(0,1.1fr)_auto_minmax(0,0.9fr)]">
         <div className="row-start-2 flex min-w-0 flex-col">
           {renderContent()}

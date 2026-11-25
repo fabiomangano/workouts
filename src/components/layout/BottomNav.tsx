@@ -107,7 +107,7 @@ export function BottomNav() {
         </div>
       </BottomSheetContent>
 
-      <div className="relative z-50 mx-auto mt-2 mb-[calc(0.75rem+env(safe-area-inset-bottom))] w-[calc(100%-32px)] max-w-99.5 shrink-0">
+      <div className="relative z-50 mx-auto mt-2 mb-[max(calc(0.75rem+env(safe-area-inset-bottom)),var(--app-viewport-overhang))] w-[calc(100%-32px)] max-w-99.5 shrink-0">
         <nav
           ref={navRef}
           aria-label="Navigazione principale"

@@ -45,14 +45,14 @@ export function AppBootstrap({ children }: { children: ReactNode }) {
   if (state.phase === "ready") return children;
   if (state.phase === "loading") {
     return state.retry ? (
-      <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-2 bg-app-bg text-sm text-text-secondary">
+      <div role="status" className="flex min-h-(--app-viewport-height) flex-col items-center justify-center gap-2 bg-app-bg text-sm text-text-secondary">
         <span>Avvio di Workouts…</span>
       </div>
     ) : null;
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-app-bg p-4 text-center text-text-primary">
+    <main className="grid min-h-(--app-viewport-height) place-items-center bg-app-bg p-4 text-center text-text-primary">
       <div className="max-w-sm space-y-4">
         <h1 className="text-lg font-semibold">Impossibile avviare Workouts</h1>
         <p role="alert" className="text-sm text-text-secondary">{state.message}</p>

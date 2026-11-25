@@ -7,6 +7,7 @@ import { Button } from "../../components/shared/Button";
 import { NumericStepper } from "../../components/shared/NumericStepper";
 import { checkPwaUpdate, setBackupBusy, usePwaUpdate } from "../../features/pwa/update-service";
 import type { AppSettings } from "../../db";
+import { isViewportDiagnosticsEnabled, setViewportDiagnosticsEnabled } from "../../utils/viewport-diagnostics";
 
 declare const __APP_VERSION__: string;
 
@@ -70,6 +71,7 @@ function message(error: unknown): string {
 
 export function Settings() {
   const update = usePwaUpdate();
+  const [viewportDebug, setViewportDebug] = useState(isViewportDiagnosticsEnabled);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -245,6 +247,26 @@ export function Settings() {
           </button>
         </div>
         {updateMessages[update.status] && <p role="status" className="mt-2 text-sm text-text-secondary">{updateMessages[update.status]}</p>}
+      </section>
+
+      <section aria-labelledby="developer-diagnostics-heading">
+        <h2 id="developer-diagnostics-heading" className={heading}>Diagnostica sviluppatore</h2>
+        <div className={card}>
+          <label className="flex min-h-12 items-center justify-between gap-3 text-sm">
+            <span>Diagnostica viewport</span>
+            <span className="relative shrink-0">
+              <input type="checkbox" role="switch" checked={viewportDebug} className="peer sr-only"
+                onChange={(event) => {
+                  const enabled = event.currentTarget.checked;
+                  setViewportDiagnosticsEnabled(enabled);
+                  setViewportDebug(enabled);
+                }} />
+              <span aria-hidden="true" className="block h-7 w-12 rounded-full bg-surface-elevated peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary" />
+              <span aria-hidden="true" className="pointer-events-none absolute top-1 left-1 size-5 rounded-full bg-text-secondary transition-transform peer-checked:translate-x-5 peer-checked:bg-app-bg motion-reduce:transition-none" />
+            </span>
+          </label>
+        </div>
+        <p className="mt-2 text-sm text-text-secondary">Mostra il pannello di misurazione nella Home.</p>
       </section>
 
       <footer className="flex items-center justify-center gap-1 pt-2 text-xs text-text-secondary">

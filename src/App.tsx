@@ -26,7 +26,7 @@ const WorkoutExerciseEditor = lazy(() => import("./features/workout-plan-wizard/
 
 function RouteLoading() {
   return (
-    <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-2 bg-app-bg text-sm text-text-secondary">
+    <div role="status" className="flex min-h-(--app-viewport-height) flex-col items-center justify-center gap-2 bg-app-bg text-sm text-text-secondary">
       <span>Caricamento…</span>
     </div>
   );

@@ -8,6 +8,9 @@ import { startupMark, startupMeasureFrom } from "./utils/startup-performance";
 
 startupMark("entry-module");
 startupMeasureFrom("html-to-entry-module", "html-inline");
+if (document.documentElement.hasAttribute("data-viewport-debug")) {
+  void import("./utils/viewport-diagnostics").then(({ startViewportDiagnostics }) => startViewportDiagnostics());
+}
 startupMark("react-render-requested");
 
 createRoot(document.getElementById('root')!).render(

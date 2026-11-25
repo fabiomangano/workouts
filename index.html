@@ -24,11 +24,28 @@
 
     <style>
       html {
+        --app-viewport-height: 100vh;
+        --app-viewport-overhang: 0px;
         background-color: var(--color-app-bg, #090a09);
       }
-      body, #root {
-        min-height: 100vh;
-        min-height: 100dvh;
+      @supports (height: 100dvh) {
+        html { --app-viewport-height: 100dvh; }
+      }
+      @supports (height: 100lvh) {
+        /* Standalone experiment. Browser and keyboard sizing stay separate. */
+        html[data-standalone-viewport] {
+          --app-viewport-height: 100lvh;
+          --app-viewport-overhang: max(0px, calc(var(--app-viewport-height) - 100dvh));
+        }
+      }
+      #root {
+        min-height: var(--app-viewport-height);
+      }
+      html[data-standalone-viewport] #root {
+        position: fixed;
+        inset: 0 0 auto;
+        height: var(--app-viewport-height);
+        overflow: clip;
       }
       body {
         margin: 0;
@@ -40,10 +57,24 @@
         place-items: center;
         color: var(--color-primary, #c6ff00);
       }
+      html[data-standalone-viewport] #startup-feedback {
+        bottom: auto;
+        height: var(--app-viewport-height);
+      }
       #startup-feedback:not([data-show-logo]) svg {
         visibility: hidden;
       }
     </style>
+    <script>
+      (() => {
+        const standaloneMode = window.matchMedia("(display-mode: standalone)");
+        const sync = () => document.documentElement.toggleAttribute(
+          "data-standalone-viewport", navigator.standalone === true || standaloneMode.matches
+        );
+        sync();
+        standaloneMode.addEventListener("change", sync);
+      })();
+    </script>
 
     <title>Workouts</title>
   </head>
@@ -62,16 +93,42 @@
     </div>
     <div id="root"></div>
     <script>
-      const startupTrace = new URLSearchParams(location.search).get("startupTrace");
+      const startupParams = new URLSearchParams(location.search);
+      const startupTrace = startupParams.get("startupTrace");
+      const viewportTrace = startupParams.get("viewportDebug");
       let traceStartup = startupTrace === "1";
+      let traceViewport = viewportTrace === "1";
       try {
         if (startupTrace === "1") localStorage.setItem("workouts.startupTrace", "1");
         if (startupTrace === "0") localStorage.removeItem("workouts.startupTrace");
         if (startupTrace === null) traceStartup = localStorage.getItem("workouts.startupTrace") === "1";
+        if (viewportTrace === "1") localStorage.setItem("workouts.viewportDebug", "1");
+        if (viewportTrace === "0") localStorage.removeItem("workouts.viewportDebug");
+        if (viewportTrace === null) traceViewport = localStorage.getItem("workouts.viewportDebug") === "1";
       } catch {
         // Storage access is optional for diagnostics.
       }
       const feedback = document.getElementById("startup-feedback");
+      // Keep the launch sample available if diagnostics are enabled later in Settings.
+      document.documentElement.toggleAttribute("data-viewport-debug", traceViewport);
+      {
+        const viewport = window.visualViewport;
+        const safeArea = document.createElement("div");
+        safeArea.style.cssText = "position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)";
+        document.body.append(safeArea);
+        const insets = getComputedStyle(safeArea);
+        document.documentElement.dataset.viewportBootstrap = JSON.stringify({
+          innerHeight: window.innerHeight,
+          outerHeight: window.outerHeight,
+          clientHeight: document.documentElement.clientHeight,
+          visualViewport: viewport && { height: viewport.height, offsetTop: viewport.offsetTop, scale: viewport.scale },
+          bodyHeight: document.body.getBoundingClientRect().height,
+          rootHeight: document.getElementById("root").getBoundingClientRect().height,
+          feedbackHeight: feedback.getBoundingClientRect().height,
+          safeArea: { top: insets.paddingTop, bottom: insets.paddingBottom },
+        });
+        safeArea.remove();
+      }
       const logoTimer = window.setTimeout(() => {
         feedback.setAttribute("data-show-logo", "");
         if (traceStartup) performance.mark("workouts.startup.static-logo-visible");

@@ -145,14 +145,14 @@ export function AppShell() {
   const { pathname, search, state } = useLocation();
   const isStandalone = useStandalone();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [backdropHost, setBackdropHost] = useState<HTMLDivElement | null>(null);
 
   const currentPage = getPageConfig(pathname);
   const showNavigation = currentPage.mode !== "flow" && !currentPage.hideNavigation;
-  const hasBottomNav = showNavigation && isStandalone;
   const isExercises = pathname === "/exercises";
   const isActiveSession = Boolean(matchPath("/sessions/:sessionId", pathname));
   const isFormFlow = currentPage.mode === "flow" && !pathname.startsWith("/sessions/");
-  const boundedContent = hasBottomNav || isExercises || isActiveSession || currentPage.hideNavigation;
+  const boundedContent = isStandalone || isExercises || isActiveSession || currentPage.hideNavigation;
   const isSessions = pathname === "/sessions";
   const sessionView = isSessions ? search : "";
   const calendarView = new URLSearchParams(sessionView).get("vista") === "calendario";
@@ -182,8 +182,9 @@ export function AppShell() {
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
 
   return (
-    <div data-app-standalone={isStandalone ? "" : undefined} className={`w-full max-w-full overflow-x-clip bg-app-bg ${boundedContent ? "h-dvh" : "min-h-screen"}`}>
-      <FormViewport enabled={isFormFlow || isActiveSession} className={`relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow || boundedContent ? "h-dvh" : "min-h-screen"}`}>
+    <div data-home-shell={isHome ? "" : undefined} className={`w-full max-w-full overflow-x-clip bg-app-bg ${boundedContent ? "h-(--app-viewport-height)" : "min-h-screen"}`}>
+      <FormViewport enabled={isFormFlow || isActiveSession} className={`app-shell-content relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow || boundedContent ? "h-(--app-viewport-height)" : "min-h-screen"}`}>
+        {isHome && <div ref={setBackdropHost} data-home-backdrop aria-hidden="true" className="app-viewport-backdrop pointer-events-none absolute inset-0" />}
         {!isActiveSession && <AppHeader
           title={currentPage.title}
           actions={isSessions && (
@@ -208,8 +209,9 @@ export function AppShell() {
         />}
 
         <main ref={content} data-form-scroll={isFormFlow ? "" : undefined}
+          data-viewport-end={isStandalone && !showNavigation && !isActiveSession ? "" : undefined}
           className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col ${isExercises || isActiveSession ? "overflow-hidden" : isFormFlow || boundedContent ? "overflow-y-auto overscroll-contain" : ""}`}>
-          <Outlet />
+          <Outlet context={backdropHost} />
         </main>
 
         {showNavigation &&
