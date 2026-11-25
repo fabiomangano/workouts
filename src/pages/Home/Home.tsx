@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 
-import type { SessionExercise, Workout, WorkoutPlan, WorkoutSession } from "../../db";
+import type { Workout, WorkoutPlan, WorkoutSession } from "../../db";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import { workoutApi } from "../../apis/workout";
 import { isWithinPlanPeriod, workoutSessionApi } from "../../apis/workout-session";
@@ -17,7 +17,7 @@ import { ActiveWorkout } from "./ActiveWorkout";
 type HomeData = {
   plan?: WorkoutPlan;
   workout?: Workout;
-  session?: WorkoutSession & { exercises: SessionExercise[] };
+  session?: WorkoutSession & { completedExerciseCount: number };
   completedSession?: WorkoutSession;
   exerciseCount: number;
 };
@@ -52,6 +52,7 @@ export function Home() {
   const [error, setError] = useState<string | null>(null);
 
   const hasWorkout = !loading && Boolean(data.session || data.workout);
+  const centerWorkout = hasWorkout && !data.completedSession;
   const restDay = !loading && !data.session && Boolean(data.plan) && !data.workout;
   const background = hasWorkout ? HOME_BACKGROUNDS.workout : restDay ? HOME_BACKGROUNDS.rest : HOME_BACKGROUNDS.default;
 
@@ -70,6 +71,7 @@ export function Home() {
       src: background,
       fallbackSrc: HOME_BACKGROUNDS.default,
       fullscreen: hasWorkout,
+      imageOffsetY: hasWorkout ? "calc(var(--spacing) * 12)" : undefined,
       monochrome: hasWorkout || restDay,
       dimmed: restDay,
       imageClassName: restDay ? "origin-bottom scale-110 brightness-75" : undefined,
@@ -103,7 +105,12 @@ export function Home() {
         if (activeSession) {
           const exercises = await workoutSessionApi.getExercises(activeSession.id);
           if (!cancelled) {
-            setData({ plan: activePlan, session: { ...activeSession, exercises }, exerciseCount: exercises.length });
+            const { completedExercises } = getSessionProgress(exercises);
+            setData({
+              plan: activePlan,
+              session: { ...activeSession, completedExerciseCount: completedExercises },
+              exerciseCount: exercises.length,
+            });
           }
           return;
         }
@@ -183,7 +190,7 @@ export function Home() {
           exerciseCount={data.exerciseCount}
           status="in_progress"
           startedAt={data.session.startedAt}
-          details={{ exercises: data.session.exercises, progress: getSessionProgress(data.session.exercises) }}
+          completedExerciseCount={data.session.completedExerciseCount}
           onAction={() => void handleWorkoutAction()}
         />
       );
@@ -230,7 +237,7 @@ export function Home() {
         workoutName={data.workout.name}
         exerciseCount={data.exerciseCount}
         status="scheduled"
-        details={{ to: `/workout-plans/${data.workout.planId}/workouts/${data.workout.id}` }}
+        detailsTo={`/workout-plans/${data.workout.planId}/workouts/${data.workout.id}`}
         onAction={() => void handleWorkoutAction()}
       />
     );
@@ -238,7 +245,7 @@ export function Home() {
 
   return (
     <section className="flex flex-1 flex-col">
-      <div className="grid flex-1 grid-rows-[minmax(0,1.1fr)_auto_minmax(0,0.9fr)]">
+      <div className={`grid flex-1 ${centerWorkout ? "grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)]" : "grid-rows-[minmax(0,1.1fr)_auto_minmax(0,0.9fr)]"}`}>
         <div className="row-start-2 flex min-w-0 flex-col">
           {renderContent()}
         </div>

@@ -3,9 +3,9 @@ import { getHomeImageElement, preloadHomeImage } from "./home-image-cache";
 
 export interface HomeBackdrop {
   src: string;
-  position?: string;
   fallbackSrc?: string;
   fullscreen?: boolean;
+  imageOffsetY?: string;
   monochrome?: boolean;
   dimmed?: boolean;
   imageClassName?: string;
@@ -20,15 +20,16 @@ type BackgroundProps = HomeBackdrop & { onSettled: (src: string) => void };
 
 export function PageBackground({
   src,
-  position = "center",
   fallbackSrc,
   fullscreen = false,
+  imageOffsetY,
   monochrome = false,
   dimmed = false,
   imageClassName = "",
   onSettled,
 }: BackgroundProps) {
   const imageLayer = useRef<HTMLDivElement>(null);
+  const shadeLayer = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -39,7 +40,11 @@ export function PageBackground({
       image.alt = "";
       image.setAttribute("aria-hidden", "true");
       image.className = `h-full w-full object-cover ${monochrome ? "grayscale" : ""} ${imageClassName}`;
-      image.style.objectPosition = position;
+      const offset = imageSrc === src ? imageOffsetY : undefined;
+      image.style.objectPosition = offset ? `center calc(50% + ${offset})` : "center";
+      shadeLayer.current?.style.setProperty("--home-backdrop-top-fade", offset
+        ? `linear-gradient(to bottom, var(--color-app-bg) ${offset}, transparent calc(${offset} + var(--spacing) * 20))`
+        : "");
       if (image.parentElement !== layer) layer.replaceChildren(image);
       onSettled(imageSrc);
     };
@@ -55,14 +60,14 @@ export function PageBackground({
       } else onSettled(src);
     });
     return () => { active = false; };
-  }, [src, position, fallbackSrc, monochrome, dimmed, imageClassName, onSettled]);
+  }, [src, fallbackSrc, imageOffsetY, monochrome, dimmed, imageClassName, onSettled]);
 
   return (
     <div aria-hidden="true" className={`pointer-events-none inset-0 overflow-hidden ${fullscreen ? "fixed" : "absolute"}`}>
       <div ref={imageLayer} className="absolute inset-0" />
 
       {dimmed && <div className="absolute inset-0 bg-black/20" />}
-      <div className="app-viewport-backdrop-shade absolute inset-0 bg-linear-to-b from-black/40 via-black/65 to-app-bg" />
+      <div ref={shadeLayer} className="app-viewport-backdrop-shade absolute inset-0 bg-linear-to-b from-black/40 via-black/65 to-app-bg after:absolute after:inset-0 after:bg-(image:--home-backdrop-top-fade)" />
 
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_35%_at_50%_48%,rgba(0,0,0,0.45),transparent)]" />
     </div>
