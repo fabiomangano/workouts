@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CheckCircle2, ChevronRight, Plus, Trash2 } from "lucide-react";
-import { WeeklySchedule, WorkoutListHeading, WorkoutPlanInformation, WorkoutRowText } from "../../components/shared/WorkoutPlanOverview";
-import { planAddClass, planIconClass, planPrimaryClass, workoutRowClass } from "../../components/shared/workout-plan-styles";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { WorkoutPlanOverview } from "../../components/shared/WorkoutPlanOverview";
+import { planAddClass, planIconClass, planPrimaryClass, planSecondaryClass } from "../../components/shared/workout-plan-styles";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import { workoutApi } from "../../apis/workout";
@@ -105,7 +105,7 @@ export function WorkoutPlan() {
     }
   };
 
-  const handleDeleteWorkout = async (workout: Workout) => {
+  const handleDeleteWorkout = async (workout: Pick<Workout, "id" | "name">) => {
     if (deletingWorkoutId) return;
 
     const confirmed = window.confirm(
@@ -152,33 +152,29 @@ export function WorkoutPlan() {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6 px-4 pt-2 pb-4 text-text-primary">
-      <section className="space-y-3">
-        {plan.isActive && <p className="flex items-center gap-2 text-sm font-medium text-primary"><CheckCircle2 size={18} aria-hidden="true" />Scheda corrente</p>}
-        <WorkoutPlanInformation goal={plan.goal} duration={plan.durationWeeks} timing={plan.startDate ? `Dal ${formatDate(plan.startDate)}` : "Da iniziare"} />
-      </section>
-
-      <WeeklySchedule days={workouts.flatMap((workout) => workout.weekdays)} />
-
-      <section aria-label="Allenamenti configurati" className="space-y-3 border-t border-border-subtle pt-4">
-        <WorkoutListHeading count={workouts.length} />
-        {workouts.length === 0 && <p className="text-sm text-text-secondary">Nessun allenamento.</p>}
-        {workouts.map((workout) => (
-          <div key={workout.id} className="flex min-w-0 items-center gap-2 rounded-control border border-border-subtle bg-surface pr-2">
-            <Link to={`/workout-plans/${plan.id}/workouts/${workout.id}`} className={`${workoutRowClass} flex-1`}>
-              <WorkoutRowText name={workout.name} days={workout.weekdays} exerciseCount={workout.exerciseCount} />
-              <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-text-secondary" />
-            </Link>
-            <button type="button" aria-label={`Elimina ${workout.name}`} disabled={deletingWorkoutId !== null}
-              onClick={() => void handleDeleteWorkout(workout)} className={`${planIconClass} text-text-secondary hover:text-danger`}>
-              <Trash2 size={18} aria-hidden="true" className={deletingWorkoutId === workout.id ? "animate-pulse" : ""} />
-            </button>
-          </div>
-        ))}
-        <Link to={`/workout-plans/${plan.id}/workouts/new`} className={planAddClass}>
-          <Plus size={18} aria-hidden="true" />Aggiungi allenamento
-        </Link>
-      </section>
+    <div className="mx-auto w-full min-w-0 space-y-4 px-4 pt-2 pb-4 text-text-primary">
+      <WorkoutPlanOverview
+        name={plan.name} goal={plan.goal} duration={plan.durationWeeks} active={plan.isActive}
+        timing={plan.startDate ? `Dal ${formatDate(plan.startDate)}` : "Da iniziare"}
+        workouts={workouts.map((workout) => ({ ...workout, to: `/workout-plans/${plan.id}/workouts/${workout.id}` }))}
+        editAction={
+          <Link to={`/workout-plans/${plan.id}/edit`} state={{ returnTo: `/workout-plans/${plan.id}` }}
+            aria-label="Modifica scheda" className={`${planSecondaryClass} shrink-0 px-0`}>
+            <Pencil size={16} aria-hidden="true" />Modifica
+          </Link>
+        }
+        workoutActions={(workout) => (
+          <button type="button" aria-label={`Elimina ${workout.name}`} disabled={deletingWorkoutId !== null}
+            onClick={() => void handleDeleteWorkout(workout)} className={`${planIconClass} text-text-secondary hover:text-danger`}>
+            <Trash2 size={18} aria-hidden="true" className={deletingWorkoutId === workout.id ? "animate-pulse" : ""} />
+          </button>
+        )}
+        addAction={
+          <Link to={`/workout-plans/${plan.id}/workouts/new`} className={planAddClass}>
+            <Plus size={18} aria-hidden="true" />Aggiungi allenamento
+          </Link>
+        }
+      />
 
       {!plan.isActive && (
         <section className="space-y-3 border-t border-border-subtle pt-4">

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Plus, Settings, X } from "lucide-react";
+import { Button } from "../shared/Button";
 
 const backClassName = "-ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const borderedActionClass = "inline-flex h-11 shrink-0 items-center justify-center rounded-control border border-border-subtle bg-surface text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -86,14 +87,14 @@ export function AppHeader({
           </Link>
         )}
         {createAction && (
-          <Link
+          <Button
+            variant="ghost"
             to={createAction.to}
             state={{ returnTo: createAction.returnTo }}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-1 rounded-control bg-primary px-2.5 text-sm font-semibold text-app-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <Plus size={18} aria-hidden="true" />
             {createAction.label}
-          </Link>
+          </Button>
         )}
 
         {showSettings && (

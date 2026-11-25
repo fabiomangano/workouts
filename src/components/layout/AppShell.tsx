@@ -1,10 +1,8 @@
 import { FormViewport } from "./FormViewport";
-import { Pencil } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { workoutPlanApi } from "../../apis/workout-plan";
-import { planIconClass } from "../shared/workout-plan-styles";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { Link, matchPath, Outlet, useLocation } from "react-router-dom";
+import { matchPath, Outlet, useLocation } from "react-router-dom";
 
 import { useStandalone } from "../../hooks/useStandalone";
 import { AppHeader } from "./AppHeader";
@@ -134,7 +132,7 @@ function getPageConfig(pathname: string): PageConfig {
 
   const planDetailMatch = matchPath("/workout-plans/:id", pathname);
   if (planDetailMatch) {
-    return { title: "Scheda", backTo: "/workout-plans" };
+    return { title: "Dettaglio scheda", backTo: "/workout-plans" };
   }
 
   return pageConfig["/"];
@@ -145,18 +143,6 @@ export function AppShell() {
   const isStandalone = useStandalone();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const detailId = matchPath("/workout-plans/:id", pathname)?.params.id;
-  const detailHeader = useLiveQuery(async () => {
-    if (!detailId) return undefined;
-    try {
-      const plan = await workoutPlanApi.getById(detailId);
-      return plan && { id: plan.id, name: plan.name };
-    } catch {
-      // The detail page reports errors loading the plan.
-      return undefined;
-    }
-  }, [detailId]);
-  const detailName = detailId && detailHeader?.id === detailId ? detailHeader.name : undefined;
   const currentPage = getPageConfig(pathname);
   const showNavigation = currentPage.mode !== "flow" && !currentPage.hideNavigation;
   const hasBottomNav = showNavigation && isStandalone;
@@ -192,12 +178,7 @@ export function AppShell() {
     <div className={`w-full max-w-full overflow-x-clip bg-app-bg ${boundedContent ? "h-dvh" : "min-h-screen"}`}>
       <FormViewport enabled={isFormFlow} className={`relative mx-auto flex w-full max-w-107.5 flex-col bg-app-bg text-text-primary ${isFormFlow || boundedContent ? "h-dvh" : "min-h-screen"}`}>
         <AppHeader
-          title={detailId ? detailName ?? currentPage.title : currentPage.title}
-          actions={detailId && detailName ? (
-            <Link to={`/workout-plans/${detailId}/edit`} state={{ returnTo: pathname }} aria-label="Modifica scheda" className={planIconClass}>
-              <Pencil size={18} aria-hidden="true" />
-            </Link>
-          ) : undefined}
+          title={currentPage.title}
           backTo={isFormFlow ? undefined : currentPage.backTo}
           closeTo={closeTo}
           overlay={isHome}

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, ClipboardList, Plus } from "lucide-react";
+import { ClipboardList, ListChecks, Plus } from "lucide-react";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import type { WorkoutPlan } from "../../db";
+import { CatalogCard } from "../../components/shared/CatalogCard";
 import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
 
 export function WorkoutPlans() {
@@ -43,19 +44,20 @@ export function WorkoutPlans() {
   return (
     <div className="space-y-3 px-4 pb-4">
       {plans.map((plan) => (
-        <Link key={plan.id} to={`/workout-plans/${plan.id}`} className="flex items-center justify-between gap-3 rounded-card border border-border-subtle bg-surface px-4 py-4 transition-colors hover:border-primary/50">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold">{plan.name}</span>
+        <CatalogCard
+          key={plan.id}
+          to={`/workout-plans/${plan.id}`}
+          icon={<ListChecks size={18} aria-hidden="true" />}
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              {plan.name}
               {plan.isActive && <span className="rounded-full bg-primary/15 px-2 py-1 text-xs font-medium text-primary">Attiva</span>}
-            </div>
-            <p className="text-xs text-text-secondary">
-              {plan.durationWeeks === null ? "Senza scadenza" : `${plan.durationWeeks} settimane`}
-              {plan.startDate ? ` · Dal ${plan.startDate.split("-").reverse().join("/")}` : " · Non ancora iniziata"}
-            </p>
-          </div>
-          <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-text-secondary" />
-        </Link>
+            </span>
+          }
+          subtitle={`${plan.durationWeeks === null ? "Senza scadenza" : `${plan.durationWeeks} settimane`}${
+            plan.startDate ? ` · Dal ${plan.startDate.split("-").reverse().join("/")}` : " · Non ancora iniziata"
+          }`}
+        />
       ))}
     </div>
   );
