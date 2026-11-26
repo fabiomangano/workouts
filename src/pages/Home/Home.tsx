@@ -10,6 +10,7 @@ import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 import type { HomeBackdropContext } from "./PageBackground";
 import { preloadHomeImage } from "./home-image-cache";
 import { NoWorkoutPlan } from "./NoWorkoutPlan";
+import { RestDay } from "./RestDay";
 import { startupFirstMark, startupMark, startupMeasure } from "../../utils/startup-performance";
 import { getSessionProgress } from "../WorkoutSession/session-progress";
 import { ActiveWorkout } from "./ActiveWorkout";
@@ -210,13 +211,7 @@ export function Home() {
       );
     }
     if (!data.workout) {
-      return (
-        <NoWorkoutPlan
-          eyebrow="Giorno di riposo"
-          title="Oggi si recupera"
-          description="Nessun allenamento programmato per oggi."
-        />
-      );
+      return <RestDay />;
     }
     if (data.completedSession) {
       const executionDate = getLocalDateKey(new Date(data.completedSession.startedAt));
@@ -245,7 +240,7 @@ export function Home() {
 
   return (
     <section className="flex flex-1 flex-col">
-      <div className={`grid flex-1 ${centerWorkout ? "grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)]" : "grid-rows-[minmax(0,1.1fr)_auto_minmax(0,0.9fr)]"}`}>
+      <div className={`grid flex-1 ${centerWorkout || restDay ? "grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)]" : "grid-rows-[minmax(0,1.1fr)_auto_minmax(0,0.9fr)]"}`}>
         <div className="row-start-2 flex min-w-0 flex-col">
           {renderContent()}
         </div>

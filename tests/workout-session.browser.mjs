@@ -127,6 +127,47 @@ async function savedSessionState(page) {
   });
 }
 
+async function dragBottomSheet(page, sheet, distance) {
+  const handle = sheet.locator("[data-sheet-drag-handle]");
+  const grip = await handle.boundingBox();
+  const top = (await sheet.boundingBox()).y;
+  const point = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 };
+  assert.equal(await handle.evaluate((element) => getComputedStyle(element).touchAction), "none");
+
+  const touch = page.context().browser().browserType().name() === "chromium" ? await page.context().newCDPSession(page) : null;
+  if (touch) {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+  } else {
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down();
+  }
+  try {
+    if (touch) {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...point, y: point.y + distance }] });
+    } else {
+      await page.mouse.move(point.x, point.y + distance, { steps: 4 });
+    }
+    await page.waitForFunction((expectedTop) => Math.abs(document.querySelector('[role="dialog"][data-dragging]')?.getBoundingClientRect().y - expectedTop) < 1, top + distance);
+  } finally {
+    if (touch) {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await touch.detach();
+    } else {
+      await page.mouse.up();
+    }
+  }
+  return top;
+}
+
+function bottomSheetColors(sheet) {
+  return sheet.evaluate((element) => {
+    const surface = getComputedStyle(element);
+    const card = element.querySelector("a");
+    return [surface.backgroundColor, surface.borderTopColor, surface.color,
+      getComputedStyle(card).backgroundColor, getComputedStyle(card.querySelector("svg")).color];
+  });
+}
+
 for (const engine of [chromium, webkit]) {
   test(`${engine.name()} · azioni Home standalone e avanzamento della sessione`, async () => {
     const browser = await engine.launch();
@@ -248,6 +289,122 @@ for (const engine of [chromium, webkit]) {
       await page.getByText("0/0", { exact: true }).waitFor();
       assert.equal(await progress.getAttribute("aria-valuetext"), "0 di 0 esercizi completati");
       assert.equal(await progress.locator(":scope > div").evaluate((element) => element.getBoundingClientRect().width), 0);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${engine.name()} · recupero e anticipo dalla Home nel giorno di riposo`, async () => {
+    const browser = await engine.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, timezoneId: "Europe/Rome" });
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      await page.clock.setFixedTime(new Date("2026-11-25T12:00:00+01:00"));
+      await page.goto(base);
+      await page.getByRole("heading", { name: "Inizia qui" }).waitFor();
+      await page.evaluate(async () => {
+        const request = indexedDB.open("Workouts");
+        const db = await new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        const timestamp = "2026-11-23T08:00:00.000Z";
+        const dates = { createdAt: timestamp, updatedAt: timestamp };
+        const transaction = db.transaction(["workoutPlans", "workouts", "exercises", "exerciseConfigurations", "workoutSessions"], "readwrite");
+        await new Promise((resolve, reject) => {
+          transaction.oncomplete = resolve;
+          transaction.onabort = () => reject(transaction.error);
+          transaction.objectStore("workoutPlans").add({ id: "rest-plan", name: "Scheda riposo", durationWeeks: 1, startDate: "2026-11-23", isActive: true, ...dates });
+          transaction.objectStore("workouts").add({ id: "rest-workout", name: "Allenamento A", planId: "rest-plan", weekdays: [1, 2, 4], order: 0, ...dates });
+          transaction.objectStore("workouts").add({ id: "empty-workout", name: "Senza esercizi", planId: "rest-plan", weekdays: [5], order: 1, ...dates });
+          transaction.objectStore("exercises").add({ id: "rest-exercise", name: "Affondi prova", type: "strength", source: "custom", muscleGroup: "quadriceps", equipment: "bodyweight", ...dates });
+          transaction.objectStore("exerciseConfigurations").add({ id: "rest-configuration", workoutId: "rest-workout", exerciseId: "rest-exercise", order: 0, restSeconds: 60, sets: [{ id: "rest-set", reps: 10, weightKg: null }], ...dates });
+          transaction.objectStore("workoutSessions").add({ id: "assigned-day", workoutId: "rest-workout", workoutName: "Allenamento A", scheduledDate: "2026-11-24", startedAt: "2026-11-24T08:00:00.000Z", endedAt: "2026-11-24T08:30:00.000Z", status: "completed", ...dates });
+        });
+        db.close();
+      });
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await page.context().setOffline(true);
+      await page.reload();
+
+      const title = page.getByRole("heading", { name: "Oggi si recupera" });
+      await title.waitFor();
+      assert.equal(await title.innerText(), "Oggi si\nrecupera");
+      await page.locator('[data-home-backdrop] img[src="/images/man-sitting.jpg"]').waitFor();
+      const subtitle = await page.getByText("Il recupero è parte dell'allenamento.", { exact: true }).boundingBox();
+      const restAction = page.getByRole("button", { name: "Allenati comunque" });
+      const actionBox = await restAction.boundingBox();
+      assert.equal(actionBox.height, 44);
+      assert.equal(actionBox.y - subtitle.y - subtitle.height, 32);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+
+      const createMenu = page.getByRole("button", { name: "Apri menu creazione" });
+      const createSheet = page.getByRole("dialog", { name: "Cosa vuoi fare?" });
+      await createMenu.click();
+      await createSheet.waitFor();
+      const createColors = await bottomSheetColors(createSheet);
+      await dragBottomSheet(page, createSheet, 112);
+      await createSheet.waitFor({ state: "hidden" });
+      await createMenu.and(page.locator(":focus")).waitFor();
+
+      const sheet = page.getByRole("dialog", { name: "Allenati comunque" });
+      const recover = sheet.getByRole("link", { name: /^Recupera allenamento/ });
+      const advance = sheet.getByRole("link", { name: /^Anticipa allenamento/ });
+      await restAction.click();
+      await recover.waitFor();
+      await advance.waitFor();
+      assert.deepEqual(await bottomSheetColors(sheet), createColors);
+      assert.equal(await sheet.getByRole("button", { name: "Chiudi", exact: true }).count(), 0);
+      const top = await dragBottomSheet(page, sheet, 32);
+      await page.waitForFunction((expectedTop) => Math.abs(document.querySelector('[role="dialog"]')?.getBoundingClientRect().y - expectedTop) < 1, top);
+      await dragBottomSheet(page, sheet, 112);
+      await sheet.waitFor({ state: "hidden" });
+      await restAction.and(page.locator(":focus")).waitFor();
+      await restAction.click();
+      await recover.click();
+
+      const chooseWorkout = page.getByRole("button", { name: "Scegli sessione per Allenamento A" });
+      const start = page.getByRole("button", { name: "Inizia allenamento" });
+      await chooseWorkout.click();
+      const recoveryDate = page.getByRole("radio", { name: /Recupero.*23 novembre/ });
+      await recoveryDate.waitFor();
+      assert.equal(await page.getByRole("radio").count(), 1);
+      assert.equal(await start.isDisabled(), true);
+      await recoveryDate.check();
+      await start.click();
+      await page.getByRole("heading", { name: "Affondi prova" }).waitFor();
+      const recoveryUrl = page.url();
+      assert.deepEqual((await savedSessionState(page))[0].filter(({ status }) => status === "in_progress").map(({ scheduledDate }) => scheduledDate), ["2026-11-23"]);
+
+      await page.getByRole("link", { name: "Torna indietro" }).click();
+      await page.getByRole("button", { name: "Riprendi sessione" }).click();
+      await page.waitForURL(recoveryUrl);
+      await page.getByRole("button", { name: "Azioni allenamento" }).click();
+      await page.getByRole("menuitem", { name: "Termina allenamento" }).click();
+      await page.getByRole("button", { name: "Termina comunque" }).click();
+      await page.getByText("Sessione terminata").waitFor();
+
+      await page.getByRole("link", { name: "Torna indietro" }).click();
+      await restAction.click();
+      await sheet.getByText("Nessun allenamento da recuperare questa settimana.").waitFor();
+      assert.equal(await recover.count(), 0);
+      await advance.click();
+      await chooseWorkout.waitFor();
+      assert.equal(await page.getByText("Senza esercizi", { exact: true }).count(), 0);
+      await chooseWorkout.click();
+      const advanceDate = page.getByRole("radio", { name: /Anticipo.*26 novembre/ });
+      await advanceDate.waitFor();
+      assert.equal(await page.getByRole("radio").count(), 1);
+      await advanceDate.check();
+      await start.click();
+      await page.getByRole("heading", { name: "Affondi prova" }).waitFor();
+
+      const [sessions] = await savedSessionState(page);
+      assert.equal(sessions.length, 3);
+      assert.deepEqual(sessions.filter(({ status }) => status === "in_progress").map(({ scheduledDate }) => scheduledDate), ["2026-11-26"]);
+      assert.equal(sessions.find(({ scheduledDate }) => scheduledDate === "2026-11-23").status, "completed");
+      await page.getByRole("link", { name: "Torna indietro" }).click();
+      await page.getByRole("button", { name: "Riprendi sessione" }).waitFor();
     } finally {
       await browser.close();
     }

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Dumbbell, ListChecks, Play, RotateCcw, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { CatalogCard } from "../../components/shared/CatalogCard";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import { workoutApi } from "../../apis/workout";
 import { workoutSessionApi, type ScheduledOccurrence } from "../../apis/workout-session";
 import type { Workout, WorkoutPlan, WorkoutSession } from "../../db";
 import { daysLabel as formatWeekdays } from "../../constants/workout-plan";
+import { getOffScheduleOccurrences, getOffScheduleWorkouts } from "./off-schedule-workouts";
 import { getDateKey } from "./session-dates";
 
 const OCCURRENCE_FORMATTER = new Intl.DateTimeFormat("it-IT", {
@@ -23,6 +24,9 @@ function parseScheduledDate(value: string): Date {
 
 export function StartWorkout() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const requestedMode = (state as { offScheduleMode?: unknown } | null)?.offScheduleMode;
+  const offScheduleMode = requestedMode === "recovery" || requestedMode === "advance" ? requestedMode : undefined;
   const [data, setData] = useState<{ plan?: WorkoutPlan; workouts: Workout[]; activeSession?: WorkoutSession }>({ workouts: [] });
   const [loading, setLoading] = useState(true);
   const [startingId, setStartingId] = useState<string | null>(null);
@@ -38,7 +42,12 @@ export function StartWorkout() {
     async function load() {
       try {
         const [plan, activeSession] = await Promise.all([workoutPlanApi.getActive(), workoutSessionApi.getInProgress()]);
-        const workouts = plan ? await workoutApi.getByPlanId(plan.id) : [];
+        let workouts: Workout[] = [];
+        if (plan && !activeSession) {
+          workouts = offScheduleMode
+            ? (await getOffScheduleWorkouts(plan.id, getDateKey(new Date())))[offScheduleMode]
+            : await workoutApi.getByPlanId(plan.id);
+        }
         if (!disposed) setData({ plan, activeSession, workouts });
       } catch (reason) {
         if (!disposed) setError(reason instanceof Error ? reason.message : "Impossibile caricare gli allenamenti.");
@@ -48,7 +57,7 @@ export function StartWorkout() {
     }
     void load();
     return () => { disposed = true; occurrenceRequestId.current += 1; };
-  }, []);
+  }, [offScheduleMode]);
 
   async function handleChooseWorkout(workoutId: string) {
     if (startingId !== null || data.activeSession) return;
@@ -67,13 +76,11 @@ export function StartWorkout() {
     setError(null);
 
     try {
-      const result = await workoutSessionApi.getScheduledOccurrences(
-        workoutId,
-        getDateKey(new Date()),
-      );
+      const today = getDateKey(new Date());
+      const result = await workoutSessionApi.getScheduledOccurrences(workoutId, today);
 
       if (requestId === occurrenceRequestId.current) {
-        setOccurrences(result);
+        setOccurrences(offScheduleMode ? getOffScheduleOccurrences(result, today, offScheduleMode) : result);
       }
     } catch (err) {
       if (requestId === occurrenceRequestId.current) {
@@ -93,6 +100,7 @@ export function StartWorkout() {
 
   async function handleStart(workoutId: string) {
     if (startingId !== null || data.activeSession) return;
+    if (offScheduleMode && !selectedOccurrence) return;
 
     setStartingId(workoutId);
     setError(null);
@@ -135,6 +143,10 @@ export function StartWorkout() {
       {data.activeSession ? (
         <CatalogCard to={`/sessions/${data.activeSession.id}`} icon={<RotateCcw size={18} aria-hidden="true" />}
           title={data.activeSession.workoutName} subtitle="Riprendi la sessione in corso" />
+      ) : data.plan && offScheduleMode && data.workouts.length === 0 ? (
+        <p role="status" className="text-sm text-text-secondary">
+          {offScheduleMode === "recovery" ? "Nessun allenamento da recuperare questa settimana." : "Nessun allenamento da anticipare questa settimana."}
+        </p>
       ) : !data.plan || data.workouts.length === 0 ? (
         <CatalogCard to={data.plan ? `/workout-plans/${data.plan.id}` : "/workout-plans"}
           icon={<ListChecks size={18} className="text-primary" aria-hidden="true" />}
@@ -181,33 +193,37 @@ export function StartWorkout() {
                   {isSelected && (
                     <div className="rounded-card border border-primary/30 bg-surface p-4">
                       <h4 className="text-base font-semibold text-text-primary">
-                        Come vuoi registrare la sessione?
+                        {offScheduleMode ? "Quale data programmata vuoi scegliere?" : "Come vuoi registrare la sessione?"}
                       </h4>
                       <p className="mt-1 text-xs text-text-secondary">
-                        Puoi associarla a un giorno programmato di questa settimana.
+                        {offScheduleMode ? "La sessione sarà associata al giorno programmato che scegli." : "Puoi associarla a un giorno programmato di questa settimana."}
                       </p>
 
-                      <div className="mt-4 space-y-2" role="radiogroup" aria-label="Tipo di sessione">
-                        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-control border border-border-subtle p-3 text-sm text-text-primary">
-                          <input
-                            type="radio"
-                            name={`occurrence-${workout.id}`}
-                            checked={selectedOccurrence === ""}
-                            onChange={() => setSelectedOccurrence("")}
-                            className="accent-primary"
-                          />
-                          <span>
-                            <span className="block font-semibold">Sessione libera</span>
-                            <span className="block text-xs text-text-secondary">
-                              Senza associazione alla programmazione
+                      <div className="mt-4 space-y-2" role="radiogroup" aria-label={offScheduleMode ? "Data programmata" : "Tipo di sessione"}>
+                        {!offScheduleMode && (
+                          <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-control border border-border-subtle p-3 text-sm text-text-primary">
+                            <input
+                              type="radio"
+                              name={`occurrence-${workout.id}`}
+                              checked={selectedOccurrence === ""}
+                              onChange={() => setSelectedOccurrence("")}
+                              className="accent-primary"
+                            />
+                            <span>
+                              <span className="block font-semibold">Sessione libera</span>
+                              <span className="block text-xs text-text-secondary">
+                                Senza associazione alla programmazione
+                              </span>
                             </span>
-                          </span>
-                        </label>
+                          </label>
+                        )}
 
                         {occurrencesLoading ? (
                           <p className="py-2 text-sm text-text-secondary">
                             Caricamento date programmate...
                           </p>
+                        ) : offScheduleMode && occurrences.length === 0 ? (
+                          <p role="status" className="py-2 text-sm text-text-secondary">Nessuna data disponibile per questo allenamento.</p>
                         ) : (
                           occurrences.map((occurrence) => {
                             const date = parseScheduledDate(occurrence.scheduledDate);
@@ -251,7 +267,7 @@ export function StartWorkout() {
                       <button
                         type="button"
                         onClick={() => void handleStart(workout.id)}
-                        disabled={startingId !== null || occurrencesLoading || Boolean(data.activeSession)}
+                        disabled={startingId !== null || occurrencesLoading || Boolean(data.activeSession) || Boolean(offScheduleMode && !selectedOccurrence)}
                         className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-control bg-primary px-4 font-semibold text-app-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <Play size={18} fill="currentColor" aria-hidden="true" />

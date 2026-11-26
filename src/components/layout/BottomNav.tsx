@@ -91,8 +91,7 @@ export function BottomNav() {
 
   return (
     <Dialog.Root open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-      <BottomSheetContent aria-describedby={undefined}>
-        <div aria-hidden="true" className="mx-auto mb-3 h-1 w-9 rounded-full bg-text-secondary/40" />
+      <BottomSheetContent aria-describedby={undefined} dragToClose>
         <Dialog.Title className="mb-3 text-base font-semibold">Cosa vuoi fare?</Dialog.Title>
         <div className="space-y-2">
           <CatalogCard to="/workouts/start" state={{ returnTo: pathname }} onNavigate={() => setIsCreateOpen(false)}
