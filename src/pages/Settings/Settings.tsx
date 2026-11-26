@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Database, Dumbbell, Info, RefreshCw, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Database, Dumbbell, Images, Info, RefreshCw, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { DEFAULT_SETTINGS, settingsApi } from "../../apis/settings";
 import { AppLogo } from "../../components/layout/AppLogo";
 import { Button } from "../../components/shared/Button";
 import { NumericStepper } from "../../components/shared/NumericStepper";
-import { checkPwaUpdate, usePwaUpdate } from "../../features/pwa/update-service";
+import { checkPwaUpdate, setBackupBusy, usePwaUpdate } from "../../features/pwa/update-service";
 import type { AppSettings } from "../../db";
+import { resetDatabase } from "../../db/initialize";
 import { isViewportDiagnosticsEnabled, setViewportDiagnosticsEnabled } from "../../utils/viewport-diagnostics";
 
 import { SettingsAction, SettingsLink, settingsCard, settingsHeading } from "./SettingsRows";
@@ -79,6 +80,7 @@ export function Settings() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [databaseResetError, setDatabaseResetError] = useState<string | null>(null);
   const versionTaps = useRef(0);
   const committed = useRef<AppSettings | null>(null);
   const pendingWrites = useRef(0);
@@ -126,6 +128,23 @@ export function Settings() {
       setNotice("Preferenze ripristinate.");
     } catch (reason) { setError(message(reason)); }
     finally { setBusy(false); }
+  }
+
+  async function restoreInitialDatabase() {
+    if (busy || !window.confirm("Ripristinare il database allo stato iniziale?\n\nSchede, sessioni anche in corso, esercizi personalizzati, immagini e preferenze verranno eliminati definitivamente. Il catalogo predefinito sarà ricreato.")) return;
+    setBusy(true);
+    setBackupBusy(true);
+    setDatabaseResetError(null);
+    try {
+      await waitForPreferenceWrites();
+      await resetDatabase();
+      window.location.reload();
+    } catch (reason) {
+      setDatabaseResetError(`Impossibile ripristinare il database. ${message(reason)}`);
+    } finally {
+      setBackupBusy(false);
+      setBusy(false);
+    }
   }
 
   function commitFocusedField(open: boolean) {
@@ -217,16 +236,26 @@ export function Settings() {
                 <div className="flex min-h-12 items-center justify-between gap-3"><dt>Versione catalogo</dt><dd className="text-text-secondary">{settings?.builtinCatalogVersion ?? "—"}</dd></div>
                 <div className="flex min-h-12 items-center justify-between gap-3"><dt>Archiviazione</dt><dd className="text-text-secondary">Locale</dd></div>
               </dl>
-              {viewportDebug && <div className="flex justify-between gap-2 py-2">
-                <p className="self-center text-sm text-text-secondary">Diagnostica viewport attiva</p>
-                <Button variant="ghost" onClick={() => {
-                  setViewportDiagnosticsEnabled(false);
-                  setViewportDebug(false);
-                  versionTaps.current = 0;
-                }}>Disattiva</Button>
-              </div>}
+              {viewportDebug && <>
+                <div className="flex justify-between gap-2 py-2">
+                  <p className="self-center text-sm text-text-secondary">Diagnostica viewport attiva</p>
+                  <Button variant="ghost" disabled={busy} onClick={() => {
+                    setViewportDiagnosticsEnabled(false);
+                    setViewportDebug(false);
+                    versionTaps.current = 0;
+                  }}>Disattiva</Button>
+                </div>
+                <div className="flex justify-between gap-2 border-t border-border-subtle py-2">
+                  <p className="self-center text-sm text-text-secondary">Database locale</p>
+                  <Button variant="ghost" className="text-danger! disabled:opacity-50" disabled={busy} onClick={() => void restoreInitialDatabase()}>
+                    {busy ? "Ripristino…" : "Ripristina database"}
+                  </Button>
+                </div>
+                {databaseResetError && <p role="alert" className="text-sm text-danger">{databaseResetError}</p>}
+              </>}
             </SettingsSheet>
           </Dialog.Root>
+          <SettingsLink to="/settings/credits" icon={Images} title="Crediti e licenze" subtitle="Fotografie e risorse di terze parti" />
         </div>
         {updateMessages[update.status] && <p role="status" className="mt-2 text-sm text-text-secondary">{updateMessages[update.status]}</p>}
       </section>

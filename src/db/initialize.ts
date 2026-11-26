@@ -18,3 +18,10 @@ export async function initializeDatabase(database: AppDatabase = db): Promise<vo
     startupMeasure("catalog", catalogStarted);
   }
 }
+
+export async function resetDatabase(database: AppDatabase = db): Promise<void> {
+  await database.transaction("rw", database.tables, async () => {
+    await Promise.all(database.tables.map((table) => table.clear()));
+    await migrateCatalog(database);
+  });
+}

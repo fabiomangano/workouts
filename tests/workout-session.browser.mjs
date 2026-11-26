@@ -168,7 +168,170 @@ function bottomSheetColors(sheet) {
   });
 }
 
+function databaseSnapshot(page) {
+  return page.evaluate(async () => {
+    const open = indexedDB.open("Workouts");
+    const database = await new Promise((resolve, reject) => {
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    try {
+      const names = Array.from(database.objectStoreNames);
+      const transaction = database.transaction(names);
+      const entries = await Promise.all(names.map(async (name) => {
+        const request = transaction.objectStore(name).getAll();
+        const rows = await new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        return [name, rows.map((row) => {
+          delete row.createdAt;
+          delete row.updatedAt;
+          return row;
+        })];
+      }));
+      return Object.fromEntries(entries);
+    } finally {
+      database.close();
+    }
+  });
+}
+
 for (const engine of [chromium, webkit]) {
+  test(`${engine.name()} · ripristino del database iniziale dalle informazioni offline`, async () => {
+    const browser = await engine.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      await page.goto(new URL("/settings", base).href);
+      await page.getByRole("heading", { name: "Impostazioni" }).waitFor();
+      const initial = await databaseSnapshot(page);
+      assert.ok(initial.exercises.length > 0);
+      assert.equal(initial.appSettings[0].weightIncrementKg, 2.5);
+      await page.evaluate(async (builtinId) => {
+        const open = indexedDB.open("Workouts");
+        const database = await new Promise((resolve, reject) => {
+          open.onsuccess = () => resolve(open.result);
+          open.onerror = () => reject(open.error);
+        });
+        const transaction = database.transaction(Array.from(database.objectStoreNames), "readwrite");
+        const now = new Date().toISOString();
+        const timestamp = { createdAt: now, updatedAt: now };
+        const sets = [{ id: "reset-set", reps: 10, weightKg: null }];
+        await new Promise((resolve, reject) => {
+          transaction.oncomplete = resolve;
+          transaction.onabort = () => reject(transaction.error);
+          const preferences = transaction.objectStore("appSettings").get("app");
+          preferences.onsuccess = () => transaction.objectStore("appSettings").put({ ...preferences.result, weightIncrementKg: 6 });
+          transaction.objectStore("workoutPlans").put({ id: "reset-plan", name: "Scheda da eliminare", isActive: true, durationWeeks: null, ...timestamp });
+          transaction.objectStore("workouts").put({ id: "reset-workout", planId: "reset-plan", name: "Allenamento da eliminare", weekdays: [1], order: 0, ...timestamp });
+          transaction.objectStore("exercises").delete(builtinId);
+          transaction.objectStore("exercises").put({ id: "reset-exercise", name: "Esercizio da eliminare", source: "custom", type: "strength", equipment: "bodyweight", muscleGroup: "quadriceps", imageId: "reset-image", ...timestamp });
+          transaction.objectStore("exerciseConfigurations").put({ id: "reset-config", workoutId: "reset-workout", exerciseId: "reset-exercise", restSeconds: 60, order: 0, sets, ...timestamp });
+          transaction.objectStore("workoutSessions").put({ id: "reset-session", workoutId: "reset-workout", workoutName: "Allenamento da eliminare", status: "in_progress", startedAt: now, ...timestamp });
+          transaction.objectStore("sessionExercises").put({ id: "reset-session-exercise", sessionId: "reset-session", exerciseId: "reset-exercise", exerciseName: "Esercizio da eliminare", restSeconds: 60, order: 0, sets: [{ ...sets[0], completed: false }] });
+          const pixel = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfR8AAAAASUVORK5CYII="), (character) => character.charCodeAt(0));
+          transaction.objectStore("exerciseImages").put({ id: "reset-image", mimeType: "image/png", data: pixel });
+        });
+        database.close();
+      }, initial.exercises[0].id);
+      const modified = await databaseSnapshot(page);
+      assert.notDeepEqual(modified, initial);
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await context.setOffline(true);
+
+      const about = page.getByRole("dialog", { name: "Informazioni" });
+      const reset = about.getByRole("button", { name: "Ripristina database" });
+      await page.getByRole("button", { name: /^Informazioni/ }).click();
+      assert.equal(await reset.count(), 0);
+      const version = about.getByRole("button", { name: /^Versione applicazione/ });
+      for (let tap = 0; tap < 5; tap += 1) await version.click();
+      await about.getByText("Diagnostica viewport attiva").waitFor();
+      assert.ok((await reset.boundingBox()).y > (await about.getByRole("button", { name: "Disattiva" }).boundingBox()).y);
+
+      page.once("dialog", (dialog) => dialog.dismiss());
+      await reset.click();
+      assert.deepEqual(await databaseSnapshot(page), modified);
+
+      const reloaded = page.waitForEvent("domcontentloaded");
+      page.once("dialog", (dialog) => dialog.accept());
+      await reset.click();
+      await reloaded;
+      await page.getByRole("heading", { name: "Impostazioni" }).waitFor();
+      assert.deepEqual(await databaseSnapshot(page), initial);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${engine.name()} · crediti e miniature offline dalle impostazioni`, async () => {
+    const browser = await engine.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      await page.goto(new URL("/settings", base).href);
+      await page.getByRole("heading", { name: "Impostazioni" }).waitFor();
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await context.setOffline(true);
+
+      const application = page.getByRole("region", { name: "Applicazione" });
+      const information = application.getByRole("button", { name: /^Informazioni/ });
+      const credits = application.getByRole("link", { name: /^Crediti e licenze/ });
+      assert.ok((await credits.boundingBox()).y > (await information.boundingBox()).y);
+      await information.click();
+      const about = page.getByRole("dialog", { name: "Informazioni" });
+      assert.equal(await about.getByRole("link", { name: /^Crediti e licenze/ }).count(), 0);
+      await about.getByRole("button", { name: "Fine" }).click();
+      await credits.click();
+      await page.getByRole("heading", { name: "Crediti e licenze" }).waitFor();
+      await page.reload();
+      await page.getByRole("heading", { name: "Crediti e licenze" }).waitFor();
+
+      const photos = page.getByRole("region", { name: "Fotografie" }).locator("img");
+      await page.waitForFunction(() => {
+        const images = [...document.querySelectorAll("section[aria-labelledby='photo-credits-heading'] img")];
+        return images.length === 3 && images.every((image) => image.complete && image.naturalWidth > 0);
+      });
+      assert.deepEqual(await photos.evaluateAll((images) => images.map((image) => [image.getAttribute("src"), image.clientWidth, image.clientHeight])), [
+        ["/images/woman-squat.jpg", 52, 52],
+        ["/images/man-pullup.jpg", 52, 52],
+        ["/images/man-sitting.jpg", 52, 52],
+      ]);
+      const restPhoto = page.getByRole("link", { name: /Giorno di riposo.*Alekon pictures.*Unsplash/ });
+      await restPhoto.waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+
+      await page.goBack();
+      await credits.waitFor();
+      await credits.click();
+      await page.getByRole("link", { name: "Torna indietro" }).click();
+      await credits.click();
+
+      await context.setOffline(false);
+      await context.route("https://unsplash.com/**", (route) => route.fulfill({ body: "Fonte esterna" }));
+      const externalLinks = [
+        [page.getByRole("link", { name: /Squat con bilanciere.*Sushil Ghimire/ }), "https://unsplash.com/photos/greyscale-photo-of-woman-in-bralette-inside-room-5UbIqV58CW8"],
+        [page.getByRole("link", { name: /Trazioni alla sbarra.*Edgar Chaparro/ }), "https://unsplash.com/photos/grayscale-photo-of-man-working-out-sHfo3WOgGTU"],
+        [restPhoto, "https://unsplash.com/photos/young-man-in-black-athletic-wear-sits-on-striped-pavement--1sBIOYbPj4"],
+        [page.getByRole("link", { name: /Unsplash License/ }), "https://unsplash.com/it/licenza"],
+      ];
+      for (const [link, url] of externalLinks) {
+        assert.equal(await link.getAttribute("href"), url);
+        const opened = context.waitForEvent("page");
+        await link.click();
+        const external = await opened;
+        await external.waitForURL(url);
+        assert.equal(await external.evaluate(() => window.opener), null);
+        await external.close();
+      }
+      await page.getByRole("heading", { name: "Crediti e licenze" }).waitFor();
+    } finally {
+      await browser.close();
+    }
+  });
+
   test(`${engine.name()} · azioni Home standalone e avanzamento della sessione`, async () => {
     const browser = await engine.launch();
     try {
