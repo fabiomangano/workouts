@@ -43,7 +43,7 @@ export function PageBackground({
       const offset = imageSrc === src ? imageOffsetY : undefined;
       image.style.objectPosition = offset ? `center calc(50% + ${offset})` : "center";
       shadeLayer.current?.style.setProperty("--home-backdrop-top-fade", offset
-        ? `linear-gradient(to bottom, var(--color-app-bg) ${offset}, transparent calc(${offset} + var(--spacing) * 20))`
+        ? `linear-gradient(to bottom, var(--color-app-bg) ${offset}, transparent calc(${offset} + var(--spacing) * 25))`
         : "");
       if (image.parentElement !== layer) layer.replaceChildren(image);
       onSettled(imageSrc);

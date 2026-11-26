@@ -25,7 +25,8 @@ async function homeActionsLayout(page, action, details) {
   const status = composition.locator(":scope > p").first();
   const statusBox = await status.boundingBox();
   const title = await heading.boundingBox();
-  const metadata = await heading.locator("+ p").boundingBox();
+  const metadata = heading.locator("+ p");
+  const metadataBox = await metadata.boundingBox();
   const main = await page.locator("main").boundingBox();
   const photo = page.locator('[data-home-backdrop] img[src="/images/man-pullup.jpg"]');
   await photo.waitFor();
@@ -39,12 +40,12 @@ async function homeActionsLayout(page, action, details) {
   assert.equal(maskImage, "none");
   const shade = page.locator(".app-viewport-backdrop-shade");
   const topFade = await shade.evaluate((layer) => getComputedStyle(layer, "::after").backgroundImage);
-  assert.match(topFade, /^linear-gradient\(.*48px.*128px/);
+  assert.match(topFade, /^linear-gradient\(.*48px.*148px/);
   assert.equal(circle.width, 72);
   assert.equal(circle.height, circle.width);
-  assert.equal(title.y - statusBox.y - statusBox.height, 20);
-  assert.equal(metadata.y - title.y - title.height, 10);
-  assert.equal(circle.y - metadata.y - metadata.height, 32);
+  assert.equal(title.y - statusBox.y - statusBox.height, 16);
+  assert.equal(metadataBox.y - title.y - title.height, 10);
+  assert.equal(circle.y - metadataBox.y - metadataBox.height, 32);
   assert.equal(label.y - circle.y - circle.height, 10);
   assert.ok(Math.abs(group.y + group.height / 2 - (main.y + main.height / 2)) < 1);
   const progress = page.getByRole("progressbar", { name: "Esercizi completati" });
@@ -57,12 +58,20 @@ async function homeActionsLayout(page, action, details) {
       return [style.paddingBlock, style.paddingInline, style.columnGap, style.alignItems];
     });
     assert.deepEqual(chip, ["6px", "16px", "8px", "center"]);
+    const metadataIcons = await metadata.locator("svg").all();
+    assert.equal(metadataIcons.length, 2);
+    for (const icon of metadataIcons) {
+      const bounds = await icon.boundingBox();
+      assert.equal(bounds.width, 13);
+      assert.equal(bounds.height, 13);
+      assert.equal(bounds.y + bounds.height / 2, metadataBox.y + metadataBox.height / 2);
+    }
     assert.equal(await page.getByText("Vedi allenamento", { exact: true }).count(), 0);
     assert.equal(bar.width, 200);
     assert.equal(bar.height, 5);
     assert.equal(bar.x, progressText.x);
     assert.equal(bar.x + bar.width, progressCount.x + progressCount.width);
-    assert.equal(progressText.y - label.y - label.height, 32);
+    assert.equal(progressText.y - label.y - label.height, 24);
     assert.equal(bar.y - progressText.y - progressText.height, 8);
     assert.equal(bar.y + bar.height, group.y + group.height);
   } else {

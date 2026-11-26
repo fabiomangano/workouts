@@ -76,7 +76,7 @@ export function ActiveWorkout({
 
   return (
     <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
-      <p className={`text-xs uppercase ${canStartOrResume ? "mb-5" : "mb-2"} ${inProgress
+      <p className={`text-xs uppercase ${canStartOrResume ? "mb-4" : "mb-2"} ${inProgress
         ? "inline-flex items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--color-app-bg)_85%,var(--color-primary))] px-4 py-1.5 leading-none font-medium tracking-wide text-primary"
         : "tracking-[0.2em] text-text-secondary"}`}>
         {inProgress && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary" />}
@@ -91,14 +91,14 @@ export function ActiveWorkout({
         {startedAt && Number.isFinite(elapsedMinutes) && elapsedMinutes >= 0 && (
           <>
             <span className="inline-flex items-center gap-1.5">
-              <Clock size={15} className="text-primary" aria-hidden="true" />
+              <Clock className="size-3.25 shrink-0 text-primary" aria-hidden="true" />
               {elapsedMinutes < 1 ? "<1 min" : `${elapsedMinutes} min`}
             </span>
             <span aria-hidden="true">·</span>
           </>
         )}
         <span className={`inline-flex items-center ${canStartOrResume ? "gap-1.5" : "gap-2"}`}>
-          {status !== "scheduled" && <Dumbbell size={16} className="text-primary" aria-hidden="true" />}
+          {status !== "scheduled" && <Dumbbell size={16} className={inProgress ? "size-3.25 shrink-0 text-primary" : "text-primary"} aria-hidden="true" />}
           {exerciseLabel}
         </span>
         {status === "anticipated" && executionDate && (
@@ -110,7 +110,7 @@ export function ActiveWorkout({
       </p>
 
       {canStartOrResume ? (
-        <div className="mt-8 flex w-full flex-col items-center gap-8">
+        <div className={`mt-8 flex w-full flex-col items-center ${inProgress ? "gap-6" : "gap-8"}`}>
           <button type="button" onClick={onAction}
             className="group flex flex-col items-center gap-2.5 rounded-card text-sm leading-none font-medium text-text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
             <span className="flex size-18 items-center justify-center rounded-full bg-primary text-app-bg motion-safe:transition-transform group-active:scale-95">
