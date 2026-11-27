@@ -54,8 +54,8 @@ function SessionCard({ session, exerciseCount, todayKey, onDeleted }: { session:
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <Link to={`/sessions/${session.id}/summary`} className={`${workoutRowClass} min-w-0 flex-1 border border-border-subtle bg-surface hover:bg-surface-elevated`}>
+    <div className="flex min-w-0 items-center rounded-card border border-border-subtle bg-surface">
+      <Link to={`/sessions/${session.id}/summary`} className={`${workoutRowClass} min-w-0 flex-1 hover:bg-surface-elevated`}>
         <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-surface-elevated"><CalendarDays size={18} aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold">{session.workoutName}</span>
@@ -65,7 +65,7 @@ function SessionCard({ session, exerciseCount, todayKey, onDeleted }: { session:
       </Link>
       <button type="button" aria-label={`Elimina sessione ${session.workoutName}`} aria-haspopup="dialog" disabled={deleting}
         onClick={() => { setDeleteError(undefined); setConfirmDelete(true); }}
-        className="grid size-11 shrink-0 place-items-center rounded-control border border-border-subtle bg-surface text-text-secondary hover:text-danger focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50">
+        className="mr-2 grid size-11 shrink-0 place-items-center rounded-control text-text-secondary hover:text-danger focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50">
         <Trash2 size={18} aria-hidden="true" />
       </button>
       <ConfirmationSheet open={confirmDelete} variant="destructive" icon={Trash2}
@@ -101,7 +101,7 @@ export function Sessions() {
   }, []);
 
   if (error) return <p role="alert" className="px-4 py-6 text-sm text-danger">Impossibile caricare lo storico delle sessioni.</p>;
-  if (!history) return <p role="status" className="px-4 py-6 text-sm text-text-secondary">Caricamento…</p>;
+  if (!history) return null;
 
   if (!calendar && history.sessions.length === 0) {
     return <EmptyState icon={<CalendarDays size={44} aria-hidden="true" />} title="Nessuna sessione"
