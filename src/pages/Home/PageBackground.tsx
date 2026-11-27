@@ -7,7 +7,6 @@ export interface HomeBackdrop {
   fullscreen?: boolean;
   imageOffsetY?: string;
   monochrome?: boolean;
-  dimmed?: boolean;
   imageClassName?: string;
 }
 
@@ -24,7 +23,6 @@ export function PageBackground({
   fullscreen = false,
   imageOffsetY,
   monochrome = false,
-  dimmed = false,
   imageClassName = "",
   onSettled,
 }: BackgroundProps) {
@@ -43,7 +41,7 @@ export function PageBackground({
       const offset = imageSrc === src ? imageOffsetY : undefined;
       image.style.objectPosition = offset ? `center calc(50% + ${offset})` : "center";
       shadeLayer.current?.style.setProperty("--home-backdrop-top-fade", offset
-        ? `linear-gradient(to bottom, var(--color-app-bg) ${offset}, transparent calc(${offset} + var(--spacing) * 25))`
+        ? `linear-gradient(to bottom, var(--color-app-bg) ${offset}, transparent calc(${offset} + var(--spacing) * 12))`
         : "");
       if (image.parentElement !== layer) layer.replaceChildren(image);
       onSettled(imageSrc);
@@ -60,16 +58,13 @@ export function PageBackground({
       } else onSettled(src);
     });
     return () => { active = false; };
-  }, [src, fallbackSrc, imageOffsetY, monochrome, dimmed, imageClassName, onSettled]);
+  }, [src, fallbackSrc, imageOffsetY, monochrome, imageClassName, onSettled]);
 
   return (
     <div aria-hidden="true" className={`pointer-events-none inset-0 overflow-hidden ${fullscreen ? "fixed" : "absolute"}`}>
       <div ref={imageLayer} className="absolute inset-0" />
 
-      {dimmed && <div className="absolute inset-0 bg-black/20" />}
-      <div ref={shadeLayer} className="app-viewport-backdrop-shade absolute inset-0 bg-linear-to-b from-black/40 via-black/65 to-app-bg after:absolute after:inset-0 after:bg-(image:--home-backdrop-top-fade)" />
-
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_35%_at_50%_48%,rgba(0,0,0,0.45),transparent)]" />
+      <div ref={shadeLayer} className="app-viewport-backdrop-shade absolute inset-0 after:absolute after:inset-0 after:bg-(image:--home-backdrop-top-fade)" />
     </div>
   );
 }

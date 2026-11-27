@@ -41,7 +41,7 @@ export function AppHeader({
   return (
     <header
       className={`z-20 flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-[calc(0px+env(safe-area-inset-top))] ${overlay
-          ? "relative bg-transparent [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.65))]"
+          ? "relative bg-transparent"
           : sticky
             ? "sticky top-0 bg-app-bg"
             : "relative bg-app-bg"
@@ -106,7 +106,7 @@ export function AppHeader({
             to="/settings"
             aria-label="Apri impostazioni"
             title="Impostazioni"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-primary transition-colors hover:bg-white/10 hover:text-primary active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-primary transition-colors hover:bg-white/10 hover:text-primary active:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:active:scale-95 motion-reduce:transition-none"
           >
             <Settings size={23} strokeWidth={1.8} aria-hidden="true" />
           </Link>

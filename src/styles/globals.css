@@ -76,7 +76,3 @@
     font-size: max(1rem, var(--text-base));
   }
 }
-
-html[data-standalone-viewport] .app-viewport-backdrop-shade {
-  --tw-gradient-to-position: 90%;
-}

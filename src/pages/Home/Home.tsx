@@ -14,6 +14,7 @@ import { RestDay } from "./RestDay";
 import { startupFirstMark, startupMark, startupMeasure } from "../../utils/startup-performance";
 import { getSessionProgress } from "../WorkoutSession/session-progress";
 import { ActiveWorkout } from "./ActiveWorkout";
+import "./home.css";
 
 type HomeData = {
   plan?: WorkoutPlan;
@@ -53,7 +54,7 @@ export function Home() {
   const [error, setError] = useState<string | null>(null);
 
   const hasWorkout = !loading && Boolean(data.session || data.workout);
-  const centerWorkout = hasWorkout && !data.completedSession;
+  const scheduled = hasWorkout && !data.session && !data.completedSession;
   const restDay = !loading && !data.session && Boolean(data.plan) && !data.workout;
   const background = hasWorkout ? HOME_BACKGROUNDS.workout : restDay ? HOME_BACKGROUNDS.rest : HOME_BACKGROUNDS.default;
 
@@ -74,8 +75,7 @@ export function Home() {
       fullscreen: hasWorkout,
       imageOffsetY: hasWorkout ? "calc(var(--spacing) * 12)" : undefined,
       monochrome: hasWorkout || restDay,
-      dimmed: restDay,
-      imageClassName: restDay ? "origin-bottom scale-110 brightness-75" : undefined,
+      imageClassName: restDay ? "origin-bottom scale-110" : undefined,
     });
   }, [loading, background, hasWorkout, restDay, updateBackdrop]);
 
@@ -179,9 +179,7 @@ export function Home() {
   function renderContent() {
     if (loading) {
       return (
-        <div className="relative z-10 flex flex-1 items-center justify-center">
-          <p className="text-sm text-text-secondary">Caricamento...</p>
-        </div>
+        <p role="status" className="text-sm text-text-secondary">Caricamento...</p>
       );
     }
     if (data.session) {
@@ -239,14 +237,15 @@ export function Home() {
   }
 
   return (
-    <section className="flex flex-1 flex-col">
-      <div className={`grid flex-1 ${centerWorkout || restDay ? "grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)]" : "grid-rows-[minmax(0,1.1fr)_auto_minmax(0,0.9fr)]"}`}>
-        <div className="row-start-2 flex min-w-0 flex-col">
+    <section className="home-content relative z-10 flex flex-1 flex-col px-6 py-4 text-center"
+      data-home-scheduled={scheduled ? "" : undefined}>
+      <div className="home-composition grid flex-1">
+        <div className="row-start-2 min-w-0">
           {renderContent()}
         </div>
       </div>
       {error && (
-        <div role="alert" className="relative z-10 mx-6 mb-6 rounded-control border border-danger p-3 text-center text-sm text-danger">
+        <div role="alert" className="mt-3 rounded-control border border-danger bg-app-bg/90 p-3 text-sm text-danger">
           {error}
         </div>
       )}

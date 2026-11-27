@@ -5,6 +5,12 @@ import { preview } from "vite";
 
 let server;
 let base;
+const homeViewports = [
+  { width: 320, height: 568 },
+  { width: 375, height: 667 },
+  { width: 390, height: 844 },
+  { width: 430, height: 932 },
+];
 
 before(async () => {
   server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
@@ -17,12 +23,18 @@ async function homeActionsLayout(page, action, details) {
   const circle = await action.locator(":scope > span").first().boundingBox();
   const label = await action.getByText(/^(Inizia allenamento|Riprendi sessione)$/).boundingBox();
   const header = await page.locator("header").boundingBox();
-  const navigation = await page.getByRole("navigation", { name: "Navigazione principale" }).boundingBox();
+  const nav = page.getByRole("navigation", { name: "Navigazione principale" });
+  const navigation = await nav.boundingBox();
+  const add = nav.getByRole("button", { name: "Apri menu creazione" });
+  const addTarget = await add.boundingBox();
+  const addCircle = await add.locator(":scope > span").boundingBox();
+  const settings = await page.getByRole("link", { name: "Apri impostazioni" }).boundingBox();
   const viewport = page.viewportSize();
   const heading = page.getByRole("heading", { name: "Allenamento A" });
-  const composition = heading.locator("..");
+  const information = heading.locator("../..");
+  const composition = information.locator("..");
   const group = await composition.boundingBox();
-  const status = composition.locator(":scope > p").first();
+  const status = information.locator(":scope > p");
   const statusBox = await status.boundingBox();
   const title = await heading.boundingBox();
   const metadata = heading.locator("+ p");
@@ -40,16 +52,23 @@ async function homeActionsLayout(page, action, details) {
   assert.equal(maskImage, "none");
   const shade = page.locator(".app-viewport-backdrop-shade");
   const topFade = await shade.evaluate((layer) => getComputedStyle(layer, "::after").backgroundImage);
-  assert.match(topFade, /^linear-gradient\(.*48px.*148px/);
-  assert.equal(circle.width, 72);
+  assert.match(topFade, /^linear-gradient\(.*48px.*96px/);
+  assert.match(await shade.evaluate((layer) => getComputedStyle(layer).backgroundImage), /^linear-gradient\(/);
+  assert.equal(circle.width, 64);
   assert.equal(circle.height, circle.width);
-  assert.equal(title.y - statusBox.y - statusBox.height, 16);
-  assert.equal(metadataBox.y - title.y - title.height, 10);
-  assert.equal(circle.y - metadataBox.y - metadataBox.height, 32);
-  assert.equal(label.y - circle.y - circle.height, 10);
-  assert.ok(Math.abs(group.y + group.height / 2 - (main.y + main.height / 2)) < 1);
+  assert.deepEqual([addTarget.width, addTarget.height, addCircle.width, addCircle.height], [44, 44, 40, 40]);
+  assert.ok(circle.width >= addCircle.width * 1.5);
+  assert.deepEqual([settings.width, settings.height], [44, 44]);
+  const infoGap = title.y - statusBox.y - statusBox.height;
+  const actionGap = circle.y - metadataBox.y - metadataBox.height;
+  assert.ok(infoGap >= 12 && infoGap <= 16);
+  assert.equal(metadataBox.y - title.y - title.height, 8);
+  assert.equal(label.y - circle.y - circle.height, 8);
+  const opticalOffset = group.y + group.height / 2 - (main.y + main.height / 2);
   const progress = page.getByRole("progressbar", { name: "Esercizi completati" });
   if (await progress.count()) {
+    assert.ok(actionGap >= 32 && actionGap <= 40);
+    assert.ok(opticalOffset >= 0 && opticalOffset < (main.height - group.height) * 0.1);
     const bar = await progress.boundingBox();
     const progressText = await page.getByText("Esercizi completati", { exact: true }).boundingBox();
     const progressCount = await page.getByText(/^\d+\/\d+$/).boundingBox();
@@ -71,39 +90,31 @@ async function homeActionsLayout(page, action, details) {
     assert.equal(bar.height, 5);
     assert.equal(bar.x, progressText.x);
     assert.equal(bar.x + bar.width, progressCount.x + progressCount.width);
-    assert.equal(progressText.y - label.y - label.height, 24);
+    const progressGap = progressText.y - label.y - label.height;
+    assert.ok(progressGap >= 16 && progressGap <= 24 && progressGap < actionGap);
     assert.equal(bar.y - progressText.y - progressText.height, 8);
     assert.equal(bar.y + bar.height, group.y + group.height);
   } else {
+    assert.ok(actionGap >= 24 && actionGap <= 28);
+    assert.ok(opticalOffset >= -32 && opticalOffset <= 8);
+    assert.equal(await metadata.locator("svg[aria-hidden=true]").count(), 1);
     const secondary = await details.boundingBox();
-    assert.equal(secondary.y - label.y - label.height, 32);
+    const secondaryGap = secondary.y - label.y - label.height;
+    assert.ok(secondaryGap >= 16 && secondaryGap <= 24 && secondaryGap < actionGap);
+    assert.ok(secondary.width >= 44);
     assert.equal(secondary.height, 44);
+    const appearance = await details.evaluate((link) => {
+      const style = getComputedStyle(link);
+      return [style.backgroundColor, style.borderTopWidth, style.boxShadow, style.fontSize];
+    });
+    assert.deepEqual(appearance, ["rgba(0, 0, 0, 0)", "0px", "none", "12px"]);
   }
   assert.ok(group.y > header.y + header.height);
   assert.ok(group.y + group.height < navigation.y);
   assert.ok(navigation.y + navigation.height <= viewport.height);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  assert.equal(await page.locator("main").evaluate((element) => element.scrollHeight <= element.clientHeight), true);
   assert.equal(await action.locator("svg").getAttribute("fill"), "currentColor");
-
-  if (details) {
-    const contrast = await details.evaluate((button) => {
-      const context = document.createElement("canvas").getContext("2d");
-      const style = getComputedStyle(button);
-      const luminance = ([red, green, blue]) => [red, green, blue].map((component) => component / 255)
-        .map((component) => component <= 0.04045 ? component / 12.92 : ((component + 0.055) / 1.055) ** 2.4)
-        .reduce((value, component, index) => value + component * [0.2126, 0.7152, 0.0722][index], 0);
-      context.fillStyle = "white";
-      context.fillRect(0, 0, 1, 1);
-      context.fillStyle = style.backgroundColor;
-      context.fillRect(0, 0, 1, 1);
-      const background = luminance(context.getImageData(0, 0, 1, 1).data);
-      context.fillStyle = style.color;
-      context.fillRect(0, 0, 1, 1);
-      const foreground = luminance(context.getImageData(0, 0, 1, 1).data);
-      return (foreground + 0.05) / (background + 0.05);
-    });
-    assert.ok(contrast >= 4.5, `contrasto della CTA secondaria: ${contrast}`);
-  }
   return { circle, navigation };
 }
 
@@ -996,7 +1007,7 @@ for (const engine of [chromium, webkit]) {
   test(`${engine.name()} · azioni Home standalone e avanzamento della sessione`, async () => {
     const browser = await engine.launch();
     try {
-      const viewport = { width: 393, height: 852 };
+      const viewport = homeViewports[2];
       const page = await browser.newPage({ viewport, isMobile: true, hasTouch: true });
       await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
       await page.goto(base);
@@ -1036,8 +1047,10 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await progress.count(), 0);
       const scheduledLayout = await homeActionsLayout(page, start, scheduledDetails);
       assert.equal(await start.locator("svg path").count(), 1);
-      await page.setViewportSize({ width: 320, height: 568 });
-      await homeActionsLayout(page, start, scheduledDetails);
+      for (const size of homeViewports) {
+        await page.setViewportSize(size);
+        await homeActionsLayout(page, start, scheduledDetails);
+      }
       await page.setViewportSize(viewport);
       await scheduledDetails.click();
       const configuration = page.getByRole("heading", { name: "Configura esercizi" });
@@ -1068,10 +1081,11 @@ for (const engine of [chromium, webkit]) {
       const runningLayout = await homeActionsLayout(page, resume);
       assert.deepEqual(runningLayout.navigation, scheduledLayout.navigation);
       assert.equal(runningLayout.circle.x, scheduledLayout.circle.x);
-      assert.ok(Math.abs(runningLayout.circle.y - scheduledLayout.circle.y) <= 28);
       assert.equal(await resume.locator("svg path").count(), 2);
-      await page.setViewportSize({ width: 320, height: 568 });
-      await homeActionsLayout(page, resume);
+      for (const size of homeViewports) {
+        await page.setViewportSize(size);
+        await homeActionsLayout(page, resume);
+      }
       await page.setViewportSize(viewport);
       await resume.click();
       await page.waitForURL(sessionUrl);

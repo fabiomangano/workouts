@@ -162,10 +162,11 @@ export function AppShell() {
 
   const currentPage = getPageConfig(pathname);
   const showNavigation = currentPage.mode !== "flow" && !currentPage.hideNavigation;
+  const isHome = pathname === "/";
   const isExercises = pathname === "/exercises";
   const isActiveSession = Boolean(matchPath("/sessions/:sessionId", pathname));
   const isFormFlow = currentPage.mode === "flow" && !pathname.startsWith("/sessions/");
-  const boundedContent = isStandalone || isExercises || isActiveSession || currentPage.hideNavigation;
+  const boundedContent = isStandalone || isHome || isExercises || isActiveSession || currentPage.hideNavigation;
   const isSessions = pathname === "/sessions";
   const sessionView = isSessions ? search : "";
   const calendarView = new URLSearchParams(sessionView).get("vista") === "calendario";
@@ -183,7 +184,6 @@ export function AppShell() {
       ? returnTo
       : currentPage.backTo ?? "/"
     : undefined;
-  const isHome = pathname === "/";
   const isWorkoutPlans = pathname === "/workout-plans";
   const hasPlans = useLiveQuery(
     async () => isWorkoutPlans && (await workoutPlanApi.hasPlans().catch(() => false)),

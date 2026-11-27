@@ -37,7 +37,7 @@ function NavigationLink({ to, label, icon: Icon, active }: NavigationItem & { ac
         [
           "relative z-10 flex min-h-12 min-w-0 w-full flex-col",
           "items-center justify-center gap-1 rounded-xl",
-          "transition-colors duration-200",
+          "transition-colors duration-200 motion-reduce:transition-none",
           "focus-visible:outline-2 focus-visible:outline-primary",
           active
             ? "text-primary"
@@ -110,7 +110,7 @@ export function BottomNav() {
         <nav
           ref={navRef}
           aria-label="Navigazione principale"
-          className="bottom-navigation relative grid grid-cols-[1fr_1fr_44px_1fr_1fr] items-center gap-0 px-2 py-1.5"
+          className="bottom-navigation relative grid grid-cols-[1fr_1fr_calc(var(--spacing)*11)_1fr_1fr] items-center px-2 py-1.5"
         >
           {bubble && (
             <div
@@ -126,9 +126,11 @@ export function BottomNav() {
             <button
               type="button"
               aria-label={isCreateOpen ? "Chiudi menu creazione" : "Apri menu creazione"}
-              className="relative z-10 mx-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-app-bg shadow-[0_4px_12px_rgba(0,0,0,0.35),0_0_28px_rgba(198,255,0,0.18)] transition-transform duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="group relative z-10 mx-auto flex size-11 shrink-0 items-center justify-center rounded-full text-app-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <Plus size={22} strokeWidth={2.5} aria-hidden="true" />
+              <span className="flex size-10 items-center justify-center rounded-full bg-primary group-active:brightness-90 motion-safe:transition-transform motion-safe:group-active:scale-95">
+                <Plus size={22} strokeWidth={2.5} aria-hidden="true" />
+              </span>
             </button>
           </Dialog.Trigger>
           {navigationItems.slice(2).map((item) => (
