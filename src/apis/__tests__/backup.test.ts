@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import JSZip from "jszip";
 
 import { createBackupApi } from "../backup";
-import { BUILTIN_CATALOG_VERSION } from "../../data/exercises";
+import { BUILTIN_CATALOG_VERSION, catalogMigrations } from "../../data/exercises";
 import { v1 } from "../../data/exercises/versions/v1";
 import { migrateCatalog } from "../../db/catalog-migrations";
 import { createBackupFixture as createBaseFixture } from "../../db/__tests__/fixtures/backup";
@@ -12,6 +12,7 @@ import {
 } from "../../db/__tests__/helpers/database";
 import { seedDatabase } from "../../db/__tests__/helpers/seed";
 import type { AppDatabase } from "../../db/database";
+import { createExerciseApi } from "../exercise";
 
 async function createBackupFixture() {
   const fixture = await createBaseFixture();
@@ -51,7 +52,7 @@ describe("backupApi", () => {
 
     expect(manifest).toMatchObject({
       type: "gym-tracker-backup",
-      formatVersion: 5,
+      formatVersion: 6,
     });
 
     expect(typeof manifest.exportedAt).toBe("string");
@@ -127,11 +128,14 @@ describe("backupApi", () => {
     expect(restoredImages[0].data).toEqual(fixture.exerciseImages[0].data);
   });
 
-  it("restores a v4 backup without a goal and round-trips a plan with a goal", async () => {
+  it("restores a v5 backup without overrides and round-trips a plan with a goal", async () => {
     const fixture = await createBackupFixture();
     await seedDatabase(database, fixture);
     const api = createBackupApi(database);
-    const legacy = await api.exportAll();
+    const legacyZip = await JSZip.loadAsync(await api.exportAll());
+    const manifest = JSON.parse(await legacyZip.file("manifest.json")!.async("string"));
+    legacyZip.file("manifest.json", JSON.stringify({ ...manifest, formatVersion: 5 }));
+    const legacy = await legacyZip.generateAsync({ type: "blob" });
     const plan = fixture.workoutPlans[0];
 
     await database.workoutPlans.update(plan.id, { goal: "recomposition" });
@@ -139,12 +143,13 @@ describe("backupApi", () => {
 
     await api.restoreAll(new File([legacy], "legacy.zip"));
     expect(await database.workoutPlans.get(plan.id)).not.toHaveProperty("goal");
+    expect(await database.exercises.get(fixture.exercises[0].id)).not.toHaveProperty("overrides");
 
     await api.restoreAll(new File([withGoal], "goal.zip"));
     expect(await database.workoutPlans.get(plan.id)).toMatchObject({ goal: "recomposition" });
   });
 
-  it.each([4, 6])("rejects format %s before replacing local data", async (formatVersion) => {
+  it.each([4, 7])("rejects format %s before replacing local data", async (formatVersion) => {
     const fixture = await createBackupFixture();
     await seedDatabase(database, fixture);
     const api = createBackupApi(database);
@@ -154,6 +159,54 @@ describe("backupApi", () => {
     const incoming = await zip.generateAsync({ type: "blob" });
     await expect(api.restoreAll(new File([incoming], "incompatible.zip"))).rejects.toThrow(/non è compatibile|più recente/);
     expect(await database.workoutPlans.toArray()).toEqual(fixture.workoutPlans);
+  });
+
+  it("restores v6 overrides and both images while advancing the original catalog version", async () => {
+    const fixture = await createBackupFixture();
+    await migrateCatalog(database, catalogMigrations.slice(0, 2));
+    const id = "builtin-pull-up";
+    const image = fixture.exerciseImages[0];
+    await database.exerciseImages.bulkAdd([{ ...image, id: "catalog-image" }, { ...image, id: "personal-image" }]);
+    await database.exercises.update(id, {
+      imageId: "catalog-image",
+      overrides: { name: "Trazioni locali", aliases: [], videoUrl: null, imageId: "personal-image" },
+    });
+
+    const api = createBackupApi(database);
+    const backup = await api.exportAll();
+    const zip = await JSZip.loadAsync(backup);
+    expect(zip.file("images/catalog-image")).not.toBeNull();
+    expect(zip.file("images/personal-image")).not.toBeNull();
+    await database.exercises.update(id, { name: "Da sostituire" });
+    await api.restoreAll(new File([backup], "overrides.zip"));
+    expect(await database.appSettings.get("app")).toMatchObject({ builtinCatalogVersion: BUILTIN_CATALOG_VERSION });
+    expect(await database.exercises.get(id)).toMatchObject({
+      name: "Trazioni alla sbarra", imageId: "catalog-image", videoUrl: "https://www.youtube.com/shorts/9rckBLbVe8c",
+      overrides: { name: "Trazioni locali", aliases: [], videoUrl: null, imageId: "personal-image" },
+    });
+    expect(await createExerciseApi(database).getById(id)).toMatchObject({
+      name: "Trazioni locali", aliases: [], videoUrl: undefined, imageId: "personal-image",
+    });
+    expect(await database.exerciseImages.count()).toBe(2);
+  });
+
+  it.each(["forbidden-field", "missing-image", "legacy-overrides"] as const)("rejects invalid overrides in a %s archive atomically", async (scenario) => {
+    const fixture = await createBackupFixture();
+    await seedDatabase(database, fixture);
+    const api = createBackupApi(database);
+    const zip = await JSZip.loadAsync(await api.exportAll());
+    const data = JSON.parse(await zip.file("data.json")!.async("string"));
+    data.workoutPlans[0].name = "Da rifiutare";
+    data.exercises[0].overrides = scenario === "forbidden-field" ? { id: "other" } : { imageId: "missing" };
+    zip.file("data.json", JSON.stringify(data));
+    if (scenario === "legacy-overrides") {
+      const manifest = JSON.parse(await zip.file("manifest.json")!.async("string"));
+      zip.file("manifest.json", JSON.stringify({ ...manifest, formatVersion: 5 }));
+    }
+    await expect(api.restoreAll(new File([await zip.generateAsync({ type: "blob" })], "invalid.zip"))).rejects.toThrow();
+    expect(await database.exercises.toArray()).toEqual(fixture.exercises);
+    expect(await database.workoutPlans.toArray()).toEqual(fixture.workoutPlans);
+    expect(await database.exerciseImages.toArray()).toEqual(fixture.exerciseImages);
   });
 
   it.each(["older", "newer", "collision"] as const)("handles a %s catalog atomically on restore", async (scenario) => {

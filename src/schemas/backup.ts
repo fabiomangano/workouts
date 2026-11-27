@@ -45,6 +45,15 @@ const exerciseSchema = z.strictObject({
   updatedAt: timestampSchema,
 });
 
+const exerciseOverridesSchema = exerciseSchema.pick({
+  name: true, type: true, muscleGroup: true, equipment: true, secondaryMuscles: true,
+  description: true, instructions: true, commonMistakes: true, aliases: true, videoUrl: true, imageId: true,
+}).extend({
+  description: z.string().nullable(),
+  videoUrl: z.string().nullable(),
+  imageId: idSchema.nullable(),
+}).partial();
+
 const exerciseSetSchema = z.strictObject({
   id: idSchema,
   reps: z.number().int().nonnegative(),
@@ -116,7 +125,7 @@ export const backupManifestSchema = z.strictObject({
   exportedAt: timestampSchema,
 });
 
-export const backupDataSchema = z.strictObject({
+export const backupDataV5Schema = z.strictObject({
   workoutPlans: z.array(workoutPlanSchema),
   workouts: z.array(workoutSchema),
   exercises: z.array(exerciseSchema),
@@ -125,6 +134,10 @@ export const backupDataSchema = z.strictObject({
   sessionExercises: z.array(sessionExerciseSchema),
   appSettings: z.array(appSettingsSchema),
   exerciseImages: z.array(exerciseImageMetadataSchema),
+});
+
+export const backupDataSchema = backupDataV5Schema.extend({
+  exercises: z.array(exerciseSchema.extend({ overrides: exerciseOverridesSchema.optional() })),
 });
 
 export type BackupData = z.infer<typeof backupDataSchema>;

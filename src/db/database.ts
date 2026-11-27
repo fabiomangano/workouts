@@ -1,14 +1,14 @@
 import Dexie, { type EntityTable } from "dexie";
 
 import type {
-  WorkoutPlan, Workout, Exercise, ExerciseConfiguration,
+  WorkoutPlan, Workout, ExerciseRecord, ExerciseConfiguration,
   WorkoutSession, SessionExercise, AppSettings, ExerciseImage,
 } from "./entities";
 
 export type AppDatabase = Dexie & {
   workoutPlans: EntityTable<WorkoutPlan, "id">;
   workouts: EntityTable<Workout, "id">;
-  exercises: EntityTable<Exercise, "id">;
+  exercises: EntityTable<ExerciseRecord, "id">;
   exerciseConfigurations: EntityTable<ExerciseConfiguration, "id">;
   workoutSessions: EntityTable<WorkoutSession, "id">;
   sessionExercises: EntityTable<SessionExercise, "id">;

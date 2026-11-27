@@ -11,13 +11,10 @@ import {
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 
+import { exerciseApi, matchesExerciseFilters } from "../../apis/exercise";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 import { workoutApi } from "../../apis/workout";
-import {
-	db,
-	type Exercise,
-	type ExerciseSet,
-} from "../../db";
+import type { Exercise, ExerciseSet } from "../../db";
 
 const DEFAULT_SETS = 3;
 const DEFAULT_REPS = 10;
@@ -87,7 +84,7 @@ export function CreateEditWorkoutExercise() {
 			}
 
 			const [catalog, configurations] = await Promise.all([
-				db.exercises.orderBy("name").toArray(),
+				exerciseApi.getAll(),
 				exerciseConfigurationApi.getByWorkoutId(workoutId),
 			]);
 
@@ -151,15 +148,10 @@ export function CreateEditWorkoutExercise() {
 		(exercise) => exercise.id === selectedId,
 	);
 
-	const availableExercises = exercises.filter((exercise) => {
-		if (configuredIds.includes(exercise.id)) {
-			return false;
-		}
-
-		return exercise.name
-			.toLowerCase()
-			.includes(search.trim().toLowerCase());
-	});
+	const matchesSearch = matchesExerciseFilters({ search });
+	const availableExercises = exercises.filter((exercise) =>
+		!exercise.isArchived && !configuredIds.includes(exercise.id) && matchesSearch(exercise),
+	);
 
 	function updateSet(
 		setId: string,

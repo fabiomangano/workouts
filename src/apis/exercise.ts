@@ -1,6 +1,8 @@
-import { db } from "../db";
 import { v4 as uuidv4 } from "uuid";
-import type { Exercise, ExerciseImage } from "../db";
+import { db, type AppDatabase, type Exercise, type ExerciseOverrides, type ExerciseRecord } from "../db";
+import {
+  applyExerciseOverrides, exerciseImageReferences, resolveExercise, sameExerciseField, type ExerciseFieldChanges,
+} from "../db/exercise-resolution";
 
 export interface ExerciseFilters {
   search?: string;
@@ -13,11 +15,10 @@ export function matchesExerciseFilters(filters: ExerciseFilters) {
   const { type, muscleGroup, equipment } = filters;
   const search = filters.search?.trim().toLocaleLowerCase();
   return (exercise: Exercise): boolean =>
-    (!type || exercise.type === type) &&
-    (!muscleGroup || exercise.muscleGroup === muscleGroup) &&
-    (!equipment || exercise.equipment === equipment) &&
-    (!search || exercise.name.toLocaleLowerCase().includes(search) ||
-      Boolean(exercise.aliases?.some((alias) => alias.toLocaleLowerCase().includes(search))));
+    (!type || exercise.type === type) && (!muscleGroup || exercise.muscleGroup === muscleGroup)
+    && (!equipment || exercise.equipment === equipment)
+    && (!search || exercise.name.toLocaleLowerCase().includes(search)
+      || Boolean(exercise.aliases?.some((alias) => alias.toLocaleLowerCase().includes(search))));
 }
 
 export interface ExercisePageParams {
@@ -32,263 +33,169 @@ export interface ExercisePage {
 }
 
 type ExerciseInput = Omit<
-  Exercise,
-  "id" | "source" | "isArchived" | "imageId" | "createdAt" | "updatedAt"
-> & {
-  image?: Blob;
-};
-
-type ExerciseChanges = Partial<ExerciseInput> & {
+  Pick<ExerciseRecord, keyof ExerciseOverrides>, "imageId"
+> & { image?: Blob };
+export type ExerciseChanges = Partial<ExerciseInput> & {
   removeImage?: boolean;
+  restoreOriginal?: boolean;
 };
 
-/**
- * Persists an image in IndexedDB.
- * Must be called within a transaction that includes exerciseImages.
- */
-async function saveImage(data: Uint8Array, mimeType: string): Promise<string> {
-  const id = uuidv4();
-
-  const image: ExerciseImage = {
-    id,
-    data,
-    mimeType,
-  };
-
-  await db.exerciseImages.add(image);
-
-  return id;
+function compareExercises(a: Exercise, b: Exercise) {
+  return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 }
 
-/**
- * Deletes an image only if no exercise references it.
- * Must be called within a transaction that includes
- * both exercises and exerciseImages.
- */
-async function deleteImageIfUnused(id: string): Promise<void> {
-  const references = await db.exercises.where("imageId").equals(id).count();
+function sameOverrides(previous: ExerciseOverrides, next: ExerciseOverrides) {
+  const keys = Object.keys(previous) as (keyof ExerciseOverrides)[];
+  return keys.length === Object.keys(next).length
+    && keys.every((key) => Object.hasOwn(next, key) && sameExerciseField(previous[key], next[key]));
+}
 
-  if (references === 0) {
-    await db.exerciseImages.delete(id);
+export function createExerciseApi(database: AppDatabase) {
+  const { exercises, exerciseImages, exerciseConfigurations } = database;
+  const getAll = async () => (await exercises.toArray()).map((record) => resolveExercise(record));
+
+  async function saveImage(data: Uint8Array, mimeType: string): Promise<string> {
+    const id = uuidv4();
+    await exerciseImages.add({ id, data, mimeType });
+    return id;
   }
-}
 
-export const exerciseApi = {
-  getAll: (): Promise<Exercise[]> => db.exercises.toArray(),
+  async function deleteImageIfUnused(id: string): Promise<void> {
+    const reference = await exercises.filter((record) => exerciseImageReferences(record).includes(id)).first();
+    if (!reference) await exerciseImages.delete(id);
+  }
 
-  getByIds: (ids: string[]): Promise<(Exercise | undefined)[]> => db.exercises.bulkGet(ids),
+  async function suggestExerciseName(): Promise<string> {
+    const names = new Set((await getAll()).map(({ name }) => name.trim().toLowerCase()));
+    let number = 1;
+    while (names.has(`esercizio ${number}`)) number++;
+    return `Esercizio ${number}`;
+  }
 
-  getById: (id: string): Promise<Exercise | undefined> => db.exercises.get(id),
+  async function getById(id: string): Promise<Exercise | undefined> {
+    const record = await exercises.get(id);
+    return record && resolveExercise(record);
+  }
 
-  getByMuscleGroup: (muscleGroup: string): Promise<Exercise[]> =>
-    db.exercises.where("muscleGroup").equals(muscleGroup).toArray(),
+  return {
+    suggestName: suggestExerciseName,
+    getAll: async () => (await getAll()).sort(compareExercises),
+    getById,
+    getByIds: async (ids: string[]) => (await exercises.bulkGet(ids)).map((record) => record && resolveExercise(record)),
+    getByMuscleGroup: async (muscleGroup: string) => (await getAll()).filter((exercise) => exercise.muscleGroup === muscleGroup),
+    getByEquipment: async (equipment: string) => (await getAll()).filter((exercise) => exercise.equipment === equipment),
 
-  getByEquipment: (equipment: string): Promise<Exercise[]> =>
-    db.exercises.where("equipment").equals(equipment).toArray(),
-
-  /**
-   * Returns a filtered and paginated list of exercises.
-   *
-   * Filtering is applied before pagination.
-   * Results are sorted by name and ID to ensure stable ordering.
-   *
-   * One additional record is fetched to determine hasMore.
-   */
-  async getPage({
-    filters = {},
-    offset = 0,
-    limit = 20,
-  }: ExercisePageParams = {}): Promise<ExercisePage> {
-    if (
-      !Number.isInteger(offset) ||
-      offset < 0 ||
-      !Number.isInteger(limit) ||
-      limit < 1
-    ) {
-      throw new Error("Invalid pagination parameters");
-    }
-
-    const { type, muscleGroup, equipment } = filters;
-
-    // Use the most suitable available index as a starting point.
-    let collection;
-
-    if (type) {
-      collection = db.exercises.where("type").equals(type);
-    } else if (muscleGroup) {
-      collection = db.exercises.where("muscleGroup").equals(muscleGroup);
-    } else if (equipment) {
-      collection = db.exercises.where("equipment").equals(equipment);
-    } else {
-      collection = db.exercises.toCollection();
-    }
-
-    // Apply all remaining filters before pagination.
-    const filtered = collection.filter((exercise) => !exercise.isArchived).filter(matchesExerciseFilters(filters));
-
-    // Sorting is performed before pagination to ensure
-    // consistent results across subsequent pages.
-    const exercises = await filtered.sortBy("name");
-
-    exercises.sort((a, b) => {
-      const nameComparison = a.name.localeCompare(b.name);
-
-      if (nameComparison !== 0) {
-        return nameComparison;
-      }
-
-      return a.id.localeCompare(b.id);
-    });
-
-    const items = exercises.slice(offset, offset + limit);
-    const hasMore = exercises.length > offset + limit;
-
-    return {
-      items,
-      hasMore,
-    };
-  },
-
-  async create(input: ExerciseInput): Promise<Exercise> {
-    const name = input.name.trim();
-
-    if (!name) {
-      throw new Error("Exercise name is required");
-    }
-
-    const { image, ...data } = input;
-    const now = new Date().toISOString();
-
-    // Convert before opening the IndexedDB transaction.
-    const imageBytes = image
-      ? new Uint8Array(await image.arrayBuffer())
-      : undefined;
-
-    return db.transaction("rw", db.exercises, db.exerciseImages, async () => {
-      const imageId = imageBytes
-        ? await saveImage(imageBytes, image!.type)
-        : undefined;
-
-      const exercise: Exercise = {
-        ...data,
-        id: uuidv4(),
-        name,
-        source: "custom",
-        imageId,
-        createdAt: now,
-        updatedAt: now,
+    async getForEdit(id: string) {
+      const record = await exercises.get(id);
+      if (!record) return;
+      return {
+        exercise: resolveExercise(record),
+        original: record.source === "builtin" ? resolveExercise(record, { original: true }) : undefined,
+        hasOverrides: Boolean(record.overrides && Object.keys(record.overrides).length),
       };
+    },
 
-      await db.exercises.add(exercise);
+    async getPage({ filters = {}, offset = 0, limit = 20 }: ExercisePageParams = {}): Promise<ExercisePage> {
+      if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1) {
+        throw new Error("Invalid pagination parameters");
+      }
+      const matches = matchesExerciseFilters(filters);
+      const results = (await getAll()).filter((exercise) => !exercise.isArchived && matches(exercise)).sort(compareExercises);
+      return { items: results.slice(offset, offset + limit), hasMore: results.length > offset + limit };
+    },
 
-      return exercise;
-    });
-  },
-
-  async duplicateBuiltin(id: string): Promise<Exercise> {
-    return db.transaction("rw", db.exercises, async () => {
-      const original = await db.exercises.get(id);
-      if (original?.source !== "builtin") throw new Error("Esercizio predefinito non trovato.");
+    async create(input: ExerciseInput, { useSuggestedName = false } = {}): Promise<Exercise> {
+      const name = input.name.trim();
+      if (!name) throw new Error("Exercise name is required");
+      const { image, ...data } = input;
       const now = new Date().toISOString();
-      const copy: Exercise = {
-        ...original,
-        id: uuidv4(),
-        name: `${original.name} (copia)`,
-        source: "custom",
-        isArchived: undefined,
-        createdAt: now,
-        updatedAt: now,
-      };
-      await db.exercises.add(copy);
-      return copy;
-    });
-  },
+      const imageBytes = image ? new Uint8Array(await image.arrayBuffer()) : undefined;
 
-  async update(id: string, changes: ExerciseChanges): Promise<Exercise> {
-    if (changes.image && changes.removeImage) {
-      throw new Error("Cannot replace and remove an image simultaneously");
-    }
+      return database.transaction("rw", exercises, exerciseImages, async () => {
+        const record: ExerciseRecord = {
+          ...data,
+          id: uuidv4(),
+          name: useSuggestedName ? await suggestExerciseName() : name,
+          source: "custom",
+          imageId: image && imageBytes ? await saveImage(imageBytes, image.type) : undefined,
+          createdAt: now,
+          updatedAt: now,
+        };
+        await exercises.add(record);
+        return resolveExercise(record);
+      });
+    },
 
-    const { image, removeImage, ...data } = changes;
+    async readBuiltinForCopy(id: string): Promise<{ exercise: Exercise; image?: Blob }> {
+      return database.transaction("r", exercises, exerciseImages, async () => {
+        const record = await exercises.get(id);
+        if (record?.source !== "builtin") throw new Error("Esercizio predefinito non trovato.");
+        const exercise = resolveExercise(record);
+        if (!exercise.imageId) return { exercise };
+        const image = await exerciseImages.get(exercise.imageId);
+        if (!image) throw new Error("L’immagine dell’esercizio originale non è disponibile.");
+        return { exercise, image: new Blob([new Uint8Array(image.data)], { type: image.mimeType }) };
+      });
+    },
 
-    // Convert before opening the IndexedDB transaction.
-    const imageBytes = image
-      ? new Uint8Array(await image.arrayBuffer())
-      : undefined;
+    async update(id: string, changes: ExerciseChanges): Promise<Exercise> {
+      if (changes.image && changes.removeImage) throw new Error("Cannot replace and remove an image simultaneously");
+      const { image, removeImage, restoreOriginal = false, ...data } = changes;
+      const imageBytes = image ? new Uint8Array(await image.arrayBuffer()) : undefined;
 
-    return db.transaction("rw", db.exercises, db.exerciseImages, async () => {
-      const current = await db.exercises.get(id);
+      return database.transaction("rw", exercises, exerciseImages, async () => {
+        const current = await exercises.get(id);
+        if (!current) throw new Error("Exercise not found");
+        if (restoreOriginal && current.source !== "builtin") throw new Error("Esercizio predefinito non trovato.");
 
-      if (!current) {
-        throw new Error("Exercise not found");
-      }
+        const patch: ExerciseFieldChanges = { ...data };
+        if (data.name !== undefined) {
+          patch.name = data.name.trim();
+          if (!patch.name) throw new Error("Exercise name is required");
+        } else {
+          delete patch.name;
+        }
+        if (image && imageBytes) patch.imageId = await saveImage(imageBytes, image.type);
+        else if (removeImage) patch.imageId = undefined;
 
-      if (current.source === "builtin") throw new Error("Gli esercizi predefiniti sono di sola lettura.");
-
-      const name = data.name === undefined ? current.name : data.name.trim();
-
-      if (!name) {
-        throw new Error("Exercise name is required");
-      }
-
-      let imageId = current.imageId;
-
-      if (imageBytes) {
-        imageId = await saveImage(imageBytes, image!.type);
-      } else if (removeImage) {
-        imageId = undefined;
-      }
-
-      const updated: Exercise = {
-        ...current,
-        ...data,
-        id,
-        name,
-        imageId,
-        createdAt: current.createdAt,
-        updatedAt: new Date().toISOString(),
-      };
-
-      await db.exercises.put(updated);
-
-      if (current.imageId && current.imageId !== imageId) {
-        await deleteImageIfUnused(current.imageId);
-      }
-
-      return updated;
-    });
-  },
-
-  async remove(id: string): Promise<void> {
-    await db.transaction(
-      "rw",
-      db.exercises,
-      db.exerciseConfigurations,
-      db.exerciseImages,
-      async () => {
-        const current = await db.exercises.get(id);
-
-        if (!current) {
-          return;
+        let updated: ExerciseRecord;
+        if (current.source === "builtin") {
+          const { overrides: previousOverrides = {}, ...original } = current;
+          const overrides = applyExerciseOverrides(current, patch, restoreOriginal);
+          if (sameOverrides(previousOverrides, overrides) && !(current.overrides && !Object.keys(overrides).length)) {
+            return resolveExercise(current);
+          }
+          updated = {
+            ...original,
+            ...(Object.keys(overrides).length ? { overrides } : {}),
+            updatedAt: new Date().toISOString(),
+          };
+        } else {
+          updated = { ...current, ...patch, updatedAt: new Date().toISOString() };
         }
 
-        if (current.source === "builtin") throw new Error("Gli esercizi predefiniti sono di sola lettura.");
+        await exercises.put(updated);
+        const keptImages = exerciseImageReferences(updated);
+        for (const imageId of exerciseImageReferences(current)) {
+          if (!keptImages.includes(imageId)) await deleteImageIfUnused(imageId);
+        }
+        return resolveExercise(updated);
+      });
+    },
 
-        const references = await db.exerciseConfigurations
-          .where("exerciseId")
-          .equals(id)
-          .count();
-
-        if (references > 0) {
+    async remove(id: string): Promise<void> {
+      await database.transaction("rw", exercises, exerciseConfigurations, exerciseImages, async () => {
+        const current = await exercises.get(id);
+        if (!current) return;
+        if (current.source === "builtin") throw new Error("Gli esercizi predefiniti non possono essere eliminati.");
+        if (await exerciseConfigurations.where("exerciseId").equals(id).count()) {
           throw new Error("Cannot delete an exercise used in a workout");
         }
+        await exercises.delete(id);
+        for (const imageId of exerciseImageReferences(current)) await deleteImageIfUnused(imageId);
+      });
+    },
+  };
+}
 
-        await db.exercises.delete(id);
-
-        if (current.imageId) {
-          await deleteImageIfUnused(current.imageId);
-        }
-      },
-    );
-  },
-};
+export const exerciseApi = createExerciseApi(db);

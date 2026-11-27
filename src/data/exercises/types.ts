@@ -1,6 +1,6 @@
-import type { Exercise } from "../../db/entities";
+import type { ExerciseRecord } from "../../db/entities";
 
-export type CatalogExercise = Omit<Exercise, "source" | "createdAt" | "updatedAt" | "imageId" | "isArchived">;
+export type CatalogExercise = Omit<ExerciseRecord, "source" | "createdAt" | "updatedAt" | "imageId" | "isArchived" | "overrides">;
 
 export interface CatalogMigration {
   version: number;

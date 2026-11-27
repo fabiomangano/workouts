@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { Link } from "react-router-dom";
 
-type ButtonProps = { variant: "primary" | "ghost" } & (
+type ButtonProps = { variant: "primary" | "ghost" | "outline" | "header-action" } & (
   | (ComponentProps<"button"> & { to?: never })
   | ComponentProps<typeof Link>
 );
@@ -10,10 +10,14 @@ const base = "inline-flex min-h-11 shrink-0 items-center justify-center gap-1 ro
 const variants = {
   primary: "bg-primary text-app-bg hover:bg-primary/90 active:bg-primary/80",
   ghost: "border-0 bg-transparent text-primary hover:bg-primary/10 active:bg-primary/15",
+  outline: "border border-text-secondary/60 bg-transparent text-text-primary not-disabled:hover:bg-surface-elevated not-disabled:active:bg-surface-elevated/70 disabled:opacity-40",
 };
+const headerActionTarget = "group/header-action inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50 focus-visible:outline-none";
+const headerActionPill = "inline-flex items-center gap-1 rounded-full border border-primary/45 px-2.5 py-1 text-xs leading-4 font-medium whitespace-nowrap text-primary transition-colors group-active/header-action:bg-primary/10 group-disabled/header-action:bg-transparent group-focus-visible/header-action:outline-2 group-focus-visible/header-action:outline-offset-2 group-focus-visible/header-action:outline-primary [&>svg]:size-3.5 [&>svg]:shrink-0";
 
-export function Button({ variant, className = "", ...props }: ButtonProps) {
-  const styles = `${base} ${variants[variant]} ${className}`;
-  if (props.to !== undefined) return <Link {...props} className={styles} />;
-  return <button type="button" {...props} className={styles} />;
+export function Button({ variant, className = "", children, ...props }: ButtonProps) {
+  const styles = variant === "header-action" ? headerActionTarget : `${base} ${variants[variant]}`;
+  const content = variant === "header-action" ? <span className={headerActionPill}>{children}</span> : children;
+  if (props.to !== undefined) return <Link {...props} className={`${styles} ${className}`}>{content}</Link>;
+  return <button type="button" {...props} className={`${styles} ${className}`}>{content}</button>;
 }

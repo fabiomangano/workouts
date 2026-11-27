@@ -13,6 +13,52 @@ before(async () => {
 });
 after(async () => { await server?.close(); });
 
+async function expectHeaderAction(action, { hasIcon = true } = {}) {
+  await action.page().locator("#startup-feedback").waitFor({ state: "hidden" });
+  await action.scrollIntoViewIfNeeded();
+  const layout = await action.evaluate((element) => {
+    const pill = element.firstElementChild;
+    const target = element.getBoundingClientRect();
+    const visual = pill.getBoundingClientRect();
+    const style = getComputedStyle(pill);
+    const icon = pill.querySelector("svg")?.getBoundingClientRect();
+    const canvas = document.createElement("canvas").getContext("2d");
+    const color = (value) => {
+      canvas.clearRect(0, 0, 1, 1);
+      canvas.fillStyle = value;
+      canvas.fillRect(0, 0, 1, 1);
+      return [...canvas.getImageData(0, 0, 1, 1).data];
+    };
+    return {
+      touchSize: Math.min(target.width, target.height),
+      visualHeight: visual.height,
+      centered: Math.abs(target.top + target.height / 2 - visual.top - visual.height / 2) < 1,
+      touchOutsidePill: element.contains(document.elementFromPoint(target.left + target.width / 2, target.top + 1)),
+      overflow: document.documentElement.scrollWidth > innerWidth || target.right > innerWidth,
+      font: [style.fontSize, style.fontWeight],
+      spacing: [style.paddingBlock, style.paddingInline, style.columnGap],
+      border: [style.borderTopWidth, color(style.borderTopColor)[3]],
+      text: color(style.color),
+      background: color(style.backgroundColor)[3],
+      shadow: style.boxShadow,
+      iconSize: icon ? [icon.width, icon.height] : null,
+    };
+  });
+  assert.ok(layout.touchSize >= 44);
+  assert.equal(layout.visualHeight, 26);
+  assert.equal(layout.centered, true);
+  assert.equal(layout.touchOutsidePill, true);
+  assert.equal(layout.overflow, false);
+  assert.deepEqual(layout.font, ["12px", "500"]);
+  assert.deepEqual(layout.spacing, ["4px", "10px", "4px"]);
+  assert.equal(layout.border[0], "1px");
+  assert.ok(layout.border[1] >= 102 && layout.border[1] <= 128);
+  assert.deepEqual(layout.text, [198, 255, 0, 255]);
+  assert.equal(layout.background, 0);
+  assert.equal(layout.shadow, "none");
+  assert.deepEqual(layout.iconSize, hasIcon ? [14, 14] : null);
+}
+
 async function simulateKeyboard(page) {
   await page.addInitScript(() => {
     const viewport = window.visualViewport;
@@ -76,12 +122,75 @@ async function expectFilterSheetLayout(page) {
     };
   });
   assert.deepEqual(layout, { portalled: true, anchored: true, bodyScrolled: true, actionsFixed: true });
-  await sheet.getByRole("button", { name: "Chiudi filtri" }).click();
+  await page.keyboard.press("Escape");
   await sheet.waitFor({ state: "hidden" });
   await page.setViewportSize(viewport);
 }
 
 for (const engine of [chromium, webkit]) {
+  test(`azioni contestuali compatte in standalone su ${engine.name()}`, async () => {
+    const browser = await engine.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      const header = page.getByRole("banner");
+      const longName = "Allenamento".repeat(12);
+      await page.goto(base + "exercises");
+      const createExercise = header.getByRole("link", { name: "Nuovo", exact: true });
+      await expectHeaderAction(createExercise);
+      assert.equal((await header.boundingBox()).height, 56);
+      const target = await createExercise.boundingBox();
+      const settings = await header.getByRole("link", { name: "Apri impostazioni" }).boundingBox();
+      assert.ok(target.x + target.width <= settings.x);
+      assert.equal(target.y + target.height / 2, settings.y + settings.height / 2);
+      await page.keyboard.press("Tab");
+      await createExercise.focus();
+      const outline = await createExercise.locator(":scope > span").evaluate((pill) => getComputedStyle(pill).outlineWidth);
+      assert.equal(outline, "2px");
+      await createExercise.tap({ position: { x: target.width / 2, y: 1 } });
+      await page.waitForURL(base + "exercises/new");
+
+      const exerciseId = await page.evaluate(async (name) => {
+        const { db } = await import("/src/db/database.ts");
+        const now = new Date().toISOString();
+        const stamps = { createdAt: now, updatedAt: now };
+        await db.workoutPlans.add({ ...stamps, id: "plan", name, durationWeeks: null, isActive: false });
+        await db.workouts.add({ ...stamps, id: "workout", planId: "plan", name, order: 0, weekdays: [1] });
+        const exercises = await db.exercises.limit(2).toArray();
+        await db.exerciseConfigurations.bulkAdd(exercises.map(({ id }, order) => ({
+          ...stamps, id: `config-${order}`, workoutId: "workout", exerciseId: id, order,
+          restSeconds: 60, sets: [{ id: `set-${order}`, reps: 10, weightKg: null }],
+        })));
+        return exercises[0].id;
+      }, longName);
+      await page.goto(base + "workout-plans");
+      await expectHeaderAction(header.getByRole("link", { name: "Nuova", exact: true }));
+      assert.equal((await header.boundingBox()).height, 56);
+
+      await page.goto(base + "workout-plans/plan");
+      await expectHeaderAction(page.getByRole("link", { name: "Modifica scheda", exact: true }));
+      await page.goto(base + "workout-plans/plan/workouts/workout");
+      await expectHeaderAction(page.getByRole("link", { name: "Modifica allenamento" }));
+      await expectHeaderAction(page.getByRole("link", { name: "Aggiungi", exact: true }));
+
+      await page.goto(base + "workout-plans/plan/workouts/workout/configure");
+      const reorder = page.getByRole("button", { name: "Riordina", exact: true });
+      await expectHeaderAction(reorder);
+      await reorder.click();
+      const done = page.getByRole("button", { name: "Fine", exact: true });
+      await expectHeaderAction(done, { hasIcon: false });
+      await done.click();
+      await reorder.waitFor();
+      assert.equal(await page.getByRole("button", { name: "Salva modifiche" }).isEnabled(), true);
+
+      await page.goto(base + `exercise/${exerciseId}`);
+      await page.getByRole("link", { name: "Duplica esercizio", exact: true }).waitFor();
+      assert.equal(await header.getByRole("link", { name: /Modifica|Duplica/ }).count(), 0);
+    } finally {
+      await browser.close();
+    }
+  });
+
   test(`lo storico e l’avvio manuale sono separati su ${engine.name()}`, async () => {
     const browser = await engine.launch();
     try {
@@ -154,7 +263,7 @@ for (const engine of [chromium, webkit]) {
       await results.getByRole("link", { name: /^Affondi/ }).first().click();
       await page.getByRole("heading", { name: "Dettaglio esercizio" }).waitFor();
       await navbar.waitFor({ state: "hidden" });
-      await page.getByRole("link", { name: "Modifica esercizio" }).waitFor();
+      await page.getByRole("link", { name: "Duplica esercizio", exact: true }).waitFor();
       await page.getByRole("link", { name: "Torna indietro" }).click();
       await page.getByRole("link", { name: "Nuovo", exact: true }).click();
       await page.waitForURL(base + "exercises/new");
@@ -207,7 +316,7 @@ for (const engine of [chromium, webkit]) {
         await search.fill("Affondi");
         await button("Filtri").click();
         await byCategory("Tipologia", "Mobilità").click();
-        await button("Chiudi filtri").click();
+        await page.keyboard.press("Escape");
         const exercise = results.getByRole("button", { name: /Affondi.*Quadricipiti.*Forza/ });
         await exercise.waitFor();
         await button("Filtri").click();
@@ -251,8 +360,8 @@ for (const engine of [chromium, webkit]) {
       await button("Forza").click();
       assert.equal(await page.getByRole("navigation", { name: "Navigazione principale" }).count(), 0);
       await next();
-      await expectKeyboardLayout(page, page.getByLabel("Nome allenamento"));
-      await expectKeyboardLayout(page, page.getByLabel("Nome allenamento"));
+      await expectKeyboardLayout(page, page.getByLabel("Nome", { exact: true }));
+      await expectKeyboardLayout(page, page.getByLabel("Nome", { exact: true }));
       assert.equal(await button("Lunedì").getAttribute("aria-pressed"), "true");
       await button("Torna indietro").click();
       assert.equal(await page.getByLabel("Nome scheda").inputValue(), "Scheda prova");
@@ -279,6 +388,7 @@ for (const engine of [chromium, webkit]) {
       await page.getByRole("searchbox").fill("Alzate laterali");
       await page.getByRole("button", { name: /^Alzate laterali Spalle/ }).first().click();
       await button("Configura esercizi").click();
+      await expectHeaderAction(button("Riordina"));
       await button("Riordina").click();
       assert.equal(await button("Completa allenamento").isDisabled(), true);
       assert.equal(await button("Aggiungi esercizi").count(), 0);
@@ -321,8 +431,9 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await page.getByLabel("Note", { exact: true }).inputValue(), "Esecuzione lenta");
       await button("Rimuovi Alzate laterali").click();
       await button("Completa allenamento").click();
+      await expectHeaderAction(button("Modifica scheda"));
       await button("Aggiungi allenamento").click();
-      assert.equal(await page.getByLabel("Nome allenamento").inputValue(), "Allenamento 2");
+      assert.equal(await page.getByLabel("Nome", { exact: true }).getAttribute("placeholder"), "Allenamento 2");
       assert.equal(await button("Lunedì, già assegnato").isDisabled(), true);
       await next();
       await selectExercise();
@@ -330,7 +441,7 @@ for (const engine of [chromium, webkit]) {
 
       await page.locator("summary").filter({ hasText: "Allenamento 2" }).click();
       await button("Modifica Allenamento 2").click();
-      await page.getByLabel("Nome allenamento").fill("Senza giorni");
+      await page.getByLabel("Nome", { exact: true }).fill("Senza giorni");
       await next();
       assert.equal(await button("Configura esercizi").isEnabled(), true);
       await button("Configura esercizi").click();

@@ -1,18 +1,16 @@
 import { useCallback, useState } from "react";
 import { exerciseApi } from "../apis/exercise";
 
-type CreateExerciseInput = Parameters<typeof exerciseApi.create>[0];
-
 export function useCreateExercise() {
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const createExercise = useCallback(async (input: CreateExerciseInput) => {
+  const createExercise = useCallback(async (...args: Parameters<typeof exerciseApi.create>) => {
     setIsCreating(true);
     setError(null);
 
     try {
-      return await exerciseApi.create(input);
+      return await exerciseApi.create(...args);
     } catch (error) {
       // setError("Non è stato possibile creare l'esercizio. Riprova.");
 

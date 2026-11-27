@@ -1,31 +1,38 @@
 
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { Copy, Dumbbell, Layers, Pencil, Target } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { Copy, Pencil, Plus, Video } from "lucide-react";
 
 import { exerciseApi } from "../../apis/exercise";
 import type { Exercise as ExerciseModel } from "../../db";
 
-import { ExerciseTypeIcon } from "../../components/shared/ExerciseTypeIcon";
-import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
+import { Button } from "../../components/shared/Button";
 import { ExerciseTechnique } from "../../components/shared/ExerciseTechnique";
-import { hasExerciseTechnique } from "../../utils/exercise-technique";
 import { ExerciseMedia } from "../../components/shared/ExerciseMedia";
+import { ExerciseVideoSheet } from "../CreateEditExercise/ExerciseFieldSheets";
 
 import {
   EQUIPMENT_LABELS,
+  EXERCISE_TYPE_OPTIONS,
   MUSCLE_GROUP_LABELS,
 } from "../../constants";
+
+const chipClass = "rounded-full px-2.5 py-1 text-xs font-medium wrap-anywhere";
+
+function muscleLabel(value: string) {
+  const muscle = value.trim();
+  return MUSCLE_GROUP_LABELS[muscle] ?? muscle;
+}
 
 export function Exercise() {
   const { id } = useParams<{ id: string }>();
 
-  const navigate = useNavigate();
-  const [duplicating, setDuplicating] = useState(false);
-  const [duplicateError, setDuplicateError] = useState(false);
   const [exercise, setExercise] = useState<ExerciseModel | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [videoEditorId, setVideoEditorId] = useState<string>();
+  const [savingVideo, setSavingVideo] = useState(false);
+  const [videoError, setVideoError] = useState<string>();
 
   useEffect(() => {
     let active = true;
@@ -103,69 +110,109 @@ export function Exercise() {
     );
   }
 
-  const typeLabel = { strength: "Esercizio di forza", mobility: "Esercizio di mobilità", stretching: "Esercizio di stretching" };
-  const muscleName = (muscle: string) => MUSCLE_GROUP_LABELS[muscle] ?? muscle;
-  const metadata = [
-    { label: "Gruppo muscolare", value: muscleName(exercise.muscleGroup), icon: Target },
-    { label: "Gruppi secondari", value: exercise.secondaryMuscles?.map(muscleName).join(", "), icon: Layers },
-    { label: "Attrezzatura", value: EQUIPMENT_LABELS[exercise.equipment] ?? exercise.equipment, icon: Dumbbell },
+  const aliases = exercise.aliases?.map((alias) => alias.trim()).filter(Boolean).join(" · ");
+  const type = EXERCISE_TYPE_OPTIONS.find(({ value }) => value === exercise.type)?.label;
+  const primaryMuscle = muscleLabel(exercise.muscleGroup);
+  const equipment = EQUIPMENT_LABELS[exercise.equipment] ?? exercise.equipment.trim();
+  const muscleGroups = [
+    { label: "Principale", value: primaryMuscle },
+    { label: "Secondari", value: exercise.secondaryMuscles?.map(muscleLabel).filter(Boolean).join(", ") },
   ].filter(({ value }) => Boolean(value));
+  const exerciseId = exercise.id;
+  const videoTrigger = `add-exercise-video-${exerciseId}`;
+
+  function closeVideo() {
+    setVideoEditorId((current) => current === exerciseId ? undefined : current);
+    requestAnimationFrame(() => document.getElementById(videoTrigger)?.focus({ preventScroll: true }));
+  }
+
+  async function saveVideo(videoUrl: string) {
+    if (savingVideo) return;
+    setSavingVideo(true);
+    setVideoError(undefined);
+    try {
+      const updated = await exerciseApi.update(exerciseId, { videoUrl });
+      setExercise((current) => current?.id === exerciseId ? updated : current);
+      closeVideo();
+    } catch (reason) {
+      setVideoError(reason instanceof Error ? reason.message : "Impossibile salvare il video.");
+    } finally {
+      setSavingVideo(false);
+    }
+  }
 
   return (
-    <div className="mx-auto flex min-h-full w-full min-w-0 shrink-0 flex-col gap-4 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] text-text-primary">
-      <section className="flex items-center gap-3">
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-card bg-primary/10 text-primary">
-          <ExerciseTypeIcon type={exercise.type} size={26} />
-        </span>
-        <div className="min-w-0">
-          <h2 className="break-words text-xl leading-tight font-semibold">{exercise.name}</h2>
-          <p className="mt-1 text-sm text-text-secondary">{typeLabel[exercise.type]}</p>
-          {exercise.isArchived && <p className="mt-1 text-xs text-text-secondary">Non più nel catalogo</p>}
+    <div className="mx-auto flex w-full min-w-0 shrink-0 flex-col gap-5 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] text-text-primary">
+      <section className="space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h2 className="wrap-anywhere text-xl leading-tight font-bold tracking-tight">{exercise.name}</h2>
+            {aliases && <p className="wrap-anywhere text-sm text-text-secondary">{aliases}</p>}
+            {exercise.isArchived && <p className="text-xs text-text-secondary">Non più nel catalogo</p>}
+          </div>
+          <Button variant="header-action" to={`/exercises/${exerciseId}/edit`} aria-label="Modifica esercizio">
+            <Pencil aria-hidden="true" /> Modifica
+          </Button>
         </div>
+        {(type || primaryMuscle || equipment) && (
+          <div className="flex flex-wrap gap-1.5">
+            {type && <span className={`${chipClass} bg-primary/12 text-primary`}>{type}</span>}
+            {primaryMuscle && <span className={`${chipClass} bg-surface-elevated text-text-secondary`}>{primaryMuscle}</span>}
+            {equipment && <span className={`${chipClass} bg-surface-elevated text-text-secondary`}>{equipment}</span>}
+          </div>
+        )}
       </section>
 
-      {metadata.length > 0 && (
-        <dl className="divide-y divide-border-subtle rounded-card border border-border-subtle bg-surface px-3">
-          {metadata.map(({ label, value, icon: Icon }) => (
-            <div key={label} className="grid grid-cols-2 items-center gap-2 py-3 text-sm">
-              <dt className="flex items-center gap-2 text-text-secondary"><Icon size={16} className="shrink-0" aria-hidden="true" />{label}</dt>
-              <dd className="min-w-0 break-words text-right font-medium">{value}</dd>
+      {(exercise.videoUrl?.trim() || exercise.imageId) && <ExerciseMedia exercise={exercise} />}
+      {!exercise.videoUrl?.trim() && (
+        <section className="space-y-3 rounded-card border border-border-subtle bg-surface p-3" aria-label="Video dimostrativo">
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-control bg-surface-elevated text-text-secondary">
+              <Video size={18} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold">Video dimostrativo</h2>
+              <p className="text-xs text-text-secondary">Nessun video associato</p>
             </div>
-          ))}
-        </dl>
+          </div>
+          <Button id={videoTrigger} variant="outline" aria-haspopup="dialog" className="w-full gap-2"
+            onClick={() => { setVideoError(undefined); setVideoEditorId(exerciseId); }}>
+            <Plus size={16} aria-hidden="true" /> Aggiungi video
+          </Button>
+        </section>
+      )}
+      {videoEditorId === exerciseId && (
+        <ExerciseVideoSheet value="" quick builtin={exercise.source === "builtin"} busy={savingVideo} saveError={videoError}
+          onCancel={closeVideo} onApply={(value) => void saveVideo(value)} />
       )}
 
-      {hasExerciseTechnique(exercise) && <ExerciseTechnique exercise={exercise} />}
-
-      {exercise.aliases?.some((alias) => alias.trim()) && (
-        <section className="space-y-1">
-          <h3 className="text-sm font-semibold">Nomi alternativi</h3>
-          <p className="break-words text-sm text-text-secondary">{exercise.aliases.filter((alias) => alias.trim()).join(", ")}</p>
+      {muscleGroups.length > 0 && (
+        <section className="space-y-2" aria-labelledby="exercise-muscles-heading">
+          <h2 id="exercise-muscles-heading" className="text-base font-semibold">Muscoli coinvolti</h2>
+          <dl className="flex divide-x divide-border-subtle rounded-card border border-border-subtle bg-surface px-3 py-3">
+            {muscleGroups.map(({ label, value }) => (
+              <div key={label} className="min-w-0 flex-1 space-y-1 px-3 first:pl-0 last:pr-0">
+                <dt className="text-xs text-text-secondary">{label}</dt>
+                <dd className="wrap-anywhere text-sm font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
       )}
 
-      {(exercise.videoUrl?.trim() || exercise.imageId) && <ExerciseMedia exercise={exercise} />}
+      <ExerciseTechnique exercise={exercise} layout="detail" />
 
-      {duplicateError && <p role="alert" className="text-sm text-danger">Impossibile duplicare l’esercizio.</p>}
-      {exercise.source === "builtin" ? (
-        <button type="button" disabled={duplicating} className={`${planPrimaryClass} mt-auto shrink-0 gap-2`} onClick={async () => {
-          setDuplicating(true);
-          setDuplicateError(false);
-          try {
-            const copy = await exerciseApi.duplicateBuiltin(exercise.id);
-            navigate(`/exercises/${copy.id}/edit`, { state: { returnTo: `/exercise/${copy.id}` } });
-          } catch {
-            setDuplicateError(true);
-          } finally {
-            setDuplicating(false);
-          }
-        }}>
-          <Copy size={17} aria-hidden="true" /> Duplica come esercizio personalizzato
-        </button>
-      ) : (
-        <Link to={`/exercises/${exercise.id}/edit`} className={`${planPrimaryClass} mt-auto shrink-0 gap-2`}>
-          <Pencil size={17} aria-hidden="true" /> Modifica esercizio
-        </Link>
+      {exercise.source === "builtin" && (
+        <div className="space-y-2">
+          <Button variant="outline" to="/exercises/new" className="w-full gap-2"
+            state={{ duplicateFrom: exercise.id, returnTo: `/exercise/${exercise.id}` }}
+            aria-describedby="duplicate-exercise-note">
+            <Copy size={16} aria-hidden="true" /> Duplica esercizio
+          </Button>
+          <p id="duplicate-exercise-note" className="text-center text-xs text-text-secondary">
+            Crea una copia personalizzabile di questo esercizio.
+          </p>
+        </div>
       )}
     </div>
   );

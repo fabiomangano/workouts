@@ -1,7 +1,7 @@
 import type {
   WorkoutPlan,
   Workout,
-  Exercise,
+  ExerciseRecord,
   ExerciseConfiguration,
   WorkoutSession,
   AppSettings,
@@ -11,7 +11,7 @@ import type {
 export interface BackupFixture {
   workoutPlans: WorkoutPlan[];
   workouts: Workout[];
-  exercises: Exercise[];
+  exercises: ExerciseRecord[];
   exerciseConfigurations: ExerciseConfiguration[];
   workoutSessions: WorkoutSession[];
   appSettings: AppSettings[];

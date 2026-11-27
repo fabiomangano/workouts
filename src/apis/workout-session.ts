@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 
 import { db } from "../db";
+import { exerciseApi } from "./exercise";
 import type {
   Workout,
   WorkoutPlan,
@@ -461,7 +462,7 @@ export const workoutSessionApi = {
         const sessionExercises: SessionExercise[] = [];
 
         for (const configuration of configurations) {
-          const exercise = await db.exercises.get(configuration.exerciseId);
+          const exercise = await exerciseApi.getById(configuration.exerciseId);
 
           if (!exercise) {
             throw new Error("Exercise not found");

@@ -39,7 +39,7 @@ export type ExerciseSource = "builtin" | "custom";
  * Represents a reusable exercise in the exercise catalog.
  * Contains general exercise information, independent of any workout.
  */
-export interface Exercise {
+interface ExerciseFields {
   id: string;
   name: string;
   type: ExerciseType;
@@ -56,6 +56,29 @@ export interface Exercise {
   imageId?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export type ExerciseOverrides = Partial<
+  Pick<ExerciseFields, "name" | "type" | "muscleGroup" | "equipment"> & {
+    secondaryMuscles: string[];
+    description: string | null;
+    instructions: string[];
+    commonMistakes: string[];
+    aliases: string[];
+    videoUrl: string | null;
+    imageId: string | null;
+  }
+>;
+
+export const effectiveExercise = Symbol("effective exercise");
+
+export interface ExerciseRecord extends ExerciseFields {
+  overrides?: ExerciseOverrides;
+  readonly [effectiveExercise]?: never;
+}
+
+export interface Exercise extends ExerciseFields {
+  readonly [effectiveExercise]: true;
 }
 
 /**

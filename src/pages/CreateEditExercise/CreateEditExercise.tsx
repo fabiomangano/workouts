@@ -1,569 +1,375 @@
-
-import { useEffect, useRef, useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
-import { useNavigate, useParams } from "react-router";
-import {
-  ChevronDown,
-  ImagePlus,
-  Plus,
-  Video,
-  X,
-} from "lucide-react";
-
+import { FileText, Image as ImageIcon, Info, ListOrdered, RotateCcw, TriangleAlert, Video } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { exerciseApi, type ExerciseChanges } from "../../apis/exercise";
+import { Button } from "../../components/shared/Button";
+import { planFieldClass } from "../../components/shared/workout-plan-styles";
+import { EQUIPMENT_LABELS, EXERCISE_TYPE_OPTIONS, MUSCLE_GROUP_LABELS } from "../../constants";
+import type { Exercise } from "../../db";
+import { sameExerciseField } from "../../db/exercise-resolution";
 import { useCreateExercise } from "../../hooks/useCreateExercise";
 import { useUpdateExercise } from "../../hooks/useUpdateExercise";
-import { exerciseApi } from "../../apis/exercise";
-import { isShortTikTokUrl } from "../../utils/video";
+import { getTikTokVideoId, getYouTubeVideoId, isShortTikTokUrl, isYouTubeShort } from "../../utils/video";
 import {
-  EQUIPMENT_LABELS,
-  MUSCLE_GROUP_LABELS,
-} from "../../constants";
+  ExerciseAliasesSheet, ExerciseImageSheet, ExerciseSelectionSheet, ExerciseVideoSheet, SecondaryMusclesSheet, type DraftImage,
+} from "./ExerciseFieldSheets";
+import { ExerciseChoices, ExerciseFormRow, ExerciseFormSheet } from "./ExerciseFormSheet";
+import { ExerciseOverviewEditor, ExerciseTextListEditor } from "./ExerciseFullscreenEditor";
+import { useExerciseFormNavigation, type ExercisePanel } from "./useExerciseFormNavigation";
 
-type ExerciseType = "strength" | "mobility" | "stretching";
+interface ExerciseDraft {
+  name: string;
+  type: Exercise["type"];
+  muscleGroup: string;
+  secondaryMuscles: string[];
+  equipment: string;
+  aliases: string[];
+  videoUrl: string;
+  image: DraftImage;
+  description: string;
+  instructions: string[];
+  commonMistakes: string[];
+}
 
-const EXERCISE_TYPES: {
-  label: string;
-  value: ExerciseType;
-}[] = [
-    { label: "Forza", value: "strength" },
-    { label: "Mobilità", value: "mobility" },
-    { label: "Stretching", value: "stretching" },
-  ];
+interface LoadedForm {
+  initial: ExerciseDraft;
+  draft: ExerciseDraft;
+  suggestedName?: string;
+  original?: ExerciseDraft;
+  hasOverrides?: boolean;
+  restoreOriginal?: boolean;
+}
 
-const techniqueFields = [
-  { key: "instructions", label: "Istruzioni di esecuzione" },
-  { key: "commonMistakes", label: "Errori comuni" },
-  { key: "aliases", label: "Nomi alternativi" },
-] as const;
+const muscleOptions = Object.entries(MUSCLE_GROUP_LABELS).map(([value, label]) => ({ value, label }));
+const equipmentOptions = [{ value: "", label: "Nessuna" }, ...Object.entries(EQUIPMENT_LABELS).map(([value, label]) => ({ value, label }))];
+const fieldGroupClass = "divide-y divide-border-subtle rounded-card border border-border-subtle bg-surface px-3";
 
-const emptyTechnique = { instructions: "", commonMistakes: "", aliases: "" };
+function draftFor(name: string, exercise?: Exercise, image: DraftImage = null): ExerciseDraft {
+  return {
+    name, image,
+    type: exercise?.type ?? "strength",
+    muscleGroup: exercise?.muscleGroup ?? "chest",
+    secondaryMuscles: exercise?.secondaryMuscles ?? [],
+    equipment: exercise?.equipment ?? "",
+    aliases: exercise?.aliases ?? [],
+    videoUrl: exercise?.videoUrl ?? "",
+    description: exercise?.description ?? "",
+    instructions: exercise?.instructions ?? [],
+    commonMistakes: exercise?.commonMistakes ?? [],
+  };
+}
 
-function parseLines(text: string): string[] | undefined {
-  const lines = [...new Set(text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean))];
-  return lines.length > 0 ? lines : undefined;
+function includeStoredChoices(options: typeof muscleOptions, values: string[]) {
+  const additional = [...new Set(values)]
+    .filter((value) => !options.some((option) => option.value === value))
+    .map((value) => ({ value, label: value }));
+  return [...options, ...additional];
+}
+
+function countLabel(count: number, singular: string, plural: string) {
+  return count ? `${count} ${count === 1 ? singular : plural}` : "Aggiungi";
+}
+
+function videoLabel(value: string) {
+  if (!value) return;
+  if (isYouTubeShort(value)) return "YouTube Shorts";
+  if (getYouTubeVideoId(value)) return "YouTube";
+  if (getTikTokVideoId(value)) return "TikTok";
+  return "Link aggiunto";
+}
+
+function draftFromExercise(exercise: Exercise): ExerciseDraft {
+  return draftFor(exercise.name, exercise, exercise.imageId ? { id: exercise.imageId } : null);
+}
+
+function editableFields(draft: ExerciseDraft) {
+  return {
+    name: draft.name.trim(), type: draft.type, muscleGroup: draft.muscleGroup, equipment: draft.equipment,
+    secondaryMuscles: draft.secondaryMuscles.length ? draft.secondaryMuscles : undefined,
+    description: draft.description.trim() || undefined,
+    instructions: draft.instructions.length ? draft.instructions : undefined,
+    commonMistakes: draft.commonMistakes.length ? draft.commonMistakes : undefined,
+    aliases: draft.aliases.length ? draft.aliases : undefined,
+    videoUrl: draft.videoUrl.trim() || undefined,
+  };
+}
+
+function builtinChanges(loaded: LoadedForm): ExerciseChanges {
+  const { draft, initial, original, restoreOriginal } = loaded;
+  const baseline = restoreOriginal && original ? original : initial;
+  const before = editableFields(baseline);
+  const after = editableFields(draft);
+  const patch: ExerciseChanges = { restoreOriginal };
+  for (const key of Object.keys(after) as (keyof typeof after)[]) {
+    if (!sameExerciseField(before[key], after[key])) Object.assign(patch, { [key]: after[key] });
+  }
+  if (draft.image && "file" in draft.image) patch.image = draft.image.file;
+  if (!draft.image && baseline.image) patch.removeImage = true;
+  return patch;
+}
+
+async function loadDraft(id?: string, duplicateFrom?: string): Promise<Omit<LoadedForm, "initial">> {
+  if (id) {
+    const result = await exerciseApi.getForEdit(id);
+    if (!result) throw new Error("Esercizio non trovato.");
+    return {
+      draft: draftFromExercise(result.exercise),
+      original: result.original ? draftFromExercise(result.original) : undefined,
+      hasOverrides: result.hasOverrides,
+    };
+  }
+
+  if (duplicateFrom) {
+    const { exercise, image } = await exerciseApi.readBuiltinForCopy(duplicateFrom);
+    return { draft: draftFor(`${exercise.name} (copia)`, exercise, image ? { file: image } : null) };
+  }
+
+  const suggestedName = await exerciseApi.suggestName();
+  return { draft: draftFor(suggestedName), suggestedName };
 }
 
 export function CreateEditExercise() {
   const { id } = useParams<{ id: string }>();
-  const isEditing = Boolean(id);
+  const { state } = useLocation();
+  const duplicateFrom = !id && typeof state?.duplicateFrom === "string" ? state.duplicateFrom : undefined;
+  return <ExerciseForm key={id ? `edit-${id}` : `new-${duplicateFrom ?? ""}`} id={id} duplicateFrom={duplicateFrom} />;
+}
+
+function ExerciseForm({ id, duplicateFrom }: { id?: string; duplicateFrom?: string }) {
   const navigate = useNavigate();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const {
-    createExercise,
-    isCreating,
-    error,
-  } = useCreateExercise();
-
+  const formRef = useRef<HTMLFormElement>(null);
+  const imagePicker = useRef<HTMLInputElement>(null);
+  const imageRow = useRef<HTMLButtonElement>(null);
+  const videoRow = useRef<HTMLButtonElement>(null);
+  const muscleRow = useRef<HTMLButtonElement>(null);
+  const savePending = useRef(false);
+  const saved = useRef(false);
+  const { createExercise, isCreating, error } = useCreateExercise();
   const { updateExercise, isUpdating, error: updateError } = useUpdateExercise();
-  const [isLoading, setIsLoading] = useState(isEditing);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [existingImage, setExistingImage] = useState(false);
-  const [removeExistingImage, setRemoveExistingImage] = useState(false);
-
-  const [name, setName] = useState("");
-  const [type, setType] = useState<ExerciseType>("strength");
-  const [muscleGroup, setMuscleGroup] = useState("");
-  const [equipment, setEquipment] = useState("");
-
-  const [videoUrl, setVideoUrl] = useState("");
-  const hasShortTikTokUrl = isShortTikTokUrl(videoUrl.trim());
-  const [image, setImage] = useState<Blob | undefined>();
-  const [imageName, setImageName] = useState("");
-  const [description, setDescription] = useState("");
-  const [technique, setTechnique] = useState(emptyTechnique);
-  const [secondaryMuscles, setSecondaryMuscles] = useState<string[]>([]);
-
-  const [mediaOpen, setMediaOpen] = useState(false);
-  const [descriptionOpen, setDescriptionOpen] = useState(false);
-
-  const [validationError, setValidationError] = useState<string | null>(
-    null,
-  );
+  const [loaded, setLoaded] = useState<LoadedForm>();
+  const [loadError, setLoadError] = useState<string>();
+  const [validationError, setValidationError] = useState<string>();
+  const draft = loaded?.draft;
+  const saving = isCreating || isUpdating;
+  const dirty = Boolean(loaded && (loaded.restoreOriginal || loaded.draft.image !== loaded.initial.image
+    || JSON.stringify(loaded.draft) !== JSON.stringify(loaded.initial)));
+  const { active, openPanel, closePanel, setPanelDirty } = useExerciseFormNavigation({
+    form: formRef, dirty, saving: savePending, saved,
+  });
 
   useEffect(() => {
-    if (!id) return;
-    let cancelled = false;
-    exerciseApi.getById(id).then((exercise) => {
-      if (cancelled) return;
-      if (!exercise) {
-        setLoadError("Esercizio non trovato.");
-        return;
-      }
-      if (exercise.source === "builtin") {
-        setLoadError("Gli esercizi predefiniti sono di sola lettura. Puoi duplicarli dal dettaglio.");
-        return;
-      }
-      setName(exercise.name);
-      setType(exercise.type);
-      setMuscleGroup(exercise.muscleGroup);
-      setEquipment(exercise.equipment ?? "");
-      setVideoUrl(exercise.videoUrl ?? "");
-      setDescription(exercise.description ?? "");
-      setSecondaryMuscles(exercise.secondaryMuscles ?? []);
-      setTechnique({
-        instructions: exercise.instructions?.join("\n") ?? "",
-        commonMistakes: exercise.commonMistakes?.join("\n") ?? "",
-        aliases: exercise.aliases?.join("\n") ?? "",
-      });
-      setExistingImage(Boolean(exercise.imageId));
-      setRemoveExistingImage(false);
-      setImage(undefined);
-      setImageName("");
-      setMediaOpen(Boolean(exercise.videoUrl || exercise.imageId));
-      setDescriptionOpen(Boolean(exercise.description || exercise.secondaryMuscles?.length || techniqueFields.some(({ key }) => exercise[key]?.length)));
-    }).catch(() => {
-      if (!cancelled) setLoadError("Impossibile caricare l’esercizio.");
-    }).finally(() => {
-      if (!cancelled) setIsLoading(false);
+    let subscribed = true;
+    void loadDraft(id, duplicateFrom).then((result) => {
+      if (subscribed) setLoaded({ ...result, initial: result.draft });
+    }).catch((reason: unknown) => {
+      if (subscribed) setLoadError(reason instanceof Error ? reason.message : "Impossibile caricare il modulo dell’esercizio.");
     });
-    return () => { cancelled = true; };
-  }, [id]);
+    return () => { subscribed = false; };
+  }, [id, duplicateFrom]);
 
-  const handleImageChange = (
-    event: ChangeEvent<HTMLInputElement>,
-  ) => {
-    const file = event.target.files?.[0];
+  function change<Key extends keyof ExerciseDraft>(key: Key, value: ExerciseDraft[Key]) {
+    setLoaded((current) => current && { ...current, draft: { ...current.draft, [key]: value } });
+  }
 
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      setValidationError("Seleziona un file immagine valido.");
-      event.target.value = "";
-      return;
-    }
-
-    setImage(file);
-    setRemoveExistingImage(false);
-    setImageName(file.name);
-    setValidationError(null);
-  };
-
-  const removeImage = () => {
-    setImage(undefined);
-    setImageName("");
-    if (existingImage) setRemoveExistingImage(true);
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  };
-
-  const handleSubmit = async (
-    event: FormEvent<HTMLFormElement>,
-  ) => {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!loaded || !draft || active || savePending.current || saved.current) return;
+    setValidationError(undefined);
 
-    if (isCreating || isUpdating || isLoading || loadError) return;
-
-    setValidationError(null);
-
-    const trimmedName = name.trim();
-
-    if (!trimmedName) {
-      setValidationError("Inserisci il nome dell'esercizio.");
+    const name = draft.name.trim() || loaded.suggestedName;
+    if (!name) {
+      setValidationError("Inserisci il nome dell’esercizio.");
+      return;
+    }
+    if (!draft.muscleGroup) {
+      openPanel("muscleGroup", muscleRow.current);
+      return;
+    }
+    if (isShortTikTokUrl(draft.videoUrl) && (!loaded.original || draft.videoUrl !== loaded.initial.videoUrl)) {
+      openPanel("videoUrl", videoRow.current);
       return;
     }
 
-    if (!muscleGroup) {
-      setValidationError("Seleziona un gruppo muscolare.");
-      return;
-    }
-
-    if (hasShortTikTokUrl) {
-      setMediaOpen(true);
-      setValidationError(
-        "Il link TikTok è abbreviato. Inserisci l’URL completo per riprodurre il video nell’app.",
-      );
-      return;
-    }
-
+    const image = draft.image && "file" in draft.image ? draft.image.file : undefined;
+    const input = { ...editableFields(draft), name, image };
+    savePending.current = true;
     try {
-      const input = {
-        name: trimmedName,
-        type,
-        muscleGroup,
-        equipment: equipment || "",
-        description: description.trim() || undefined,
-        secondaryMuscles: secondaryMuscles.length > 0 ? secondaryMuscles : undefined,
-        instructions: parseLines(technique.instructions),
-        commonMistakes: parseLines(technique.commonMistakes),
-        aliases: parseLines(technique.aliases),
-        videoUrl: videoUrl.trim() || undefined,
-        image,
-      };
-
       if (id) {
-        await updateExercise(id, { ...input, removeImage: removeExistingImage && !image });
-        navigate(`/exercise/${id}`);
+        await updateExercise(id, loaded.original
+          ? builtinChanges(loaded)
+          : { ...input, removeImage: !draft.image && Boolean(loaded.initial.image) });
       } else {
-        await createExercise(input);
-        navigate("/exercises");
+        await createExercise(input, { useSuggestedName: name === loaded.suggestedName });
       }
+      saved.current = true;
+      void navigate(id ? `/exercise/${id}` : "/exercises");
     } catch {
-      // L’errore di persistenza è gestito dal relativo hook.
+      // Il relativo hook mostra l’errore di persistenza.
+    } finally {
+      savePending.current = false;
     }
-  };
+  }
 
-  if (isLoading) return <p role="status" className="px-4 py-6 text-text-secondary">Caricamento esercizio...</p>;
   if (loadError) return <p role="alert" className="px-4 py-6 text-danger">{loadError}</p>;
+  if (!draft) return id || duplicateFrom ? <p role="status" className="px-4 py-6 text-sm text-text-secondary">Caricamento esercizio…</p> : null;
+
+  function rowAction(panel: ExercisePanel) {
+    return {
+      "aria-haspopup": "dialog" as const,
+      disabled: saving,
+      onClick: (event: MouseEvent<HTMLButtonElement>) => openPanel(panel, event.currentTarget),
+    };
+  }
+
+  function apply<Key extends keyof ExerciseDraft>(key: Key, value: ExerciseDraft[Key]) {
+    closePanel(() => change(key, value));
+  }
+
+  function renderLayer(current: ExerciseDraft) {
+    if (!active) return null;
+    const onCancel = () => closePanel();
+    switch (active.panel) {
+      case "muscleGroup":
+        return <ExerciseSelectionSheet title="Gruppo muscolare" description="Seleziona il gruppo muscolare principale."
+          options={includeStoredChoices(muscleOptions, current.muscleGroup ? [current.muscleGroup] : [])}
+          value={current.muscleGroup} onCancel={onCancel} onApply={(value) => apply("muscleGroup", value)} />;
+      case "secondaryMuscles":
+        return <SecondaryMusclesSheet options={includeStoredChoices(muscleOptions, current.secondaryMuscles)}
+          primary={current.muscleGroup} value={current.secondaryMuscles} onCancel={onCancel} onApply={(value) => apply("secondaryMuscles", value)} />;
+      case "equipment":
+        return <ExerciseSelectionSheet title="Attrezzatura" description="Seleziona l’attrezzatura necessaria."
+          options={includeStoredChoices(equipmentOptions, [current.equipment])}
+          value={current.equipment} onCancel={onCancel} onApply={(value) => apply("equipment", value)} />;
+      case "aliases":
+        return <ExerciseAliasesSheet value={current.aliases} onCancel={onCancel} onApply={(value) => apply("aliases", value)} />;
+      case "videoUrl":
+        return <ExerciseVideoSheet value={current.videoUrl} onCancel={onCancel} onApply={(value) => apply("videoUrl", value)} />;
+      case "image":
+        return <ExerciseImageSheet value={active.pickedImage ? { file: active.pickedImage } : current.image}
+          onCancel={onCancel} onApply={(value) => apply("image", value)} />;
+      case "description":
+        return <ExerciseOverviewEditor value={current.description} onCancel={onCancel} onDirtyChange={setPanelDirty}
+          onApply={(value) => apply("description", value)} />;
+      case "instructions":
+      case "commonMistakes": {
+        const kind = active.panel;
+        return <ExerciseTextListEditor key={kind} kind={kind} values={current[kind]} onCancel={onCancel} onDirtyChange={setPanelDirty}
+          onApply={(value) => apply(kind, value)} />;
+      }
+      case "restore":
+        return (
+          <ExerciseFormSheet title="Ripristinare l’esercizio?"
+            description="Le tue personalizzazioni verranno rimosse e saranno ripristinati i dati originali del catalogo."
+            applyLabel="Ripristina" cancelLabel="Annulla" onCancel={onCancel}
+            onApply={() => closePanel(() => {
+              setLoaded((current) => current?.original && { ...current, draft: current.original, restoreOriginal: true });
+            })}>
+            <p className="flex items-start gap-2 rounded-control bg-surface-elevated px-3 py-2 text-sm text-text-secondary">
+              <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              Le schede, gli allenamenti e lo storico delle sessioni non verranno eliminati.
+            </p>
+          </ExerciseFormSheet>
+        );
+    }
+  }
 
   return (
-    <div data-form-footer-space className="mx-auto box-border w-full min-w-0 px-4 pb-36 pt-0 text-text-primary">
-      <form onSubmit={handleSubmit} noValidate>
-        <div className="space-y-6">
-          {/* Name */}
-          <div className="space-y-2">
-            <label
-              htmlFor="exercise-name"
-              className="block text-sm font-medium text-text-primary"
-            >
-              Nome esercizio
-              <span className="ml-1 text-primary">*</span>
-            </label>
-
-            <input
-              id="exercise-name"
-              type="text"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Es. Panca inclinata manubri"
-              autoComplete="off"
-              required
-              className="block w-full rounded-control border border-border-subtle bg-surface px-4 py-3 text-base text-text-primary outline-none transition-colors placeholder:text-text-secondary/70 focus:border-primary"
-            />
-          </div>
-
-          {/* Exercise type */}
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-text-primary">
-              Tipologia
-              <span className="ml-1 text-primary">*</span>
-            </legend>
-
-            <div className="flex flex-wrap gap-2">
-              {EXERCISE_TYPES.map((option) => {
-                const selected = type === option.value;
-
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => setType(option.value)}
-                    aria-pressed={selected}
-                    className={`rounded-full px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected
-                      ? "bg-primary text-app-bg"
-                      : "bg-surface text-text-secondary hover:text-text-primary"
-                      }`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          {/* Muscle group */}
-          <div className="space-y-2">
-            <label
-              htmlFor="exercise-muscle-group"
-              className="block text-sm font-medium text-text-primary"
-            >
-              Gruppo muscolare
-              <span className="ml-1 text-primary">*</span>
-            </label>
-
-            <div className="relative">
-              <select
-                id="exercise-muscle-group"
-                value={muscleGroup}
-                onChange={(event) =>
-                  setMuscleGroup(event.target.value)
-                }
-                required
-                className="block w-full appearance-none rounded-control border border-border-subtle bg-surface px-4 py-3 pr-10 text-base text-text-primary outline-none focus:border-primary"
-              >
-                <option value="">Seleziona</option>
-
-                {Object.entries(MUSCLE_GROUP_LABELS).map(
-                  ([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ),
-                )}
-              </select>
-
-              <ChevronDown
-                size={18}
-                aria-hidden="true"
-                className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-text-secondary"
-              />
+    <>
+      <form ref={formRef} onSubmit={handleSubmit} noValidate data-form-footer-space
+        className="flex w-full min-w-0 flex-1 flex-col gap-4 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] text-text-primary">
+        {/** Non serve !!! */}
+        {/* {loaded?.original && (
+          <div className="flex items-start gap-2 rounded-control border border-border-subtle bg-surface px-3 py-2">
+            <Info size={16} className="mt-0.5 shrink-0 text-text-secondary" aria-hidden="true" />
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium">Esercizio del catalogo</p>
+              <p className="text-xs text-text-secondary">Le tue modifiche vengono conservate anche dopo gli aggiornamenti dell’applicazione.</p>
             </div>
           </div>
-
-          {/* Equipment */}
-          <div className="space-y-2">
-            <label
-              htmlFor="exercise-equipment"
-              className="block text-sm font-medium text-text-primary"
-            >
-              Attrezzatura
-            </label>
-
-            <div className="relative">
-              <select
-                id="exercise-equipment"
-                value={equipment}
-                onChange={(event) =>
-                  setEquipment(event.target.value)
-                }
-                className="block w-full appearance-none rounded-control border border-border-subtle bg-surface px-4 py-3 pr-10 text-base text-text-primary outline-none focus:border-primary"
-              >
-                <option value="">Seleziona</option>
-
-                {Object.entries(EQUIPMENT_LABELS).map(
-                  ([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ),
-                )}
-              </select>
-
-              <ChevronDown
-                size={18}
-                aria-hidden="true"
-                className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-text-secondary"
-              />
-            </div>
-          </div>
+        )} */}
+        <div className="space-y-2">
+          <label htmlFor="exercise-name" className="block text-sm font-medium">Nome esercizio</label>
+          <input id="exercise-name" type="text" value={draft.name} onChange={(event) => change("name", event.currentTarget.value)}
+            placeholder={loaded?.suggestedName || "Nome dell’esercizio"} autoComplete="off" required
+            className={`${planFieldClass} placeholder:text-text-secondary`} />
         </div>
 
-        {/* Optional sections */}
-        <div className="mt-8 border-t border-border-subtle">
-          {/* Media */}
-          <section className="border-b border-border-subtle">
-            <button
-              type="button"
-              onClick={() => setMediaOpen((current) => !current)}
-              aria-expanded={mediaOpen}
-              aria-controls="exercise-media-fields"
-              className="flex w-full items-center justify-between gap-3 py-5 text-left"
-            >
-              <span className="text-sm font-semibold">
-                Video e immagini
-              </span>
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Tipologia</legend>
+          <ExerciseChoices label="Tipologie di esercizio" options={EXERCISE_TYPE_OPTIONS}
+            isSelected={(value) => value === draft.type} onSelect={(value) => change("type", value)} />
+        </fieldset>
 
-              <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
-                {mediaOpen ? "Chiudi" : "Aggiungi"}
-
-                {mediaOpen ? (
-                  <ChevronDown
-                    size={16}
-                    aria-hidden="true"
-                    className="rotate-180"
-                  />
-                ) : (
-                  <Plus size={16} aria-hidden="true" />
-                )}
-              </span>
-            </button>
-
-            {mediaOpen && (
-              <div
-                id="exercise-media-fields"
-                className="space-y-5 pb-5"
-              >
-                {/* Video */}
-                <div className="space-y-2">
-                  <label
-                    htmlFor="exercise-video"
-                    className="flex items-center gap-2 text-sm text-text-secondary"
-                  >
-                    <Video size={16} aria-hidden="true" />
-                    Video YouTube o TikTok
-                  </label>
-
-                  <input
-                    id="exercise-video"
-                    type="url"
-                    value={videoUrl}
-                    onChange={(event) =>
-                      setVideoUrl(event.target.value)
-                    }
-                    placeholder="https://www.tiktok.com/@utente/video/..."
-                    inputMode="url"
-                    aria-invalid={hasShortTikTokUrl}
-                    aria-describedby={hasShortTikTokUrl ? "exercise-video-help" : undefined}
-                    className="block w-full rounded-control border border-border-subtle bg-surface px-4 py-3 text-base text-text-primary outline-none placeholder:text-text-secondary/70 focus:border-primary"
-                  />
-                  {hasShortTikTokUrl && (
-                    <p
-                      id="exercise-video-help"
-                      role="alert"
-                      className="text-xs leading-relaxed text-danger"
-                    >
-                      Questo link TikTok è abbreviato. Per riprodurre il video
-                      dentro Gym Tracker, inserisci l’URL completo del video
-                      (www.tiktok.com/@utente/video/...).
-                    </p>
-                  )}
-                </div>
-
-                {/* Image */}
-                <div className="space-y-2">
-                  <span className="flex items-center gap-2 text-sm text-text-secondary">
-                    <ImagePlus size={16} aria-hidden="true" />
-                    Immagine
-                  </span>
-
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageChange}
-                    className="sr-only"
-                    aria-label="Seleziona immagine esercizio"
-                  />
-
-                  {image || (existingImage && !removeExistingImage) ? (
-                    <div className="flex items-center justify-between gap-3 rounded-control border border-border-subtle bg-surface px-4 py-3">
-                      <span className="min-w-0 truncate text-sm">
-                        {image ? imageName : "Immagine attuale"}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={removeImage}
-                        aria-label="Rimuovi immagine"
-                        className="shrink-0 text-text-secondary hover:text-text-primary"
-                      >
-                        <X size={18} aria-hidden="true" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        fileInputRef.current?.click()
-                      }
-                      className="flex w-full items-center justify-center gap-2 rounded-control border border-dashed border-border-subtle bg-surface px-4 py-4 text-sm font-medium text-text-secondary transition-colors hover:text-primary"
-                    >
-                      <ImagePlus size={18} aria-hidden="true" />
-                      Carica immagine
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* Description */}
-          <section className="border-b border-border-subtle">
-            <button
-              type="button"
-              onClick={() =>
-                setDescriptionOpen((current) => !current)
-              }
-              aria-expanded={descriptionOpen}
-              aria-controls="exercise-description-fields"
-              className="flex w-full items-center justify-between gap-3 py-5 text-left"
-            >
-              <span className="text-sm font-semibold">
-                Descrizione tecnica
-              </span>
-
-              <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
-                {descriptionOpen ? "Chiudi" : "Aggiungi"}
-
-                {descriptionOpen ? (
-                  <ChevronDown
-                    size={16}
-                    aria-hidden="true"
-                    className="rotate-180"
-                  />
-                ) : (
-                  <Plus size={16} aria-hidden="true" />
-                )}
-              </span>
-            </button>
-
-            {descriptionOpen && (
-              <div
-                id="exercise-description-fields"
-                className="space-y-4 pb-5"
-              >
-                <div>
-                <label
-                  htmlFor="exercise-description"
-                  className="mb-2 block text-sm text-text-secondary"
-                >
-                  Descrizione
-                </label>
-
-                <textarea
-                  id="exercise-description"
-                  value={description}
-                  onChange={(event) =>
-                    setDescription(event.target.value)
-                  }
-                  placeholder="Descrivi come eseguire correttamente l'esercizio..."
-                  rows={3}
-                  className="block w-full resize-y rounded-control border border-border-subtle bg-surface px-4 py-3 text-base text-text-primary outline-none placeholder:text-text-secondary/70 focus:border-primary"
-                />
-                </div>
-                <fieldset className="space-y-2">
-                  <legend className="text-sm text-text-secondary">Muscoli secondari</legend>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries({ ...Object.fromEntries(secondaryMuscles.map((muscle) => [muscle, muscle])), ...MUSCLE_GROUP_LABELS }).map(([value, label]) => {
-                      const selected = secondaryMuscles.includes(value);
-                      return (
-                        <button key={value} type="button" aria-pressed={selected}
-                          onClick={() => setSecondaryMuscles((current) => selected ? current.filter((muscle) => muscle !== value) : [...current, value])}
-                          className={`min-h-11 rounded-full px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary ${selected ? "bg-primary text-app-bg" : "bg-surface-elevated text-text-secondary"}`}>
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-                {techniqueFields.map(({ key, label }) => (
-                  <div key={key}>
-                    <label htmlFor={`exercise-${key}`} className="mb-2 block text-sm text-text-secondary">{label}</label>
-                    <textarea id={`exercise-${key}`} value={technique[key]} rows={3} placeholder="Una voce per riga"
-                      onChange={(event) => setTechnique({ ...technique, [key]: event.currentTarget.value })}
-                      className="block w-full resize-y rounded-control border border-border-subtle bg-surface px-4 py-3 text-base text-text-primary outline-none focus:border-primary" />
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+        <div className={fieldGroupClass}>
+          <ExerciseFormRow ref={muscleRow} label="Gruppo muscolare" summary={MUSCLE_GROUP_LABELS[draft.muscleGroup] ?? (draft.muscleGroup || "Seleziona")}
+            {...rowAction("muscleGroup")} />
+          <ExerciseFormRow label="Muscoli secondari" summary={countLabel(draft.secondaryMuscles.length, "gruppo", "gruppi")}
+            {...rowAction("secondaryMuscles")} />
+          <ExerciseFormRow label="Attrezzatura" summary={EQUIPMENT_LABELS[draft.equipment] ?? (draft.equipment || "Nessuna")}
+            {...rowAction("equipment")} />
+          <ExerciseFormRow label="Nomi alternativi" summary={countLabel(draft.aliases.length, "nome", "nomi")} {...rowAction("aliases")} />
         </div>
 
-        {/* Errors */}
+        <section className="space-y-2" aria-labelledby="exercise-form-media-heading">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+            <h2 id="exercise-form-media-heading" className="text-base font-semibold">Contenuti multimediali</h2>
+            <span className="text-xs text-text-secondary">Opzionale</span>
+          </div>
+          <div className={fieldGroupClass}>
+            <ExerciseFormRow ref={videoRow} label="Video dimostrativo" subtitle={videoLabel(draft.videoUrl) ?? "YouTube o TikTok"}
+              summary={draft.videoUrl ? undefined : "Aggiungi"} icon={<Video size={17} />} {...rowAction("videoUrl")} />
+            <ExerciseFormRow ref={imageRow} label="Immagine" summary={draft.image ? "Immagine caricata" : "Carica"}
+              icon={<ImageIcon size={17} />} aria-haspopup={draft.image ? "dialog" : undefined} disabled={saving} onClick={(event) => {
+                setValidationError(undefined);
+                if (draft.image) openPanel("image", event.currentTarget);
+                else imagePicker.current?.click();
+              }} />
+          </div>
+          <input ref={imagePicker} type="file" accept="image/*" hidden aria-label="Seleziona immagine esercizio" onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (!file) return;
+            if (!file.type.startsWith("image/")) {
+              setValidationError("Seleziona un file immagine valido.");
+              return;
+            }
+            openPanel("image", imageRow.current, file);
+          }} />
+        </section>
+
+        <section className="space-y-2" aria-labelledby="exercise-form-technique-heading">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+            <h2 id="exercise-form-technique-heading" className="text-base font-semibold">Tecnica di esecuzione</h2>
+            <span className="text-xs text-text-secondary">Opzionale</span>
+          </div>
+          <div className={fieldGroupClass}>
+            <ExerciseFormRow label="Panoramica" subtitle={draft.description.trim().replace(/\s+/g, " ") || undefined}
+              summary={draft.description.trim() ? undefined : "Aggiungi"} icon={<FileText size={17} />} {...rowAction("description")} />
+            <ExerciseFormRow label="Istruzioni" summary={countLabel(draft.instructions.length, "passaggio", "passaggi")}
+              icon={<ListOrdered size={17} />} {...rowAction("instructions")} />
+            <ExerciseFormRow label="Errori comuni" summary={countLabel(draft.commonMistakes.length, "errore", "errori")}
+              icon={<TriangleAlert size={17} />} {...rowAction("commonMistakes")} />
+          </div>
+        </section>
+
         {(validationError || error || updateError) && (
-          <p
-            role="alert"
-            className="mt-6 rounded-control border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
-          >
+          <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
             {validationError || error || updateError}
           </p>
         )}
 
-        {/* Submit */}
-        <div data-form-footer className="mt-8">
-          <button
-            type="submit"
-            disabled={isCreating || isUpdating}
-            className="flex w-full items-center justify-center rounded-control bg-primary px-4 py-4 text-sm font-semibold text-app-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            {isCreating || isUpdating
-              ? "Salvataggio..."
-              : isEditing ? "Salva modifiche" : "Salva esercizio"}
-          </button>
-        </div>
+        <footer data-form-footer className="mt-auto space-y-2 pt-2">
+          {loaded?.original && loaded.hasOverrides && (
+            <Button variant="outline" className="w-full gap-2" {...rowAction("restore")}>
+              <RotateCcw size={16} aria-hidden="true" /> Ripristina dati originali
+            </Button>
+          )}
+          <Button variant="primary" type="submit" disabled={saving} className="min-h-13 w-full disabled:opacity-50">
+            {saving ? "Salvataggio…" : id ? "Salva modifiche" : "Salva esercizio"}
+          </Button>
+        </footer>
       </form>
-    </div>
+      {renderLayer(draft)}
+    </>
   );
 }

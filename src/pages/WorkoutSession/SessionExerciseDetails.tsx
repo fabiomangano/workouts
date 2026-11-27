@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { BookOpen, ChevronDown, SquarePen } from "lucide-react";
-import { db, type SessionExercise } from "../../db";
+import type { SessionExercise } from "../../db";
+import { exerciseApi } from "../../apis/exercise";
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS } from "../../constants/exercise";
 import { Button } from "../../components/shared/Button";
 import { ExerciseTechnique } from "../../components/shared/ExerciseTechnique";
@@ -9,7 +10,7 @@ import { hasExerciseTechnique } from "../../utils/exercise-technique";
 import { ExerciseMedia } from "../../components/shared/ExerciseMedia";
 
 export function SessionExerciseDetails({ exercise }: { exercise: SessionExercise }) {
-  const catalog = useLiveQuery(() => db.exercises.get(exercise.exerciseId), [exercise.exerciseId]);
+  const catalog = useLiveQuery(() => exerciseApi.getById(exercise.exerciseId), [exercise.exerciseId]);
   const equipment = exercise.equipment ?? catalog?.equipment;
   const metadata = [
     catalog && (MUSCLE_GROUP_LABELS[catalog.muscleGroup] ?? catalog.muscleGroup),

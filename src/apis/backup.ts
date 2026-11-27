@@ -2,8 +2,10 @@ import JSZip from "jszip";
 import { BUILTIN_CATALOG_VERSION } from "../data/exercises";
 import { migrateCatalog } from "../db/catalog-migrations";
 import { db, type AppDatabase, type ExerciseImage } from "../db";
+import { exerciseImageReferences } from "../db/exercise-resolution";
 import {
   backupDataSchema,
+  backupDataV5Schema,
   backupManifestSchema,
   type BackupData,
 } from "../schemas/backup";
@@ -16,7 +18,8 @@ import {
 } from "../utils/backup";
 
 const BACKUP_TYPE = "gym-tracker-backup";
-const BACKUP_VERSION = 5;
+const LEGACY_BACKUP_VERSION = 5;
+const BACKUP_VERSION = 6;
 
 async function readBackup(file: File) {
   if (file.size > backupLimits.archive) {
@@ -37,12 +40,14 @@ async function readBackup(file: File) {
   );
 
   const manifest = backupManifestSchema.parse(manifestJson);
-  if (manifest.formatVersion !== BACKUP_VERSION) {
-    throw new Error(manifest.formatVersion < BACKUP_VERSION
+  if (manifest.formatVersion !== BACKUP_VERSION && manifest.formatVersion !== LEGACY_BACKUP_VERSION) {
+    throw new Error(manifest.formatVersion < LEGACY_BACKUP_VERSION
       ? "Questo backup precede la prima versione ufficiale del catalogo e non è compatibile."
       : "Questo backup richiede una versione più recente di Workouts.");
   }
-  const data = backupDataSchema.parse(dataJson);
+  const data: BackupData = manifest.formatVersion === LEGACY_BACKUP_VERSION
+    ? backupDataV5Schema.parse(dataJson)
+    : backupDataSchema.parse(dataJson);
   validateZipEntries(zip, data);
 
   return { data, reader };
@@ -104,8 +109,12 @@ function validateBackupIntegrity(data: BackupData): void {
   }
 
   for (const exercise of data.exercises) {
-    if (exercise.imageId && !imageIds.has(exercise.imageId)) {
-      throw new Error(`Exercise ${exercise.id} references a missing image`);
+    if (exercise.source !== "builtin" && exercise.overrides) {
+      throw new Error(`Custom exercise ${exercise.id} contains catalog overrides`);
+    }
+    for (const imageId of exerciseImageReferences(exercise)) {
+      assertSafeImageId(imageId);
+      if (!imageIds.has(imageId)) throw new Error(`Exercise ${exercise.id} references a missing image`);
     }
   }
 

@@ -11,13 +11,14 @@ import {
   Plus,
 } from "lucide-react";
 
+import { exerciseApi } from "../../apis/exercise";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 import { workoutApi } from "../../apis/workout";
-import {
-  db,
-  type Exercise,
-  type ExerciseConfiguration,
-  type Workout as WorkoutEntity,
+import { Button } from "../../components/shared/Button";
+import type {
+  Exercise,
+  ExerciseConfiguration,
+  Workout as WorkoutEntity,
 } from "../../db";
 
 const WEEKDAYS = [
@@ -68,7 +69,7 @@ export function Workout() {
 
       const exerciseData = await Promise.all(
         configurations.map((configuration) =>
-          db.exercises.get(configuration.exerciseId),
+          exerciseApi.getById(configuration.exerciseId),
         ),
       );
 
@@ -216,13 +217,14 @@ export function Workout() {
             </p>
           </div>
 
-          <Link
+          <Button
+            variant="header-action"
             to={`${workoutBaseUrl}/edit`}
             aria-label="Modifica allenamento"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border-subtle bg-surface text-text-primary"
           >
-            <Pencil size={18} aria-hidden="true" />
-          </Link>
+            <Pencil aria-hidden="true" />
+            Modifica
+          </Button>
         </div>
 
         <div className="rounded-card border border-border-subtle bg-surface p-4">
@@ -253,13 +255,13 @@ export function Workout() {
             Esercizi
           </h2>
 
-          <Link
+          <Button
+            variant="header-action"
             to={`${workoutBaseUrl}/exercises/new`}
-            className="inline-flex items-center gap-1.5 rounded-control bg-primary px-3 py-2.5 text-sm font-semibold text-app-bg"
           >
-            <Plus size={18} aria-hidden="true" />
+            <Plus aria-hidden="true" />
             Aggiungi
-          </Link>
+          </Button>
         </div>
 
         {exercises.length === 0 ? (

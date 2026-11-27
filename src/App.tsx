@@ -54,7 +54,7 @@ const router = createBrowserRouter(
         }
       >
         <Route index element={<Home />} />
-        <Route path="exercises" element={<Exercises />} />
+        <Route path="exercises" element={<Suspense fallback={null}><Exercises /></Suspense>} />
         <Route path="exercises/new" element={<CreateEditExercise />} />
         <Route path="exercises/:id/edit" element={<CreateEditExercise />} />
         <Route path="exercise/:id" element={<Exercise />} />

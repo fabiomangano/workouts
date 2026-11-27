@@ -197,7 +197,677 @@ function databaseSnapshot(page) {
   });
 }
 
+const exerciseImage = {
+  name: "movimento.png", mimeType: "image/png",
+  buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==", "base64"),
+};
+const replacementExerciseImage = {
+  ...exerciseImage, name: "sostituzione.png",
+  buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAADklEQVR4nGNoAAMGFAoAXpUJAdY1eq0AAAAASUVORK5CYII=", "base64"),
+};
+
 for (const engine of [chromium, webkit]) {
+  test(`${engine.name()} · personalizzazione builtin, video rapido e ripristino offline`, async () => {
+    const browser = await engine.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      const id = "builtin-bench-press";
+      const detail = new URL(`/exercise/${id}`, base).href;
+      const edit = page.getByRole("link", { name: "Modifica esercizio", exact: true });
+      const save = page.getByRole("button", { name: "Salva modifiche", exact: true });
+      const name = page.getByLabel("Nome esercizio");
+      const addVideo = page.getByRole("button", { name: "Aggiungi video", exact: true });
+      const video = page.getByRole("dialog", { name: "Video dimostrativo", exact: true });
+      const done = (sheet) => sheet.getByRole("button", { name: "Fine", exact: true }).click();
+      const url = "https://www.youtube.com/shorts/9rckBLbVe8c";
+      await page.goto(detail);
+      await edit.waitFor();
+      await page.evaluate(async (exerciseId) => {
+        const request = indexedDB.open("Workouts");
+        const database = await new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        try {
+          const stores = ["workoutPlans", "workouts", "exerciseConfigurations", "workoutSessions", "sessionExercises"];
+          const tx = database.transaction(stores, "readwrite");
+          const today = new Date();
+          const now = today.toISOString();
+          const previous = new Date(today.getTime() - 14 * 86400_000).toISOString();
+          const stamps = { createdAt: now, updatedAt: now };
+          const sets = [{ id: "preserve-set", reps: 8, weightKg: 45 }];
+          await new Promise((resolve, reject) => {
+            tx.oncomplete = resolve;
+            tx.onabort = () => reject(tx.error);
+            tx.objectStore("workoutPlans").add({ id: "customized-plan", name: "Scheda esistente", durationWeeks: null, isActive: true, ...stamps });
+            tx.objectStore("workouts").add({ id: "customized-workout", name: "Allenamento esistente", planId: "customized-plan", weekdays: [today.getDay() || 7], order: 0, ...stamps });
+            tx.objectStore("exerciseConfigurations").add({ id: "existing-config", workoutId: "customized-workout", exerciseId, order: 0, restSeconds: 75, notes: "Nota originale", sets, ...stamps });
+            tx.objectStore("workoutSessions").add({ id: "existing-session", workoutId: "customized-workout", workoutName: "Allenamento esistente", startedAt: previous, endedAt: previous, status: "completed", ...stamps });
+            tx.objectStore("sessionExercises").add({ id: "existing-exercise", sessionId: "existing-session", exerciseId, exerciseName: "Nome nello storico", equipment: "barbell", order: 0,
+              restSeconds: 75, notes: "Nota originale", sets: sets.map((set) => ({ ...set, completed: true })) });
+          });
+        } finally {
+          database.close();
+        }
+      }, id);
+      const snapshot = await databaseSnapshot(page);
+      const original = snapshot.exercises.find((exercise) => exercise.id === id);
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await context.setOffline(true);
+      await edit.click();
+      await page.getByText("Esercizio del catalogo", { exact: true }).waitFor();
+      await save.click();
+      await page.waitForURL(detail);
+      assert.deepEqual(await databaseSnapshot(page), snapshot);
+
+      await addVideo.click();
+      await video.getByText(/senza creare una copia nel catalogo/).waitFor();
+      const link = video.getByLabel("Link del video");
+      await link.fill(url);
+      await video.getByRole("button", { name: "Chiudi video dimostrativo" }).click();
+      await video.waitFor({ state: "hidden" });
+      assert.deepEqual(await databaseSnapshot(page), snapshot);
+
+      await addVideo.click();
+      await link.fill(url);
+      await page.evaluate((exerciseId) => {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (value, ...args) {
+          if (this.name === "exercises" && value.id === exerciseId) throw new DOMException("Scrittura video simulata", "ConstraintError");
+          return put.call(this, value, ...args);
+        };
+        window.restoreExercisePut = () => { IDBObjectStore.prototype.put = put; };
+      }, id);
+      await video.getByRole("button", { name: "Salva video", exact: true }).click();
+      assert.match(await video.getByRole("alert").textContent(), /Scrittura video simulata/);
+      assert.equal(await link.inputValue(), url);
+      assert.deepEqual(await databaseSnapshot(page), snapshot);
+      await page.evaluate(() => window.restoreExercisePut());
+      await video.getByRole("button", { name: "Salva video", exact: true }).click();
+      await video.waitFor({ state: "hidden" });
+      await page.getByText("Video non disponibile offline.", { exact: true }).waitFor();
+      assert.deepEqual((await databaseSnapshot(page)).exercises.find((exercise) => exercise.id === id).overrides, { videoUrl: url });
+
+      await edit.click();
+      await name.fill("Panca personalizzata");
+      await page.getByRole("button", { name: "Mobilità", exact: true }).click();
+      await page.getByRole("button", { name: /^Gruppo muscolare/ }).click();
+      const muscle = page.getByRole("dialog", { name: "Gruppo muscolare", exact: true });
+      await muscle.getByRole("button", { name: "Schiena", exact: true }).click();
+      await done(muscle);
+      await page.getByRole("button", { name: /^Attrezzatura/ }).click();
+      const equipment = page.getByRole("dialog", { name: "Attrezzatura", exact: true });
+      await equipment.getByRole("button", { name: "Manubri", exact: true }).click();
+      await done(equipment);
+      await page.getByRole("button", { name: /^Nomi alternativi/ }).click();
+      const aliases = page.getByRole("dialog", { name: "Nomi alternativi", exact: true });
+      await aliases.getByLabel("Nuovo nome alternativo").fill("Variante personale");
+      await done(aliases);
+      await page.locator('input[type="file"]').setInputFiles(exerciseImage);
+      await done(page.getByRole("dialog", { name: "Immagine esercizio", exact: true }));
+      await save.click();
+      await page.waitForURL(detail);
+      await page.reload();
+      await page.getByRole("heading", { name: "Panca personalizzata", exact: true }).waitFor();
+      const customized = await databaseSnapshot(page);
+      const record = customized.exercises.find((exercise) => exercise.id === id);
+      assert.deepEqual([record.name, record.videoUrl, record.source], [original.name, original.videoUrl, "builtin"]);
+      assert.deepEqual(record.overrides, {
+        videoUrl: url, name: "Panca personalizzata", type: "mobility", muscleGroup: "back", equipment: "dumbbell",
+        aliases: [...original.aliases, "Variante personale"], imageId: record.overrides.imageId,
+      });
+      assert.ok(customized.exerciseImages.some(({ id }) => id === record.overrides.imageId));
+      assert.deepEqual(customized.exerciseConfigurations, snapshot.exerciseConfigurations);
+      assert.deepEqual(customized.sessionExercises, snapshot.sessionExercises);
+
+      await page.goto(base);
+      await page.getByRole("button", { name: "Inizia allenamento" }).click();
+      await page.getByRole("heading", { name: "Panca personalizzata", exact: true }).waitFor();
+      const session = await databaseSnapshot(page);
+      const historical = session.sessionExercises.find(({ id }) => id === "existing-exercise");
+      assert.deepEqual(historical, snapshot.sessionExercises[0]);
+      assert.ok(session.sessionExercises.some((exercise) => exercise.exerciseName === "Panca personalizzata" && exercise.equipment === "dumbbell"));
+      await page.goto(detail);
+
+      const reset = page.getByRole("button", { name: "Ripristina dati originali", exact: true });
+      const confirmReset = page.getByRole("dialog", { name: "Ripristinare l’esercizio?", exact: true });
+      await edit.click();
+      await reset.click();
+      await confirmReset.getByRole("button", { name: "Ripristina", exact: true }).click();
+      assert.equal(await name.inputValue(), original.name);
+      assert.deepEqual(await databaseSnapshot(page), session);
+      page.once("dialog", (confirmation) => confirmation.accept());
+      await page.getByRole("link", { name: "Chiudi", exact: true }).click();
+      await page.waitForURL(detail);
+      await page.getByRole("heading", { name: "Panca personalizzata", exact: true }).waitFor();
+      assert.deepEqual(await databaseSnapshot(page), session);
+
+      await edit.click();
+      await reset.click();
+      await confirmReset.getByRole("button", { name: "Ripristina", exact: true }).click();
+      await save.click();
+      await page.waitForURL(detail);
+      await page.getByRole("heading", { name: original.name, exact: true }).waitFor();
+      const restored = await databaseSnapshot(page);
+      assert.deepEqual(restored.exercises.find((exercise) => exercise.id === id), original);
+      assert.deepEqual(restored.exerciseImages, snapshot.exerciseImages);
+      assert.deepEqual(restored.exerciseConfigurations, session.exerciseConfigurations);
+      assert.deepEqual(restored.sessionExercises, session.sessionExercises);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${engine.name()} · form esercizio, editor fullscreen e salvataggio offline`, async () => {
+    const browser = await engine.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "standalone", { value: true });
+        const viewport = window.visualViewport;
+        const height = Object.getOwnPropertyDescriptor(VisualViewport.prototype, "height").get;
+        const offsetTop = Object.getOwnPropertyDescriptor(VisualViewport.prototype, "offsetTop").get;
+        let overrideHeight, overrideTop;
+        Object.defineProperties(viewport, {
+          height: { get: () => overrideHeight ?? height.call(viewport) },
+          offsetTop: { get: () => overrideTop ?? offsetTop.call(viewport) },
+        });
+        window.setExerciseKeyboard = (height, top) => {
+          overrideHeight = height;
+          overrideTop = top;
+          viewport.dispatchEvent(new Event("resize"));
+        };
+      });
+      const createUrl = new URL("/exercises/new", base).href;
+      const exercisesUrl = new URL("/exercises", base).href;
+      const name = page.getByLabel("Nome esercizio", { exact: true });
+      const save = page.getByRole("button", { name: "Salva esercizio", exact: true });
+      const row = (title) => page.getByRole("button", { name: new RegExp(`^${title}`) });
+      const open = (title) => row(title).click();
+      const dialog = (title) => page.getByRole("dialog", { name: title, exact: true });
+      const done = async (sheet) => {
+        await sheet.getByRole("button", { name: "Fine", exact: true }).click();
+        await sheet.waitFor({ state: "hidden" });
+      };
+      const choose = async (title, ...choices) => {
+        await open(title);
+        const sheet = dialog(title);
+        for (const choice of choices) await sheet.getByRole("button", { name: choice, exact: true }).click();
+        await done(sheet);
+      };
+      const addEntries = async (title, field, add, values) => {
+        await open(title);
+        const sheet = dialog(title);
+        for (const [index, value] of values.entries()) {
+          await sheet.getByRole("button", { name: add, exact: true }).click();
+          const textarea = sheet.getByLabel(`${field} ${index + 1}`, { exact: true });
+          await textarea.and(page.locator(":focus")).waitFor();
+          await textarea.fill(value);
+        }
+        await done(sheet);
+      };
+
+      await page.goto(createUrl);
+      await save.and(page.locator(":enabled")).waitFor();
+      assert.equal(await name.inputValue(), "Esercizio 1");
+      assert.equal(await page.getByRole("button", { name: "Forza", exact: true }).getAttribute("aria-pressed"), "true");
+      await page.getByRole("button", { name: /Gruppo muscolare Petto/ }).waitFor();
+      await page.getByRole("button", { name: /Attrezzatura Nessuna/ }).waitFor();
+      assert.equal(await page.locator('select, textarea, input[type="url"], [role=dialog]').count(), 0);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+      await save.click();
+      await page.waitForURL(exercisesUrl);
+      const initial = (await databaseSnapshot(page)).exercises.find(({ name }) => name === "Esercizio 1");
+      assert.deepEqual([initial.source, initial.type, initial.muscleGroup, initial.equipment], ["custom", "strength", "chest", ""]);
+
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await context.setOffline(true);
+      await page.goto(createUrl);
+      await save.and(page.locator(":enabled")).waitFor();
+      assert.equal(await name.inputValue(), "Esercizio 2");
+      const beforeDraft = await databaseSnapshot(page);
+      await name.fill("");
+      await page.getByRole("button", { name: "Mobilità", exact: true }).click();
+      await choose("Gruppo muscolare", "Schiena");
+      await choose("Muscoli secondari", "Bicipiti", "Spalle");
+      await page.getByRole("button", { name: /Muscoli secondari 2 gruppi/ }).waitFor();
+      await open("Muscoli secondari");
+      const secondary = dialog("Muscoli secondari");
+      assert.equal(await secondary.getByRole("button", { name: "Schiena", exact: true }).count(), 0);
+      await secondary.getByRole("button", { name: "Bicipiti", exact: true }).click();
+      await secondary.getByRole("button", { name: "Spalle", exact: true }).click();
+      await secondary.getByText("0 gruppi selezionati", { exact: true }).waitFor();
+      await page.evaluate(() => history.back());
+      await secondary.waitFor({ state: "hidden" });
+      await page.getByRole("button", { name: /Muscoli secondari 2 gruppi/ }).waitFor();
+      await choose("Attrezzatura", "Manubri");
+
+      await open("Video dimostrativo");
+      const video = dialog("Video dimostrativo");
+      const link = video.getByLabel("Link del video");
+      await link.fill("esempio");
+      assert.equal(await video.getByRole("button", { name: "Fine" }).isDisabled(), true);
+      await link.fill("https://vm.tiktok.com/esempio/");
+      assert.match(await video.getByRole("alert").textContent(), /abbreviato/);
+      await link.fill("https://www.youtube.com/shorts/9rckBLbVe8c");
+      await video.getByText(/salvare il link offline/).waitFor();
+      assert.equal(await page.locator("iframe").count(), 0);
+      await done(video);
+      await page.getByRole("button", { name: /Video dimostrativo YouTube Shorts/ }).waitFor();
+      await open("Video dimostrativo");
+      await video.getByRole("button", { name: "Rimuovi video" }).click();
+      await video.getByRole("button", { name: "Chiudi video dimostrativo" }).click();
+      await video.waitFor({ state: "hidden" });
+      await page.getByRole("button", { name: /Video dimostrativo YouTube Shorts/ }).waitFor();
+
+      await page.locator('input[type="file"]').setInputFiles(exerciseImage);
+      const image = dialog("Immagine esercizio");
+      await image.getByRole("img", { name: /Anteprima/ }).waitFor();
+      await done(image);
+      await page.getByRole("button", { name: /Immagine Immagine caricata/ }).waitFor();
+      await open("Immagine");
+      await image.getByRole("button", { name: "Sostituisci immagine" }).waitFor();
+      await image.locator('input[type="file"]').setInputFiles(replacementExerciseImage);
+      await done(image);
+      assert.deepEqual(await databaseSnapshot(page), beforeDraft);
+
+      const longText = "Mobilità per le spalle.\n\n" + "Testo su più righe e paragrafi per verificare l’editor. ".repeat(30);
+      const overviewRow = row("Panoramica");
+      await overviewRow.scrollIntoViewIfNeeded();
+      const scroller = page.locator("main[data-form-scroll]");
+      const scrollTop = await scroller.evaluate((element) => element.scrollTop);
+      assert.ok(scrollTop > 0);
+      await overviewRow.click();
+      const overview = dialog("Panoramica");
+      const description = overview.getByLabel("Testo della panoramica");
+      await description.fill("Modifica da scartare");
+      page.once("dialog", (confirmation) => confirmation.dismiss());
+      await overview.getByRole("button", { name: "Torna indietro" }).click();
+      assert.equal(await description.inputValue(), "Modifica da scartare");
+      page.once("dialog", (confirmation) => confirmation.accept());
+      await page.evaluate(() => history.back());
+      await overview.waitFor({ state: "hidden" });
+      await overviewRow.click();
+      assert.equal(await description.inputValue(), "");
+      await description.fill(longText.trim());
+      await page.evaluate(() => window.setExerciseKeyboard(300, 20));
+      await overview.locator("[data-form-keyboard-open]").waitFor();
+      const doneBounds = await overview.getByRole("button", { name: "Fine" }).boundingBox();
+      assert.ok(doneBounds.y >= 20 && doneBounds.y + doneBounds.height < 320);
+      assert.ok((await description.boundingBox()).y >= doneBounds.y);
+      await page.evaluate(() => window.setExerciseKeyboard(undefined, undefined));
+      await done(overview);
+      await page.waitForFunction((expected) => Math.abs(document.querySelector("main[data-form-scroll]").scrollTop - expected) < 2, scrollTop);
+
+      const steps = ["Siediti", "Solleva le braccia", ...Array.from({ length: 9 }, (_, index) => `Passaggio aggiuntivo ${index + 1}`)];
+      const errors = ["Slanciarsi", "Ruotare il busto. ".repeat(40).trim()];
+      await addEntries("Istruzioni", "Passaggio", "Aggiungi passaggio", steps);
+      await addEntries("Errori comuni", "Errore", "Aggiungi errore", errors);
+      await open("Nomi alternativi");
+      const aliases = dialog("Nomi alternativi");
+      const alias = aliases.getByLabel("Nuovo nome alternativo");
+      await alias.fill("  Variante   A  ");
+      await alias.press("Enter");
+      await alias.fill("variante a");
+      assert.equal(await aliases.getByRole("button", { name: "Aggiungi nome alternativo" }).isDisabled(), true);
+      await alias.fill("Variante B");
+      await aliases.getByRole("button", { name: "Aggiungi nome alternativo" }).click();
+      await done(aliases);
+      assert.deepEqual(await databaseSnapshot(page), beforeDraft);
+      await save.click();
+      await page.waitForURL(exercisesUrl);
+      const snapshot = await databaseSnapshot(page);
+      const exercise = snapshot.exercises.find(({ name }) => name === "Esercizio 2");
+      assert.deepEqual(
+        [exercise.type, exercise.muscleGroup, exercise.equipment, exercise.secondaryMuscles],
+        ["mobility", "back", "dumbbell", ["biceps", "shoulders"]],
+      );
+      assert.deepEqual(exercise.instructions, steps);
+      assert.deepEqual(exercise.commonMistakes, errors);
+      assert.deepEqual(exercise.aliases, ["Variante A", "Variante B"]);
+      assert.equal(exercise.videoUrl, "https://www.youtube.com/shorts/9rckBLbVe8c");
+      assert.equal(exercise.description, longText.trim());
+      assert.deepEqual(
+        snapshot.exerciseImages.find(({ id }) => id === exercise.imageId)?.data,
+        new Uint8Array(replacementExerciseImage.buffer),
+      );
+
+      await page.goto(new URL(`/exercises/${exercise.id}/edit`, base).href);
+      await name.waitFor();
+      assert.equal(await name.inputValue(), "Esercizio 2");
+      await open("Panoramica");
+      assert.equal(await description.inputValue(), longText.trim());
+      await done(overview);
+      await open("Istruzioni");
+      const instructions = dialog("Istruzioni");
+      const secondId = await instructions.getByLabel("Passaggio 2", { exact: true }).getAttribute("id");
+      await instructions.getByRole("button", { name: "Rimuovi passaggio 1", exact: true }).click();
+      assert.equal(await instructions.getByLabel("Passaggio 1", { exact: true }).getAttribute("id"), secondId);
+      await done(instructions);
+      await open("Nomi alternativi");
+      await aliases.getByRole("button", { name: "Rimuovi Variante A", exact: true }).click();
+      await done(aliases);
+      await open("Video dimostrativo");
+      await link.fill("https://www.tiktok.com/@workouts/video/123456");
+      await done(video);
+      await page.getByRole("button", { name: /Video dimostrativo TikTok/ }).waitFor();
+      await open("Video dimostrativo");
+      await video.getByRole("button", { name: "Rimuovi video" }).click();
+      await done(video);
+      await open("Immagine");
+      await image.getByRole("button", { name: "Rimuovi immagine" }).click();
+      await done(image);
+      assert.deepEqual(await databaseSnapshot(page), snapshot);
+      await page.getByRole("button", { name: "Salva modifiche", exact: true }).click();
+      await page.waitForURL(new URL(`/exercise/${exercise.id}`, base).href);
+      await page.getByText("Variante B", { exact: true }).waitFor();
+      assert.equal(await page.getByText("Variante A", { exact: true }).count(), 0);
+      const final = await databaseSnapshot(page);
+      const updated = final.exercises.find(({ id }) => id === exercise.id);
+      assert.deepEqual(updated.instructions, steps.slice(1));
+      assert.equal(updated.videoUrl, undefined);
+      assert.equal(updated.imageId, undefined);
+      assert.equal(final.exerciseImages.some(({ id }) => id === exercise.imageId), false);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${engine.name()} · duplicazione esercizio atomica con immagine indipendente`, async () => {
+    const browser = await engine.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      await page.route("https://i.ytimg.com/**", (route) => route.abort());
+      const detail = new URL("/exercise/builtin-pull-up", base).href;
+      const duplicate = page.getByRole("link", { name: "Duplica esercizio", exact: true });
+      const name = page.getByLabel("Nome esercizio", { exact: true });
+      const save = page.getByRole("button", { name: "Salva esercizio", exact: true });
+      await page.goto(detail);
+      await duplicate.waitFor();
+      await page.evaluate(async (bytes) => {
+        const open = indexedDB.open("Workouts");
+        const database = await new Promise((resolve, reject) => {
+          open.onsuccess = () => resolve(open.result);
+          open.onerror = () => reject(open.error);
+        });
+        try {
+          const transaction = database.transaction(["exercises", "exerciseImages"], "readwrite");
+          const finished = new Promise((resolve, reject) => {
+            transaction.oncomplete = resolve;
+            transaction.onabort = () => reject(transaction.error);
+          });
+          const exercises = transaction.objectStore("exercises");
+          const exercise = exercises.get("builtin-pull-up");
+          exercise.onsuccess = () => exercises.put({ ...exercise.result, imageId: "original-image" });
+          transaction.objectStore("exerciseImages").add({ id: "original-image", mimeType: "image/png", data: Uint8Array.from(bytes) });
+          await finished;
+        } finally {
+          database.close();
+        }
+      }, [...exerciseImage.buffer]);
+      const baseline = await databaseSnapshot(page);
+      const original = baseline.exercises.find(({ id }) => id === "builtin-pull-up");
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await context.setOffline(true);
+
+      await duplicate.click();
+      await name.waitFor();
+      assert.equal(await name.inputValue(), `${original.name} (copia)`);
+      await page.getByRole("button", { name: /Immagine Immagine caricata/ }).waitFor();
+      await page.getByRole("button", { name: /Nomi alternativi 1 nome/ }).waitFor();
+      assert.deepEqual(await databaseSnapshot(page), baseline);
+      await name.fill("Copia annullata");
+      page.once("dialog", (confirmation) => confirmation.accept());
+      await page.getByRole("link", { name: "Chiudi", exact: true }).click();
+      await page.waitForURL(detail);
+      assert.deepEqual(await databaseSnapshot(page), baseline);
+
+      await duplicate.click();
+      await name.waitFor();
+      await page.evaluate(() => {
+        const originalAdd = IDBObjectStore.prototype.add;
+        IDBObjectStore.prototype.add = function (value, ...args) {
+          if (this.name === "exercises" && value.name === "Trazioni alla sbarra (copia)") {
+            throw new DOMException("Errore di scrittura simulato", "ConstraintError");
+          }
+          return originalAdd.call(this, value, ...args);
+        };
+        window.restoreExerciseAdd = () => { IDBObjectStore.prototype.add = originalAdd; };
+      });
+      await save.click();
+      assert.match(await page.getByRole("alert").textContent(), /Errore di scrittura simulato/);
+      assert.deepEqual(await databaseSnapshot(page), baseline);
+      await page.evaluate(() => window.restoreExerciseAdd());
+      await save.click();
+      await page.waitForURL(new URL("/exercises", base).href);
+
+      const saved = await databaseSnapshot(page);
+      const copy = saved.exercises.find(({ name }) => name === `${original.name} (copia)`);
+      assert.equal(copy.source, "custom");
+      assert.notEqual(copy.id, original.id);
+      assert.notEqual(copy.imageId, original.imageId);
+      assert.deepEqual(copy.instructions, original.instructions);
+      assert.deepEqual(copy.aliases, original.aliases);
+      assert.equal(copy.videoUrl, original.videoUrl);
+      assert.deepEqual(saved.exerciseImages.find(({ id }) => id === copy.imageId)?.data, new Uint8Array(exerciseImage.buffer));
+
+      await page.goto(new URL(`/exercises/${copy.id}/edit`, base).href);
+      await page.getByRole("button", { name: /^Immagine/ }).click();
+      const image = page.getByRole("dialog", { name: "Immagine esercizio" });
+      await image.getByRole("button", { name: "Rimuovi immagine" }).click();
+      await image.getByRole("button", { name: "Fine" }).click();
+      await page.getByRole("button", { name: "Salva modifiche" }).click();
+      await page.waitForURL(new URL(`/exercise/${copy.id}`, base).href);
+      const final = await databaseSnapshot(page);
+      assert.deepEqual(final.exercises.find(({ id }) => id === original.id), original);
+      assert.deepEqual(final.exerciseImages, baseline.exerciseImages);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${engine.name()} · dettaglio esercizio, tecnica e media anche offline`, async () => {
+    const browser = await engine.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      await page.route("https://i.ytimg.com/**", (route) => route.abort());
+      const playerRequests = [];
+      await context.route("https://www.youtube-nocookie.com/embed/**", (route) => {
+        playerRequests.push(route.request().url());
+        return route.fulfill({ contentType: "text/html", body: "<p>Video dimostrativo</p>" });
+      });
+      const detail = (id) => new URL(`/exercise/${id}`, base).href;
+      await page.goto(detail("builtin-pull-up"));
+      await page.getByRole("heading", { name: "Trazioni alla sbarra", exact: true }).waitFor();
+      const header = page.getByRole("banner");
+      await header.getByRole("heading", { name: "Dettaglio esercizio" }).waitFor();
+      await header.getByRole("link", { name: "Torna indietro" }).waitFor();
+      await page.getByText("Pull-up", { exact: true }).waitFor();
+      await page.getByText("Forza", { exact: true }).waitFor();
+      await page.getByText("Corpo libero", { exact: true }).waitFor();
+      const muscles = page.getByRole("region", { name: "Muscoli coinvolti" });
+      await muscles.getByText("Bicipiti, Spalle", { exact: true }).waitFor();
+      const media = page.getByRole("region", { name: "Contenuti multimediali" });
+      const play = media.getByRole("button", { name: "Riproduci video dimostrativo YouTube", exact: true });
+      await play.waitFor();
+      assert.equal(await media.getByRole("button").count(), 1);
+      assert.equal(await page.locator("iframe").count(), 0);
+      assert.equal(playerRequests.length, 0);
+      assert.ok((await play.boundingBox()).y < (await muscles.boundingBox()).y);
+      const preview = await play.locator(":scope > span").first().boundingBox();
+      assert.ok(Math.abs(preview.width / preview.height - 16 / 9) < 0.02);
+      await play.getByText("Video dimostrativo", { exact: true }).click();
+      const videoDialog = page.getByRole("dialog", { name: "Video dimostrativo" });
+      await videoDialog.waitFor();
+      const iframe = videoDialog.locator("iframe");
+      const frameBounds = await iframe.boundingBox();
+      assert.ok(frameBounds.height > frameBounds.width);
+      assert.equal(await iframe.getAttribute("src"), "https://www.youtube-nocookie.com/embed/9rckBLbVe8c");
+      await videoDialog.getByRole("button", { name: "Chiudi video" }).click();
+      await videoDialog.waitFor({ state: "hidden" });
+
+      const steps = page.getByRole("button", { name: "Come si esegue" });
+      const mistakes = page.getByRole("button", { name: "Errori comuni" });
+      assert.equal(await steps.getAttribute("aria-expanded"), "true");
+      assert.equal(await mistakes.getAttribute("aria-expanded"), "false");
+      await page.getByRole("heading", { name: "Panoramica" }).waitFor();
+      await page.getByText("Afferra la sbarra", { exact: true }).waitFor();
+      await mistakes.press("Enter");
+      assert.equal(await steps.getAttribute("aria-expanded"), "true");
+      await page.getByText("Slanciarsi", { exact: true }).waitFor();
+      await steps.press("Space");
+      assert.equal(await steps.getAttribute("aria-expanded"), "false");
+      assert.equal(await mistakes.getAttribute("aria-expanded"), "true");
+
+      const duplicate = page.getByRole("link", { name: "Duplica esercizio", exact: true });
+      await duplicate.scrollIntoViewIfNeeded();
+      const duplicateStyle = await duplicate.evaluate((button) => {
+        const style = getComputedStyle(button);
+        return { border: style.borderTopWidth, background: style.backgroundColor, height: button.offsetHeight, scroll: button.closest("main").scrollTop };
+      });
+      assert.equal(duplicateStyle.border, "1px");
+      assert.equal(duplicateStyle.background, "rgba(0, 0, 0, 0)");
+      assert.ok(duplicateStyle.height >= 44 && duplicateStyle.scroll > 0);
+      await page.getByText("Crea una copia personalizzabile di questo esercizio.").waitFor();
+      await duplicate.click();
+      await page.waitForURL(new URL("/exercises/new", base).href);
+      const name = page.getByLabel("Nome esercizio");
+      await name.waitFor();
+      assert.equal(await name.inputValue(), "Trazioni alla sbarra (copia)");
+      await page.getByRole("link", { name: "Chiudi" }).click();
+      await duplicate.waitFor();
+
+      const longName = "Mobilità".repeat(15);
+      await page.evaluate(async (name) => {
+        const request = indexedDB.open("Workouts");
+        const database = await new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        const transaction = database.transaction(["exercises", "exerciseImages"], "readwrite");
+        const finished = new Promise((resolve, reject) => {
+          transaction.oncomplete = resolve;
+          transaction.onabort = () => reject(transaction.error);
+        });
+        const now = new Date().toISOString();
+        const common = { type: "mobility", source: "custom", muscleGroup: "back", equipment: "bodyweight", createdAt: now, updatedAt: now };
+        const exercises = transaction.objectStore("exercises");
+        exercises.put({ ...common, id: "detail-photo", name, aliases: ["  Variante 1  ", "", "Variante 2"], imageId: "detail-image" });
+        exercises.put({ ...common, id: "detail-video", name: "Video con immagine locale", imageId: "detail-image",
+          videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", commonMistakes: ["Movimento troppo rapido"] });
+        exercises.put({ ...common, id: "detail-text", name: "Solo descrizione", description: "Descrizione di prova", instructions: ["  "], commonMistakes: [""] });
+        exercises.put({ ...common, id: "detail-missing-thumb", name: "Video senza miniatura", videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", instructions: ["Muoviti con controllo"] });
+        const data = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=="), (char) => char.charCodeAt(0));
+        transaction.objectStore("exerciseImages").put({ id: "detail-image", mimeType: "image/png", data });
+        await finished;
+        database.close();
+      }, longName);
+
+      await page.goto(detail("detail-photo"));
+      await page.getByRole("heading", { name: longName }).waitFor();
+      await page.getByText("Variante 1 · Variante 2", { exact: true }).waitFor();
+      assert.equal(await page.getByText("Nomi alternativi", { exact: true }).count(), 0);
+      assert.equal(await muscles.getByText("Secondari", { exact: true }).count(), 0);
+      await media.getByRole("img", { name: `Dimostrazione di ${longName}` }).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+      assert.equal(await play.count(), 0);
+      assert.equal(await page.getByRole("heading", { name: "Panoramica" }).count(), 0);
+      assert.equal(await page.getByRole("heading", { name: "Tecnica di esecuzione" }).count(), 0);
+
+      await page.goto(detail("detail-text"));
+      await page.getByRole("heading", { name: "Panoramica" }).waitFor();
+      assert.equal(await media.count(), 0);
+      assert.equal(await page.getByRole("heading", { name: "Tecnica di esecuzione" }).count(), 0);
+
+      await page.goto(detail("detail-missing-thumb"));
+      await play.waitFor();
+      await play.evaluate((button) => button.querySelector('img[src^="https:"]')?.dispatchEvent(new Event("error")));
+      await play.locator("img").waitFor({ state: "detached" });
+      assert.equal(await steps.getAttribute("aria-expanded"), "true");
+      assert.equal(await mistakes.count(), 0);
+      await page.goto(detail("detail-video"));
+      await play.evaluate((button) => button.querySelector('img[src^="https:"]')?.dispatchEvent(new Event("error")));
+      const localPreview = play.locator('img[src^="blob:"]');
+      await localPreview.waitFor();
+      assert.equal(await localPreview.evaluate((image) => getComputedStyle(image).objectFit), "contain");
+      assert.equal(await steps.count(), 0);
+      assert.equal(await mistakes.getAttribute("aria-expanded"), "false");
+      await media.getByRole("button", { name: "Immagine", exact: true }).click();
+      await media.getByRole("img", { name: "Dimostrazione di Video con immagine locale" }).waitFor();
+
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await context.setOffline(true);
+      await page.reload();
+      await page.getByText("Video non disponibile offline.", { exact: true }).waitFor();
+      await media.getByRole("img", { name: "Dimostrazione di Video con immagine locale" }).waitFor();
+      assert.equal(await play.count(), 0);
+      assert.equal(await page.locator("iframe").count(), 0);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${engine.name()} · catalogo senza placeholder e azioni del pannello Filtri`, async () => {
+    const browser = await engine.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      const catalogChunk = "**/assets/Exercises-*.js";
+      const { promise: chunkPaused, resolve: resumeChunk } = Promise.withResolvers();
+      await page.route(catalogChunk, async (route) => {
+        await chunkPaused;
+        await route.continue();
+      });
+      try {
+        const chunkRequested = page.waitForRequest(catalogChunk);
+        await page.goto(new URL("/exercises", base).href, { waitUntil: "domcontentloaded" });
+        await chunkRequested;
+        await page.getByRole("heading", { name: "Esercizi", exact: true }).waitFor();
+        assert.equal(await page.getByText(/^Caricamento/).count(), 0);
+      } finally {
+        resumeChunk();
+      }
+
+      const filters = page.getByRole("button", { name: "Filtri", exact: true });
+      const sheet = page.getByRole("dialog", { name: "Filtri" });
+      const mobility = sheet.getByRole("button", { name: "Mobilità", exact: true });
+      const reset = sheet.getByRole("button", { name: "Reimposta", exact: true });
+      const apply = sheet.getByRole("button", { name: "Mostra esercizi", exact: true });
+      await filters.click();
+      await sheet.waitFor();
+      assert.equal(await sheet.getByRole("button", { name: "Chiudi filtri" }).count(), 0);
+      assert.equal(await reset.isDisabled(), true);
+      const [resetBounds, applyBounds] = await Promise.all([reset.boundingBox(), apply.boundingBox()]);
+      assert.ok(Math.abs(resetBounds.width - applyBounds.width) < 1);
+      assert.equal(resetBounds.height, 52);
+      assert.equal(resetBounds.height, applyBounds.height);
+      await mobility.click();
+      assert.equal(await mobility.getAttribute("aria-pressed"), "true");
+      assert.equal(await reset.isEnabled(), true);
+      const outline = await reset.evaluate((button) => {
+        const style = getComputedStyle(button);
+        return [style.borderTopWidth, style.backgroundColor];
+      });
+      assert.deepEqual(outline, ["1px", "rgba(0, 0, 0, 0)"]);
+      await dragBottomSheet(page, sheet, 112);
+      await sheet.waitFor({ state: "hidden" });
+      await filters.and(page.locator(":focus")).waitFor();
+      await filters.click();
+      assert.equal(await mobility.getAttribute("aria-pressed"), "false");
+      await page.keyboard.press("Escape");
+      await sheet.waitFor({ state: "hidden" });
+    } finally {
+      await browser.close();
+    }
+  });
+
   test(`${engine.name()} · ripristino del database iniziale dalle informazioni offline`, async () => {
     const browser = await engine.launch();
     try {

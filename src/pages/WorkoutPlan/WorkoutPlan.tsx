@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Pencil, Plus } from "lucide-react";
+import { Button } from "../../components/shared/Button";
 import { WorkoutPlanOverview, type WorkoutOverviewItem } from "../../components/shared/WorkoutPlanOverview";
 import { planAddClass, planPrimaryClass, planSecondaryClass } from "../../components/shared/workout-plan-styles";
 import { exerciseApi } from "../../apis/exercise";
@@ -172,10 +173,10 @@ export function WorkoutPlan() {
         timing={plan.startDate ? `Dal ${formatDate(plan.startDate)}` : "Da iniziare"}
         workouts={workouts}
         editAction={
-          <Link to={`/workout-plans/${plan.id}/edit`} state={{ returnTo: `/workout-plans/${plan.id}` }}
-            aria-label="Modifica scheda" className={`${planSecondaryClass} shrink-0 px-0`}>
-            <Pencil size={16} aria-hidden="true" />Modifica
-          </Link>
+          <Button variant="header-action" to={`/workout-plans/${plan.id}/edit`} state={{ returnTo: `/workout-plans/${plan.id}` }}
+            aria-label="Modifica scheda">
+            <Pencil aria-hidden="true" />Modifica
+          </Button>
         }
         workoutActions={({ id, name }) => (
           <Link to={`/workout-plans/${plan.id}/workouts/${id}/configure`} aria-label={`Modifica ${name}`} className={planSecondaryClass}>

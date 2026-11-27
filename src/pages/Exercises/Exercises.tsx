@@ -138,15 +138,9 @@ export function Exercises() {
       </section>
 
       {/* Exercise list */}
-      <section ref={resultsRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pb-4" aria-label="Elenco esercizi">
-        {isLoading ? (
-          <p
-            role="status"
-            className="py-12 text-center text-sm text-text-secondary"
-          >
-            Caricamento esercizi...
-          </p>
-        ) : error && exercises.length === 0 ? (
+      <section ref={resultsRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pb-4"
+        aria-label="Elenco esercizi" aria-busy={isLoading || isLoadingMore}>
+        {isLoading ? null : error && exercises.length === 0 ? (
           <div className="py-12 text-center">
             <p role="alert" className="mb-4 text-sm text-text-secondary">
               Impossibile caricare gli esercizi.
@@ -195,16 +189,6 @@ export function Exercises() {
               Riprova
             </button>
           </div>
-        )}
-
-        {/* Loading next page */}
-        {isLoadingMore && (
-          <p
-            role="status"
-            className="py-6 text-center text-sm text-text-secondary"
-          >
-            Caricamento altri esercizi...
-          </p>
         )}
 
         {/* Infinite scroll sentinel */}

@@ -92,11 +92,11 @@ export function AppHeader({
         )}
         {createAction && (
           <Button
-            variant="ghost"
+            variant="header-action"
             to={createAction.to}
             state={{ returnTo: createAction.returnTo }}
           >
-            <Plus size={18} aria-hidden="true" />
+            <Plus aria-hidden="true" />
             {createAction.label}
           </Button>
         )}

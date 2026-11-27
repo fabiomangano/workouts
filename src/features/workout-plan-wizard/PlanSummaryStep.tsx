@@ -1,6 +1,7 @@
 import { Pencil, Plus } from "lucide-react";
 import { workoutName, type DraftWorkout } from "./draft";
 import type { WorkoutPlanGoal } from "../../constants/workout-plan";
+import { Button } from "../../components/shared/Button";
 import { WorkoutPlanOverview } from "../../components/shared/WorkoutPlanOverview";
 import { planAddClass, planSecondaryClass } from "../../components/shared/workout-plan-styles";
 
@@ -28,9 +29,9 @@ export function PlanSummaryStep({ name, duration, goal, workouts, readOnly, acti
         })),
       }))}
       editAction={readOnly ? undefined : (
-        <button type="button" onClick={onPlan} className={`${planSecondaryClass} shrink-0 px-0`} aria-label="Modifica scheda">
-          <Pencil size={16} aria-hidden="true" />Modifica
-        </button>
+        <Button variant="header-action" onClick={onPlan} aria-label="Modifica scheda">
+          <Pencil aria-hidden="true" />Modifica
+        </Button>
       )}
       workoutActions={readOnly ? undefined : ({ id, name }) => (
         <button type="button" className={planSecondaryClass} onClick={() => onEdit(id)} aria-label={`Modifica ${name}`}>
