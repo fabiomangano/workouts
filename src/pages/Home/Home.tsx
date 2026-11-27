@@ -232,7 +232,7 @@ export function Home() {
         workoutName={data.workout.name}
         exerciseCount={data.exerciseCount}
         status="scheduled"
-        detailsTo={`/workout-plans/${data.workout.planId}/workouts/${data.workout.id}`}
+        detailsTo={`/workout-plans/${data.workout.planId}/workouts/${data.workout.id}/configure?da=home`}
         onAction={() => void handleWorkoutAction()}
       />
     );

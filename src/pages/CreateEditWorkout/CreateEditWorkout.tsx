@@ -130,8 +130,9 @@ export function CreateEditWorkout() {
       }
 
       const configurationPath = `/workout-plans/${planId}/workouts/${workoutId}/configure`;
-      if (workoutId && state?.returnTo === configurationPath) {
-        navigate(configurationPath, { replace: true });
+      const returnTo = state?.returnTo;
+      if (workoutId && (returnTo === configurationPath || returnTo === `${configurationPath}?da=home`)) {
+        navigate(returnTo, { replace: true });
       } else {
         navigate(`/workout-plans/${planId}`);
       }

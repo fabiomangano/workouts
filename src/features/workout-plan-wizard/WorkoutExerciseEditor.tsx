@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pencil, TriangleAlert } from "lucide-react";
-import { useBlocker, useNavigate, useParams } from "react-router-dom";
+import { useBlocker, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AppHeader } from "../../components/layout/AppHeader";
 import { FormViewport } from "../../components/layout/FormViewport";
 import { Button } from "../../components/shared/Button";
@@ -30,7 +30,12 @@ export default function WorkoutExerciseEditorRoute() {
 
 function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workoutId?: string }) {
   const navigate = useNavigate();
-  const destination = planId ? `/workout-plans/${planId}` : "/workout-plans";
+  const [search] = useSearchParams();
+  const fromHome = search.get("da") === "home";
+  const planPath = planId ? `/workout-plans/${planId}` : "/workout-plans";
+  const workoutPath = `${planPath}/workouts/${workoutId}`;
+  const configurationPath = `${workoutPath}/configure${fromHome ? "?da=home" : ""}`;
+  const destination = fromHome ? "/" : planPath;
   const [loaded, setLoaded] = useState<LoadedWorkout>();
   const [draft, setDraft] = useState<DraftExercise[]>();
   const [removed, setRemoved] = useState<{ exercise: DraftExercise; index: number }>();
@@ -140,8 +145,8 @@ function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workout
           <>
             <ExerciseEditorHeading name={loaded.workout.name} weekdays={loaded.workout.weekdays} reordering={reordering}
               editAction={!selecting && !reordering && (
-                <Button variant="header-action" to={`${destination}/workouts/${loaded.workout.id}/edit`} replace
-                  state={{ returnTo: `${destination}/workouts/${loaded.workout.id}/configure` }}
+                <Button variant="header-action" to={`${workoutPath}/edit`} replace
+                  state={{ returnTo: configurationPath }}
                   aria-label="Modifica nome e giorni dell’allenamento">
                   <Pencil aria-hidden="true" />
                 </Button>
