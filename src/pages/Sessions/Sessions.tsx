@@ -26,7 +26,7 @@ function sessionDay(session: WorkoutSession) {
   return getDateKey(new Date(session.startedAt));
 }
 
-function SessionCard({ session, exerciseCount, todayKey, onDeleted }: { session: WorkoutSession; exerciseCount?: number; todayKey: string; onDeleted: (id: string) => void }) {
+function SessionCard({ session, exerciseCount, todayKey, returnTo, onDeleted }: { session: WorkoutSession; exerciseCount?: number; todayKey: string; returnTo: string; onDeleted: (id: string) => void }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string>();
@@ -55,7 +55,7 @@ function SessionCard({ session, exerciseCount, todayKey, onDeleted }: { session:
 
   return (
     <div className="flex min-w-0 items-center rounded-card border border-border-subtle bg-surface">
-      <Link to={`/sessions/${session.id}/summary`} className={`${workoutRowClass} min-w-0 flex-1 hover:bg-surface-elevated`}>
+      <Link to={`/sessions/${session.id}/summary`} state={{ returnTo }} className={`${workoutRowClass} min-w-0 flex-1 hover:bg-surface-elevated`}>
         <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-surface-elevated"><CalendarDays size={18} aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold">{session.workoutName}</span>
@@ -116,7 +116,8 @@ export function Sessions() {
     sessions: current.sessions.filter((session) => session.id !== id),
     exerciseCounts: new Map([...current.exerciseCounts].filter(([sessionId]) => sessionId !== id)),
   }));
-  const renderCard = (session: WorkoutSession) => <SessionCard key={session.id} session={session} exerciseCount={history.exerciseCounts.get(session.id)} todayKey={todayKey} onDeleted={onSessionDeleted} />;
+  const returnTo = `/sessions${search.size ? `?${search.toString()}` : ""}`;
+  const renderCard = (session: WorkoutSession) => <SessionCard key={session.id} session={session} exerciseCount={history.exerciseCounts.get(session.id)} todayKey={todayKey} returnTo={returnTo} onDeleted={onSessionDeleted} />;
 
   if (calendar) {
     const dayKey = getDateKey(selectedDate);

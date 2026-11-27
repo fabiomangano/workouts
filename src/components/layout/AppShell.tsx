@@ -173,6 +173,10 @@ export function AppShell() {
     if (boundedContent) content.current?.scrollTo(0, 0);
   }, [boundedContent, pathname, sessionView]);
   const returnTo = (state as { returnTo?: unknown } | null)?.returnTo;
+  const summaryReturnTo = matchPath("/sessions/:sessionId/summary", pathname)
+    && (returnTo === "/sessions" || returnTo === "/sessions?vista=calendario")
+    ? returnTo
+    : undefined;
   const closeTo = isFormFlow
     ? typeof returnTo === "string" && returnTo.startsWith("/") && !returnTo.startsWith("//") && !returnTo.includes("\\") && returnTo !== pathname
       ? returnTo
@@ -210,7 +214,7 @@ export function AppShell() {
               {calendarView ? <List size={20} aria-hidden="true" /> : <CalendarDays size={20} aria-hidden="true" />}
             </Button>
           )}
-          backTo={isFormFlow ? undefined : currentPage.backTo}
+          backTo={isFormFlow ? undefined : summaryReturnTo ?? currentPage.backTo}
           closeTo={closeTo}
           brand={isHome}
           overlay={isHome}
