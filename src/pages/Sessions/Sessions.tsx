@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays } from "lucide-react";
+import { ArrowRight, CalendarDays, Trash2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { workoutSessionApi } from "../../apis/workout-session";
-import { CatalogCard } from "../../components/shared/CatalogCard";
+import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { EmptyState } from "../../components/shared/EmptyState";
 import { WeekdayChips } from "../../components/shared/WeekdayChips";
-import { planSecondaryClass } from "../../components/shared/workout-plan-styles";
+import { planSecondaryClass, workoutRowClass } from "../../components/shared/workout-plan-styles";
 import type { WorkoutSession } from "../../db";
 import { SessionCalendar } from "./SessionCalendar";
 import { getDateKey, getWeekStart } from "./session-dates";
@@ -26,7 +26,10 @@ function sessionDay(session: WorkoutSession) {
   return getDateKey(new Date(session.startedAt));
 }
 
-function SessionCard({ session, exerciseCount, todayKey }: { session: WorkoutSession; exerciseCount?: number; todayKey: string }) {
+function SessionCard({ session, exerciseCount, todayKey, onDeleted }: { session: WorkoutSession; exerciseCount?: number; todayKey: string; onDeleted: (id: string) => void }) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string>();
   const elapsed = session.endedAt ? Date.parse(session.endedAt) - Date.parse(session.startedAt) : 0;
   const date = new Date(session.startedAt);
   const dateLabel = sessionDay(session) === todayKey ? `Oggi, ${rangeFormatter.format(date)}` : shortDayFormatter.format(date);
@@ -34,9 +37,43 @@ function SessionCard({ session, exerciseCount, todayKey }: { session: WorkoutSes
     exerciseCount ? `${exerciseCount} ${exerciseCount === 1 ? "esercizio" : "esercizi"}` : undefined,
     elapsed > 0 ? `${Math.ceil(elapsed / 60_000)} min` : undefined,
   ].filter(Boolean).join(" · ");
+
+  async function remove() {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError(undefined);
+    try {
+      await workoutSessionApi.remove(session.id);
+      onDeleted(session.id);
+      setConfirmDelete(false);
+    } catch (reason) {
+      setDeleteError(reason instanceof Error ? reason.message : "Impossibile eliminare la sessione.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
-    <CatalogCard to={`/sessions/${session.id}/summary`} icon={<CalendarDays size={18} aria-hidden="true" />} title={session.workoutName}
-      subtitle={<><span className="block capitalize">{dateLabel}</span>{stats && <span className="block text-xs">{stats}</span>}</>} />
+    <div className="flex min-w-0 items-center gap-2">
+      <Link to={`/sessions/${session.id}/summary`} className={`${workoutRowClass} min-w-0 flex-1 border border-border-subtle bg-surface hover:bg-surface-elevated`}>
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-surface-elevated"><CalendarDays size={18} aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold">{session.workoutName}</span>
+          <span className="block text-sm capitalize text-text-secondary">{dateLabel}</span>
+          {stats && <span className="block text-xs text-text-secondary">{stats}</span>}
+        </span>
+      </Link>
+      <button type="button" aria-label={`Elimina sessione ${session.workoutName}`} aria-haspopup="dialog" disabled={deleting}
+        onClick={() => { setDeleteError(undefined); setConfirmDelete(true); }}
+        className="grid size-11 shrink-0 place-items-center rounded-control border border-border-subtle bg-surface text-text-secondary hover:text-danger focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50">
+        <Trash2 size={18} aria-hidden="true" />
+      </button>
+      <ConfirmationSheet open={confirmDelete} variant="destructive" icon={Trash2}
+        title={`Eliminare la sessione «${session.workoutName}»?`}
+        description="La sessione e tutti i risultati registrati al suo interno verranno eliminati definitivamente."
+        confirmLabel="Elimina sessione" confirmBusyLabel="Eliminazione…" cancelLabel="Annulla"
+        busy={deleting} error={deleteError} onCancel={() => { if (!deleting) { setConfirmDelete(false); setDeleteError(undefined); } }} onConfirm={remove} />
+    </div>
   );
 }
 
@@ -75,7 +112,11 @@ export function Sessions() {
   const today = new Date();
   const todayKey = getDateKey(today);
   const completedDays = new Set(history.sessions.map(sessionDay));
-  const renderCard = (session: WorkoutSession) => <SessionCard key={session.id} session={session} exerciseCount={history.exerciseCounts.get(session.id)} todayKey={todayKey} />;
+  const onSessionDeleted = (id: string) => setHistory((current) => current && ({
+    sessions: current.sessions.filter((session) => session.id !== id),
+    exerciseCounts: new Map([...current.exerciseCounts].filter(([sessionId]) => sessionId !== id)),
+  }));
+  const renderCard = (session: WorkoutSession) => <SessionCard key={session.id} session={session} exerciseCount={history.exerciseCounts.get(session.id)} todayKey={todayKey} onDeleted={onSessionDeleted} />;
 
   if (calendar) {
     const dayKey = getDateKey(selectedDate);

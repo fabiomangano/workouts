@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../components/shared/Button";
 import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
@@ -26,6 +26,7 @@ function formatDate(value: string): string {
 
 export function WorkoutPlan() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [plan, setPlan] = useState<WorkoutPlanEntity | null>(null);
   const [workouts, setWorkouts] = useState<WorkoutOverviewItem[]>([]);
 
@@ -36,6 +37,8 @@ export function WorkoutPlan() {
     string | null
   >(null);
   const [pendingDelete, setPendingDelete] = useState<Pick<Workout, "id" | "name"> | null>(null);
+  const [confirmPlanDelete, setConfirmPlanDelete] = useState(false);
+  const [deletingPlan, setDeletingPlan] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
 
@@ -144,6 +147,21 @@ export function WorkoutPlan() {
     }
   };
 
+  async function handleDeletePlan() {
+    if (!id || deletingPlan) return;
+    setDeletingPlan(true);
+    setError(null);
+    try {
+      await workoutPlanApi.remove(id);
+      setConfirmPlanDelete(false);
+      navigate("/workout-plans", { replace: true });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossibile eliminare la scheda.");
+    } finally {
+      setDeletingPlan(false);
+    }
+  }
+
   if (isLoading) {
     return (
       <p role="status" className="px-4 py-6 text-text-secondary">
@@ -194,6 +212,9 @@ export function WorkoutPlan() {
           {workouts.length === 0 && <p className="text-center text-xs text-text-secondary">Aggiungi almeno un allenamento con esercizi e giorni programmati per attivare la scheda.</p>}
         </section>
       )}
+      <Button variant="outline" className="w-full gap-2 text-danger!" onClick={() => { setError(null); setConfirmPlanDelete(true); }}>
+        <Trash2 size={16} aria-hidden="true" /> Elimina scheda
+      </Button>
       {error && <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}
 
       <ConfirmationSheet open={pendingDelete !== null} variant="destructive" icon={Trash2}
@@ -204,6 +225,15 @@ export function WorkoutPlan() {
         busy={deletingWorkoutId !== null} error={error}
         onCancel={() => { if (!deletingWorkoutId) { setPendingDelete(null); setError(null); } }}
         onConfirm={() => pendingDelete ? handleDeleteWorkout(pendingDelete) : undefined} />
+
+      <ConfirmationSheet open={confirmPlanDelete} variant="destructive" icon={Trash2}
+        title={`Eliminare la scheda «${plan.name}»?`}
+        description="La scheda, i suoi allenamenti e le relative configurazioni verranno eliminati definitivamente."
+        information="Le sessioni storiche completate saranno conservate. Non è possibile eliminare la scheda mentre è in corso una sua sessione."
+        confirmLabel="Elimina scheda" confirmBusyLabel="Eliminazione…" cancelLabel="Annulla"
+        busy={deletingPlan} error={confirmPlanDelete ? error : null}
+        onCancel={() => { if (!deletingPlan) { setConfirmPlanDelete(false); setError(null); } }}
+        onConfirm={handleDeletePlan} />
 
     </div>
   );

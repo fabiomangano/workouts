@@ -241,7 +241,7 @@ export const workoutPlanApi = {
           : [];
         if (sessions.some((session) => session.status === "in_progress")) {
           throw new Error(
-            "Non puoi eliminare una scheda con una sessione in corso.",
+            "Non puoi eliminare una scheda mentre è in corso una sua sessione.",
           );
         }
         const now = new Date().toISOString();

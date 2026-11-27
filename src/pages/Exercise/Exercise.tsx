@@ -1,12 +1,13 @@
 
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { Copy, Pencil, Plus, Video } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Copy, Pencil, Plus, Trash2, Video } from "lucide-react";
 
 import { exerciseApi } from "../../apis/exercise";
 import type { Exercise as ExerciseModel } from "../../db";
 
 import { Button } from "../../components/shared/Button";
+import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { ExerciseTechnique } from "../../components/shared/ExerciseTechnique";
 import { ExerciseMedia } from "../../components/shared/ExerciseMedia";
 import { ExerciseVideoSheet } from "../CreateEditExercise/ExerciseFieldSheets";
@@ -26,6 +27,7 @@ function muscleLabel(value: string) {
 
 export function Exercise() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
 
   const [exercise, setExercise] = useState<ExerciseModel | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -33,6 +35,9 @@ export function Exercise() {
   const [videoEditorId, setVideoEditorId] = useState<string>();
   const [savingVideo, setSavingVideo] = useState(false);
   const [videoError, setVideoError] = useState<string>();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string>();
 
   useEffect(() => {
     let active = true;
@@ -141,6 +146,20 @@ export function Exercise() {
     }
   }
 
+  async function deleteCustomExercise(target: ExerciseModel) {
+    if (target.source !== "custom" || deleting) return;
+    setDeleting(true);
+    setDeleteError(undefined);
+    try {
+      await exerciseApi.remove(target.id);
+      navigate("/exercises", { replace: true });
+    } catch (reason) {
+      setDeleteError(reason instanceof Error ? reason.message : "Impossibile eliminare l’esercizio.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className="mx-auto flex w-full min-w-0 shrink-0 flex-col gap-5 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] text-text-primary">
       <section className="space-y-3">
@@ -214,6 +233,18 @@ export function Exercise() {
           </p>
         </div>
       )}
+      {exercise.source === "custom" && <Button variant="outline" className="w-full gap-2 text-danger!"
+        disabled={deleting} onClick={() => { setDeleteError(undefined); setConfirmDelete(true); }}>
+        <Trash2 size={16} aria-hidden="true" /> Elimina esercizio
+      </Button>}
+      <ConfirmationSheet open={confirmDelete} variant="destructive" icon={Trash2}
+        title={`Eliminare l’esercizio «${exercise.name}»?`}
+        description="L’esercizio verrà rimosso definitivamente dal catalogo personale."
+        information="Non è possibile eliminarlo finché è utilizzato in una scheda."
+        confirmLabel="Elimina esercizio" confirmBusyLabel="Eliminazione…" cancelLabel="Annulla"
+        busy={deleting} error={deleteError}
+        onCancel={() => { if (!deleting) { setConfirmDelete(false); setDeleteError(undefined); } }}
+        onConfirm={() => deleteCustomExercise(exercise)} />
     </div>
   );
 }

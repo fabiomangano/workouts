@@ -189,7 +189,7 @@ export function createExerciseApi(database: AppDatabase) {
         if (!current) return;
         if (current.source === "builtin") throw new Error("Gli esercizi predefiniti non possono essere eliminati.");
         if (await exerciseConfigurations.where("exerciseId").equals(id).count()) {
-          throw new Error("Cannot delete an exercise used in a workout");
+          throw new Error("L’esercizio è utilizzato in una scheda e non può essere eliminato.");
         }
         await exercises.delete(id);
         for (const imageId of exerciseImageReferences(current)) await deleteImageIfUnused(imageId);
