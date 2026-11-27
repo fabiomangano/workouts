@@ -20,7 +20,9 @@ after(() => server?.close());
 
 async function homeActionsLayout(page, action, details) {
   await action.waitFor();
-  const circle = await action.locator(":scope > span").first().boundingBox();
+  const play = action.locator(":scope > span > span");
+  const circle = await play.boundingBox();
+  const graphic = await action.locator(":scope > span").first().boundingBox();
   const label = await action.getByText(/^(Inizia allenamento|Riprendi sessione)$/).boundingBox();
   const header = await page.locator("header").boundingBox();
   const nav = page.getByRole("navigation", { name: "Navigazione principale" });
@@ -60,43 +62,17 @@ async function homeActionsLayout(page, action, details) {
   assert.ok(circle.width >= addCircle.width * 1.5);
   assert.deepEqual([settings.width, settings.height], [44, 44]);
   const infoGap = title.y - statusBox.y - statusBox.height;
-  const actionGap = circle.y - metadataBox.y - metadataBox.height;
+  const actionGap = graphic.y - metadataBox.y - metadataBox.height;
   assert.ok(infoGap >= 12 && infoGap <= 16);
   assert.equal(metadataBox.y - title.y - title.height, 8);
-  assert.equal(label.y - circle.y - circle.height, 8);
+  assert.ok(actionGap >= 24 && actionGap <= 28);
   const opticalOffset = group.y + group.height / 2 - (main.y + main.height / 2);
   const progress = page.getByRole("progressbar", { name: "Esercizi completati" });
-  if (await progress.count()) {
-    assert.ok(actionGap >= 32 && actionGap <= 40);
-    assert.ok(opticalOffset >= 0 && opticalOffset < (main.height - group.height) * 0.1);
-    const bar = await progress.boundingBox();
-    const progressText = await page.getByText("Esercizi completati", { exact: true }).boundingBox();
-    const progressCount = await page.getByText(/^\d+\/\d+$/).boundingBox();
-    const chip = await status.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return [style.paddingBlock, style.paddingInline, style.columnGap, style.alignItems];
-    });
-    assert.deepEqual(chip, ["6px", "16px", "8px", "center"]);
-    const metadataIcons = await metadata.locator("svg").all();
-    assert.equal(metadataIcons.length, 2);
-    for (const icon of metadataIcons) {
-      const bounds = await icon.boundingBox();
-      assert.equal(bounds.width, 13);
-      assert.equal(bounds.height, 13);
-      assert.equal(bounds.y + bounds.height / 2, metadataBox.y + metadataBox.height / 2);
-    }
-    assert.equal(await page.getByText("Vedi allenamento", { exact: true }).count(), 0);
-    assert.equal(bar.width, 200);
-    assert.equal(bar.height, 5);
-    assert.equal(bar.x, progressText.x);
-    assert.equal(bar.x + bar.width, progressCount.x + progressCount.width);
-    const progressGap = progressText.y - label.y - label.height;
-    assert.ok(progressGap >= 16 && progressGap <= 24 && progressGap < actionGap);
-    assert.equal(bar.y - progressText.y - progressText.height, 8);
-    assert.equal(bar.y + bar.height, group.y + group.height);
-  } else {
-    assert.ok(actionGap >= 24 && actionGap <= 28);
-    assert.ok(opticalOffset >= -32 && opticalOffset <= 8);
+  assert.ok(opticalOffset >= -32 && opticalOffset <= 12);
+  if (details) {
+    assert.equal(await progress.count(), 0);
+    assert.equal(await action.locator("svg circle").count(), 0);
+    assert.equal(label.y - graphic.y - graphic.height, 8);
     assert.equal(await metadata.locator("svg[aria-hidden=true]").count(), 1);
     const secondary = await details.boundingBox();
     const secondaryGap = secondary.y - label.y - label.height;
@@ -108,13 +84,29 @@ async function homeActionsLayout(page, action, details) {
       return [style.backgroundColor, style.borderTopWidth, style.boxShadow, style.fontSize];
     });
     assert.deepEqual(appearance, ["rgba(0, 0, 0, 0)", "0px", "none", "12px"]);
+  } else {
+    const ring = action.locator(":scope > span > svg");
+    const bounds = await ring.boundingBox();
+    assert.deepEqual([bounds.width, bounds.height], [86, 86]);
+    assert.ok(Math.abs(bounds.x + bounds.width / 2 - (circle.x + circle.width / 2)) < 0.5);
+    assert.ok(Math.abs(bounds.y + bounds.height / 2 - (circle.y + circle.height / 2)) < 0.5);
+    assert.equal(await ring.getAttribute("stroke-width"), "3");
+    assert.equal(await ring.getAttribute("aria-hidden"), "true");
+    assert.equal(await ring.evaluate((element) => getComputedStyle(element).pointerEvents), "none");
+    assert.equal(await metadata.locator("svg").count(), 0);
+    assert.equal(await status.evaluate((element) => getComputedStyle(element).backgroundColor), "rgba(0, 0, 0, 0)");
+    assert.equal(await page.getByText("Vedi allenamento", { exact: true }).count(), 0);
+    const progressText = await progress.boundingBox();
+    assert.equal(label.y - graphic.y - graphic.height, 10);
+    assert.equal(progressText.y - label.y - label.height, 10);
+    assert.ok(Math.abs(progressText.x + progressText.width / 2 - (circle.x + circle.width / 2)) < 0.5);
   }
   assert.ok(group.y > header.y + header.height);
   assert.ok(group.y + group.height < navigation.y);
   assert.ok(navigation.y + navigation.height <= viewport.height);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.equal(await page.locator("main").evaluate((element) => element.scrollHeight <= element.clientHeight), true);
-  assert.equal(await action.locator("svg").getAttribute("fill"), "currentColor");
+  assert.equal(await play.locator("svg").getAttribute("fill"), "currentColor");
   return { circle, navigation };
 }
 
@@ -1008,7 +1000,7 @@ for (const engine of [chromium, webkit]) {
     const browser = await engine.launch();
     try {
       const viewport = homeViewports[2];
-      const page = await browser.newPage({ viewport, isMobile: true, hasTouch: true });
+      const page = await browser.newPage({ viewport, isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
       await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
       await page.goto(base);
       await page.getByRole("heading", { name: "Inizia qui" }).waitFor();
@@ -1046,7 +1038,7 @@ for (const engine of [chromium, webkit]) {
       await page.getByText("Allenamento di oggi").waitFor();
       assert.equal(await progress.count(), 0);
       const scheduledLayout = await homeActionsLayout(page, start, scheduledDetails);
-      assert.equal(await start.locator("svg path").count(), 1);
+      const playPath = await start.locator("svg path").getAttribute("d");
       for (const size of homeViewports) {
         await page.setViewportSize(size);
         await homeActionsLayout(page, start, scheduledDetails);
@@ -1071,69 +1063,113 @@ for (const engine of [chromium, webkit]) {
       await home.click();
 
       const resume = page.getByRole("button", { name: "Riprendi sessione" });
-      await page.getByText("In corso", { exact: true }).waitFor();
-      await page.getByText("<1 min", { exact: true }).waitFor();
-      await page.getByText("2 esercizi", { exact: true }).waitFor();
-      await page.getByText("0/2", { exact: true }).waitFor();
-      assert.equal(await progress.getAttribute("aria-valuenow"), "0");
-      assert.equal(await progress.getAttribute("aria-valuemax"), "2");
-      assert.equal(await progress.getAttribute("aria-valuetext"), "0 di 2 esercizi completati");
+      const arc = resume.locator("svg circle").nth(1);
+      async function expectProgress(completed, total) {
+        await page.getByText(`${completed} di ${total} esercizi completati`, { exact: true }).waitFor();
+        assert.equal(await progress.getAttribute("aria-valuenow"), String(completed));
+        assert.equal(await progress.getAttribute("aria-valuemax"), String(total || 1));
+        assert.equal(await progress.getAttribute("aria-valuetext"), `${completed} di ${total}`);
+        const circumference = Number(await arc.getAttribute("stroke-dasharray"));
+        const offset = Number(await arc.getAttribute("stroke-dashoffset"));
+        assert.ok(circumference > 0);
+        assert.ok(Math.abs(1 - offset / circumference - (total ? completed / total : 0)) < 0.000001);
+        assert.equal(await arc.getAttribute("opacity"), completed ? "1" : "0");
+      }
+
+      await page.getByText("Sessione in corso", { exact: true }).waitFor();
+      await page.getByText("Meno di 1 min", { exact: true }).waitFor();
+      assert.equal(await page.getByText("2 esercizi", { exact: true }).count(), 0);
+      await expectProgress(0, 2);
       const runningLayout = await homeActionsLayout(page, resume);
       assert.deepEqual(runningLayout.navigation, scheduledLayout.navigation);
       assert.equal(runningLayout.circle.x, scheduledLayout.circle.x);
-      assert.equal(await resume.locator("svg path").count(), 2);
+      assert.equal(await resume.locator("svg path").getAttribute("d"), playPath);
+      assert.equal(await arc.getAttribute("transform"), "rotate(-90 43 43)");
+      assert.equal(await arc.getAttribute("stroke-linecap"), "round");
+      assert.match(await arc.evaluate((element) => getComputedStyle(element).transitionDuration), /0\.3s/);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      assert.equal(await arc.evaluate((element) => getComputedStyle(element).transitionDuration), "0s");
       for (const size of homeViewports) {
         await page.setViewportSize(size);
         await homeActionsLayout(page, resume);
       }
+      await page.setViewportSize(homeViewports[0]);
+      const safeAreas = await page.addStyleTag({ content: "header { padding-top: 47px; } .bottom-navigation { margin-bottom: 34px; }" });
+      const safeResume = await resume.boundingBox();
+      const safeNav = await page.getByRole("navigation", { name: "Navigazione principale" }).boundingBox();
+      assert.ok(safeResume.y + safeResume.height < safeNav.y && safeNav.y + safeNav.height <= 568 - 34);
+      await safeAreas.evaluate((style) => style.remove());
       await page.setViewportSize(viewport);
       await resume.click();
       await page.waitForURL(sessionUrl);
       await page.getByRole("button", { name: "Successivo" }).click();
       await page.getByRole("heading", { name: "Plank prova" }).waitFor();
       await home.click();
-      await page.getByText("0/2", { exact: true }).waitFor();
+      await expectProgress(0, 2);
       await resume.click();
-      await page.getByRole("button", { name: "Precedente" }).click();
-      await page.getByRole("button", { name: "Serie 1 completata" }).click();
-      await page.getByText("1/2 serie", { exact: true }).waitFor();
-      await page.getByRole("button", { name: "Successivo" }).click();
       await page.getByRole("heading", { name: "Plank prova" }).waitFor();
+      const firstSet = page.getByRole("button", { name: "Serie 1 completata" });
+      await firstSet.click();
+      await firstSet.and(page.locator('[aria-pressed="true"]')).waitFor();
       await home.click();
-      await page.getByText("1/2", { exact: true }).waitFor();
-      assert.equal(await progress.getAttribute("aria-valuenow"), "1");
-      await page.waitForFunction(() => {
-        const bar = document.querySelector('[aria-label="Esercizi completati"]');
-        return bar?.firstElementChild.getBoundingClientRect().width === 100;
-      });
+      await expectProgress(1, 2);
 
       const saved = await savedSessionState(page);
       assert.equal(saved[0].length, 1);
       assert.equal(saved[0][0].status, "in_progress");
+      const startedAt = Date.parse(saved[0][0].startedAt);
+      await page.clock.setFixedTime(new Date(startedAt + 12 * 60_000));
+      await page.getByText("12 min di allenamento", { exact: true }).waitFor();
+      await page.clock.setFixedTime(new Date(startedAt + 75 * 60_000));
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await page.context().setOffline(true);
+      await page.reload();
+      await page.getByText("1 h 15 min di allenamento", { exact: true }).waitFor();
+      await expectProgress(1, 2);
 
       await resume.click();
       await page.waitForURL(sessionUrl);
       await page.getByRole("heading", { name: "Plank prova" }).waitFor();
       assert.deepEqual(await savedSessionState(page), saved);
+      await page.getByRole("button", { name: "Precedente" }).click();
+      await page.getByRole("heading", { name: "Affondi prova" }).waitFor();
+      await firstSet.click();
+      await firstSet.and(page.locator('[aria-pressed="true"]')).waitFor();
+      await home.click();
+      await expectProgress(2, 2);
+      await resume.click();
+      await firstSet.click();
+      await firstSet.and(page.locator('[aria-pressed="false"]')).waitFor();
+      await home.click();
+      await expectProgress(1, 2);
 
-      await page.evaluate(async () => {
+      const longName = "Allenamento".repeat(30);
+      await page.evaluate(async ({ sessionId, longName }) => {
         const request = indexedDB.open("Workouts");
         const db = await new Promise((resolve, reject) => {
           request.onsuccess = () => resolve(request.result);
           request.onerror = () => reject(request.error);
         });
-        const transaction = db.transaction("sessionExercises", "readwrite");
+        const transaction = db.transaction(["workoutSessions", "sessionExercises"], "readwrite");
+        const sessions = transaction.objectStore("workoutSessions");
+        const session = sessions.get(sessionId);
+        session.onsuccess = () => sessions.put({ ...session.result, workoutName: longName });
         await new Promise((resolve, reject) => {
           transaction.oncomplete = resolve;
           transaction.onabort = () => reject(transaction.error);
           transaction.objectStore("sessionExercises").clear();
         });
         db.close();
-      });
-      await home.click();
-      await page.getByText("0/0", { exact: true }).waitFor();
-      assert.equal(await progress.getAttribute("aria-valuetext"), "0 di 0 esercizi completati");
-      assert.equal(await progress.locator(":scope > div").evaluate((element) => element.getBoundingClientRect().width), 0);
+      }, { sessionId: saved[0][0].id, longName });
+      await page.setViewportSize(homeViewports[0]);
+      await page.reload();
+      await page.getByRole("heading", { name: longName, exact: true }).waitFor();
+      await expectProgress(0, 0);
+      assert.equal(await page.locator("main").evaluate((element) => element.scrollHeight > element.clientHeight && element.scrollWidth === element.clientWidth), true);
+      await resume.scrollIntoViewIfNeeded();
+      const visibleResume = await resume.boundingBox();
+      const navigation = await page.getByRole("navigation", { name: "Navigazione principale" }).boundingBox();
+      assert.ok(visibleResume.y >= 0 && visibleResume.y + visibleResume.height < navigation.y);
     } finally {
       await browser.close();
     }

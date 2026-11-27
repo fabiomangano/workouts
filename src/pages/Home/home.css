@@ -4,7 +4,7 @@
   --home-secondary-gap: clamp(calc(var(--spacing) * 4), 2.6dvh, calc(var(--spacing) * 6));
 }
 
-.home-content[data-home-scheduled] {
+.home-content[data-home-workout-action] {
   --home-action-gap: clamp(calc(var(--spacing) * 6), 3.3dvh, calc(var(--spacing) * 7));
   --home-bottom-space: clamp(calc(var(--spacing) * 12), 6.5dvh, calc(var(--spacing) * 14));
 }

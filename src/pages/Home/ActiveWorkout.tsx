@@ -1,7 +1,6 @@
-import { Check, ChevronRight, Clock, Dumbbell, List, Play, SkipForward } from "lucide-react";
+import { Check, ChevronRight, Dumbbell, List, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ProgressBar } from "../../components/shared/ProgressBar";
 
 export type WorkoutStatus =
   | "scheduled"
@@ -24,22 +23,18 @@ const statusConfig = {
   scheduled: {
     eyebrow: "Allenamento di oggi",
     actionLabel: "Inizia allenamento",
-    Icon: Play,
   },
   in_progress: {
-    eyebrow: "In corso",
+    eyebrow: "Sessione in corso",
     actionLabel: "Riprendi sessione",
-    Icon: SkipForward,
   },
   completed: {
     eyebrow: "Allenamento completato",
     actionLabel: "Visualizza riepilogo",
-    Icon: Check,
   },
   anticipated: {
     eyebrow: "Allenamento già anticipato",
     actionLabel: "Visualizza riepilogo",
-    Icon: Check,
   },
 } as const;
 
@@ -48,6 +43,29 @@ const EXECUTION_DATE_FORMATTER = new Intl.DateTimeFormat("it-IT", {
   day: "numeric",
   month: "long",
 });
+
+function formatElapsedMinutes(minutes: number) {
+  if (minutes < 1) return "Meno di 1 min";
+  if (minutes < 60) return `${minutes} min di allenamento`;
+
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return `${hours} h${remainingMinutes ? ` ${remainingMinutes} min` : ""} di allenamento`;
+}
+
+function SessionProgressRing({ progress }: { progress: number }) {
+  const circumference = 2 * Math.PI * 41.5;
+
+  return (
+    <svg viewBox="0 0 86 86" fill="none" strokeWidth={3} aria-hidden="true" focusable="false"
+      className="pointer-events-none col-start-1 row-start-1 size-21.5">
+      <circle cx={43} cy={43} r={41.5} className="stroke-text-secondary/60" />
+      <circle cx={43} cy={43} r={41.5} transform="rotate(-90 43 43)" strokeLinecap="round"
+        strokeDasharray={circumference} strokeDashoffset={circumference * (1 - progress)} opacity={progress > 0 ? 1 : 0}
+        className="stroke-primary motion-safe:transition-[stroke-dashoffset,opacity] motion-safe:duration-300" />
+    </svg>
+  );
+}
 
 export function ActiveWorkout({
   workoutName,
@@ -59,8 +77,10 @@ export function ActiveWorkout({
   completedExerciseCount = 0,
   detailsTo,
 }: ActiveWorkoutProps) {
-  const { eyebrow, actionLabel, Icon } = statusConfig[status];
+  const { eyebrow, actionLabel } = statusConfig[status];
   const inProgress = status === "in_progress";
+  const showPlay = inProgress || status === "scheduled";
+  const Icon = showPlay ? Play : Check;
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!startedAt) return;
@@ -68,16 +88,15 @@ export function ActiveWorkout({
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(timer);
   }, [startedAt]);
-  const elapsedMinutes = startedAt ? Math.floor((now - Date.parse(startedAt)) / 60_000) : 0;
+  const elapsedMinutes = startedAt ? Math.floor((now - Date.parse(startedAt)) / 60_000) : NaN;
+  const completed = Math.max(0, Math.min(completedExerciseCount, exerciseCount));
+  const progress = exerciseCount > 0 ? completed / exerciseCount : 0;
   const exerciseLabel = `${exerciseCount} ${exerciseCount === 1 ? "esercizio" : "esercizi"}`;
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-(--home-action-gap)">
       <div className="flex w-full min-w-0 flex-col items-center gap-(--home-info-gap)">
-        <p className={`text-xs leading-tight font-medium tracking-[0.14em] uppercase ${inProgress
-          ? "inline-flex items-center gap-2 rounded-full bg-app-bg/85 px-4 py-1.5 text-primary"
-          : "text-text-secondary"}`}>
-          {inProgress && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary" />}
+        <p className="text-xs leading-tight font-medium tracking-[0.14em] text-text-secondary uppercase">
           {eyebrow}
         </p>
         <div className="flex w-full min-w-0 flex-col items-center gap-2">
@@ -85,47 +104,42 @@ export function ActiveWorkout({
             {workoutName}
           </h2>
           <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-sm leading-5 text-text-secondary">
-            {startedAt && Number.isFinite(elapsedMinutes) && elapsedMinutes >= 0 && (
+            {inProgress ? Number.isFinite(elapsedMinutes) && formatElapsedMinutes(elapsedMinutes) : (
               <>
                 <span className="inline-flex items-center gap-1.5">
-                  <Clock className="size-3.25 shrink-0 text-primary" aria-hidden="true" />
-                  {elapsedMinutes < 1 ? "<1 min" : `${elapsedMinutes} min`}
+                  <Dumbbell className="size-3.25 shrink-0 text-primary" aria-hidden="true" />
+                  {exerciseLabel}
                 </span>
-                <span aria-hidden="true">·</span>
-              </>
-            )}
-            <span className="inline-flex items-center gap-1.5">
-              <Dumbbell className="size-3.25 shrink-0 text-primary" aria-hidden="true" />
-              {exerciseLabel}
-            </span>
-            {status === "anticipated" && executionDate && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>Eseguito {EXECUTION_DATE_FORMATTER.format(new Date(executionDate))}</span>
+                {status === "anticipated" && executionDate && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>Eseguito {EXECUTION_DATE_FORMATTER.format(new Date(executionDate))}</span>
+                  </>
+                )}
               </>
             )}
           </p>
         </div>
       </div>
 
-      <div className="flex w-full flex-col items-center gap-(--home-secondary-gap)">
+      <div className={`flex w-full flex-col items-center ${inProgress ? "gap-2.5" : "gap-(--home-secondary-gap)"}`}>
         <button type="button" onClick={onAction}
-          className="group flex flex-col items-center gap-2 rounded-card text-sm leading-5 font-medium text-text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-          <span className="flex size-16 items-center justify-center rounded-full bg-primary text-app-bg group-active:brightness-90 motion-safe:transition-transform motion-safe:group-active:scale-95">
-            <Icon size={27} fill={inProgress || status === "scheduled" ? "currentColor" : "none"} strokeWidth={2.5} aria-hidden="true"
-              className={status === "scheduled" ? "translate-x-0.5" : undefined} />
+          className={`group flex flex-col items-center rounded-card text-sm leading-5 font-medium text-text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary ${inProgress ? "gap-2.5" : "gap-2"}`}>
+          <span className="grid place-items-center">
+            {inProgress && <SessionProgressRing progress={progress} />}
+            <span className="col-start-1 row-start-1 flex size-16 items-center justify-center rounded-full bg-primary text-app-bg group-active:brightness-90 motion-safe:transition-transform motion-safe:group-active:scale-95">
+              <Icon size={27} fill={showPlay ? "currentColor" : "none"} strokeWidth={2.5} aria-hidden="true"
+                className={showPlay ? "translate-x-0.5" : undefined} />
+            </span>
           </span>
           <span>{actionLabel}</span>
         </button>
         {inProgress && (
-          <div className="flex w-full max-w-50 flex-col gap-2">
-            <p aria-hidden="true" className="flex flex-wrap items-baseline justify-between gap-x-2 text-left text-xs leading-tight text-text-secondary">
-              <span>Esercizi completati</span>
-              <span className="ml-auto font-medium text-primary tabular-nums">{completedExerciseCount}/{exerciseCount}</span>
-            </p>
-            <ProgressBar label="Esercizi completati" value={completedExerciseCount} total={exerciseCount}
-              valueText={`${completedExerciseCount} di ${exerciseCount} esercizi completati`} compact />
-          </div>
+          <p role="progressbar" aria-label="Esercizi completati" aria-valuemin={0} aria-valuemax={exerciseCount || 1}
+            aria-valuenow={completed} aria-valuetext={`${completed} di ${exerciseCount}`}
+            className="text-xs leading-tight text-text-secondary">
+            <span className="font-medium text-primary tabular-nums">{completed} di {exerciseCount}</span> esercizi completati
+          </p>
         )}
         {status === "scheduled" && detailsTo && (
           <Link to={detailsTo}

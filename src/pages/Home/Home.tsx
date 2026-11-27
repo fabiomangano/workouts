@@ -54,7 +54,6 @@ export function Home() {
   const [error, setError] = useState<string | null>(null);
 
   const hasWorkout = !loading && Boolean(data.session || data.workout);
-  const scheduled = hasWorkout && !data.session && !data.completedSession;
   const restDay = !loading && !data.session && Boolean(data.plan) && !data.workout;
   const background = hasWorkout ? HOME_BACKGROUNDS.workout : restDay ? HOME_BACKGROUNDS.rest : HOME_BACKGROUNDS.default;
 
@@ -238,7 +237,7 @@ export function Home() {
 
   return (
     <section className="home-content relative z-10 flex flex-1 flex-col px-6 py-4 text-center"
-      data-home-scheduled={scheduled ? "" : undefined}>
+      data-home-workout-action={hasWorkout && !data.completedSession ? "" : undefined}>
       <div className="home-composition grid flex-1">
         <div className="row-start-2 min-w-0">
           {renderContent()}
