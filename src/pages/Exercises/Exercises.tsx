@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { RotateCcw, Search, X } from "lucide-react";
 
 import type { ExerciseFilters } from "../../apis/exercise";
 import {
@@ -12,6 +12,7 @@ import { useExercises } from "../../hooks";
 import { ExerciseFilterChip } from "../../components/shared/ExerciseFilterChip";
 import { ExerciseCard } from "../../components/shared/ExerciseCard";
 import { ExerciseSearchBar } from "../../components/shared/ExerciseSearchBar";
+import { EmptyState } from "../../components/shared/EmptyState";
 
 const quickTypes = [{ label: "Tutti", value: undefined }, ...EXERCISE_TYPE_OPTIONS];
 
@@ -52,6 +53,15 @@ export function Exercises() {
     muscleGroup,
     equipment,
   });
+
+  const hasFilters = Boolean(search || type || muscleGroup || equipment);
+
+  function resetFilters() {
+    setSearch("");
+    setType(undefined);
+    setMuscleGroup(undefined);
+    setEquipment(undefined);
+  }
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -155,15 +165,9 @@ export function Exercises() {
             </button>
           </div>
         ) : exercises.length === 0 ? (
-          <div className="rounded-card border border-border-subtle bg-surface px-5 py-12 text-center">
-            <h2 className="mb-2 text-base font-semibold text-text-primary">
-              Nessun esercizio trovato
-            </h2>
-
-            <p className="text-sm text-text-secondary">
-              Prova a modificare la ricerca o i filtri.
-            </p>
-          </div>
+          <EmptyState layout="inline" className="min-h-full justify-center" icon={<Search aria-hidden="true" />}
+            title="Nessun risultato" description="Prova a modificare la ricerca o i filtri."
+            action={hasFilters ? { label: "Azzera filtri", icon: <RotateCcw size={16} aria-hidden="true" />, onClick: resetFilters } : undefined} />
         ) : (
           <ul className="min-w-0 space-y-3">
             {exercises.map((exercise) => (

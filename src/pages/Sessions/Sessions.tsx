@@ -5,7 +5,7 @@ import { workoutSessionApi } from "../../apis/workout-session";
 import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { EmptyState } from "../../components/shared/EmptyState";
 import { WeekdayChips } from "../../components/shared/WeekdayChips";
-import { planSecondaryClass, workoutRowClass } from "../../components/shared/workout-plan-styles";
+import { workoutRowClass } from "../../components/shared/workout-plan-styles";
 import type { WorkoutSession } from "../../db";
 import { SessionCalendar } from "./SessionCalendar";
 import { getDateKey, getWeekStart } from "./session-dates";
@@ -104,9 +104,9 @@ export function Sessions() {
   if (!history) return <p role="status" className="px-4 py-6 text-sm text-text-secondary">Caricamento…</p>;
 
   if (!calendar && history.sessions.length === 0) {
-    return <EmptyState icon={<CalendarDays size={26} aria-hidden="true" />} title="Nessuna sessione"
-      description="I tuoi allenamenti completati appariranno qui. Potrai consultare lo storico e monitorare i tuoi progressi."
-      action={<Link to="/" className={planSecondaryClass}>Vai alla Home <ArrowRight size={16} aria-hidden="true" /></Link>} />;
+    return <EmptyState icon={<CalendarDays size={44} aria-hidden="true" />} title="Nessuna sessione"
+      description="I tuoi allenamenti completati appariranno qui."
+      action={{ label: "Vai alla Home", icon: <ArrowRight size={16} aria-hidden="true" />, to: "/" }} />;
   }
 
   const today = new Date();
@@ -129,7 +129,8 @@ export function Sessions() {
             <h2 className="text-base font-semibold capitalize">{dayFormatter.format(selectedDate)}</h2>
             <span className="text-sm text-text-secondary">{countLabel(sessions.length)}</span>
           </div>
-          {sessions.length ? sessions.map(renderCard) : <p className="text-sm text-text-secondary">Nessuna sessione completata in questa giornata.</p>}
+          {sessions.length ? sessions.map(renderCard) : <EmptyState layout="inline" icon={<CalendarDays aria-hidden="true" />}
+            title="Nessuna sessione" description="Non hai completato sessioni in questa giornata." />}
         </section>
       </div>
     );

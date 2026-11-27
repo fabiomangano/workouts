@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import type { Exercise } from "../../db";
 import { matchesExerciseFilters, type ExerciseFilters } from "../../apis/exercise";
 import { useExercises } from "../../hooks/useEsercises";
 import { ExerciseFilterChip } from "../../components/shared/ExerciseFilterChip";
 import { ExerciseCard } from "../../components/shared/ExerciseCard";
+import { EmptyState } from "../../components/shared/EmptyState";
 import { ExerciseSearchBar } from "../../components/shared/ExerciseSearchBar";
 
 export function ExerciseSelectionStep({ selected, onSelect }: {
@@ -50,7 +52,9 @@ export function ExerciseSelectionStep({ selected, onSelect }: {
         {!selectedOnly && isLoading ? <p role="status" className="text-sm text-text-secondary">Caricamento esercizi…</p> : (
           <>
             {visible.map((exercise) => <ExerciseCard key={exercise.id} exercise={exercise} selected={selected.some((item) => item.id === exercise.id)} onSelect={() => onSelect(exercise)} />)}
-            {visible.length === 0 && <p className="text-sm text-text-secondary">Nessun esercizio trovato.</p>}
+            {visible.length === 0 && <EmptyState layout="inline" icon={<Search aria-hidden="true" />}
+              title={selectedOnly ? "Nessun esercizio selezionato" : "Nessun risultato"}
+              description={selectedOnly ? "Seleziona un esercizio dalla lista completa." : "Prova a modificare la ricerca o i filtri."} />}
             {!selectedOnly && hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-px" />}
           </>
         )}

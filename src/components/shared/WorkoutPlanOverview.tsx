@@ -1,8 +1,9 @@
 import { WeekdayChips } from "./WeekdayChips";
-import { CalendarDays, ChevronDown, Dumbbell, Target, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronDown, ClipboardList, Dumbbell, Target, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { planIconClass, workoutRowClass } from "./workout-plan-styles";
 import { daysLabel, workoutPlanGoalLabels, type WorkoutPlanGoal } from "../../constants/workout-plan";
+import { EmptyState } from "./EmptyState";
 
 function WorkoutPlanInformation({ goal, duration, timing }: {
   goal?: WorkoutPlanGoal | null;
@@ -87,7 +88,8 @@ function WorkoutOverviewCard({ workout, actions, onRemove, removing, removeDisab
           <ChevronDown size={18} className="shrink-0 text-text-secondary group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="border-t border-border-subtle px-3 py-2">
-          {workout.exercises.length === 0 && <p className="text-sm text-text-secondary">Nessun esercizio.</p>}
+          {workout.exercises.length === 0 && <EmptyState layout="inline" icon={<Dumbbell aria-hidden="true" />}
+            title="Nessun esercizio" description="Aggiungi esercizi per completare questo allenamento." />}
           <ol role="list" className="space-y-2 text-sm text-text-secondary">
             {workout.exercises.map(({ id, name, reps, isArchived }) => {
               const repetitions = reps.every((rep) => rep === reps[0]) ? reps[0] : reps.join("/");
@@ -145,7 +147,8 @@ export function WorkoutPlanOverview({ name, goal, duration, timing, active, work
       </section>
       <section aria-label="Allenamenti configurati" className="space-y-3">
         <WorkoutListHeading count={workouts.length} />
-        {workouts.length === 0 && <p className="text-sm text-text-secondary">Nessun allenamento.</p>}
+        {workouts.length === 0 && <EmptyState layout="inline" icon={<ClipboardList aria-hidden="true" />}
+          title="Nessun allenamento" description="Aggiungi il primo allenamento alla scheda." />}
         {workouts.map((workout) => (
           <WorkoutOverviewCard key={workout.id} workout={workout} actions={workoutActions?.(workout)}
             onRemove={removeWorkout ? () => removeWorkout(workout) : undefined}

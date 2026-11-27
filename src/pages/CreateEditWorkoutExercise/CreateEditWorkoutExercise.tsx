@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
+import { EmptyState } from "../../components/shared/EmptyState";
 
 import { exerciseApi, matchesExerciseFilters } from "../../apis/exercise";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
@@ -316,9 +317,8 @@ export function CreateEditWorkoutExercise() {
 
 					<div className="max-h-64 space-y-2 overflow-y-auto">
 						{availableExercises.length === 0 ? (
-							<p className="py-4 text-sm text-text-secondary">
-								Nessun esercizio disponibile.
-							</p>
+							<EmptyState layout="inline" icon={<Search aria-hidden="true" />} title="Nessun risultato"
+								description="Modifica la ricerca o aggiungi un esercizio al catalogo." />
 						) : (
 							availableExercises.map((exercise) => {
 								const isSelected = selectedId === exercise.id;

@@ -15,6 +15,7 @@ import { exerciseApi } from "../../apis/exercise";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 import { workoutApi } from "../../apis/workout";
 import { Button } from "../../components/shared/Button";
+import { EmptyState } from "../../components/shared/EmptyState";
 import type {
   Exercise,
   ExerciseConfiguration,
@@ -265,22 +266,8 @@ export function Workout() {
         </div>
 
         {exercises.length === 0 ? (
-          <div className="rounded-card border border-border-subtle bg-surface px-5 py-8 text-center">
-            <Dumbbell
-              size={28}
-              aria-hidden="true"
-              className="mx-auto text-text-secondary"
-            />
-
-            <p className="mt-4 font-semibold">
-              Nessun esercizio
-            </p>
-
-            <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-              Aggiungi gli esercizi dal catalogo per configurare
-              serie, ripetizioni, carichi e recuperi.
-            </p>
-          </div>
+          <EmptyState layout="inline" icon={<Dumbbell aria-hidden="true" />} title="Nessun esercizio"
+            description="Aggiungi gli esercizi dal catalogo per configurare serie, ripetizioni, carichi e recuperi." />
         ) : (
           <div className="space-y-3">
             {exercises.map(

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Dumbbell, ListChecks, Play, RotateCcw, X } from "lucide-react";
+import { CalendarDays, Dumbbell, ListChecks, Play, Plus, RotateCcw, X } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CatalogCard } from "../../components/shared/CatalogCard";
+import { EmptyState } from "../../components/shared/EmptyState";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import { workoutApi } from "../../apis/workout";
 import { workoutSessionApi, type ScheduledOccurrence } from "../../apis/workout-session";
@@ -136,6 +137,17 @@ export function StartWorkout() {
 
   if (loading) return <p role="status" className="px-4 py-6 text-sm text-text-secondary">Caricamento…</p>;
   if (error && !data.plan && !data.activeSession) return <p role="alert" className="px-4 py-6 text-sm text-danger">{error}</p>;
+  if (!data.activeSession && data.plan && offScheduleMode && data.workouts.length === 0) {
+    return <EmptyState icon={<CalendarDays aria-hidden="true" />} title="Nessun allenamento disponibile"
+      description={offScheduleMode === "recovery" ? "Non ci sono allenamenti da recuperare questa settimana." : "Non ci sono allenamenti programmati da anticipare questa settimana."} />;
+  }
+  if (!data.activeSession && (!data.plan || data.workouts.length === 0)) {
+    return <EmptyState icon={<ListChecks aria-hidden="true" />} title={data.plan ? "Nessun allenamento disponibile" : "Nessuna scheda attiva"}
+      description={data.plan ? "Aggiungi un allenamento alla scheda attiva per iniziare." : "Attiva o crea una scheda per allenarti."}
+      action={data.plan
+        ? { label: "Apri la scheda", icon: <Plus size={16} aria-hidden="true" />, to: `/workout-plans/${data.plan.id}` }
+        : { label: "Vai alle schede", icon: <ListChecks size={16} aria-hidden="true" />, to: "/workout-plans" }} />;
+  }
 
   return (
     <section className="space-y-3 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -143,15 +155,6 @@ export function StartWorkout() {
       {data.activeSession ? (
         <CatalogCard to={`/sessions/${data.activeSession.id}`} icon={<RotateCcw size={18} aria-hidden="true" />}
           title={data.activeSession.workoutName} subtitle="Riprendi la sessione in corso" />
-      ) : data.plan && offScheduleMode && data.workouts.length === 0 ? (
-        <p role="status" className="text-sm text-text-secondary">
-          {offScheduleMode === "recovery" ? "Nessun allenamento da recuperare questa settimana." : "Nessun allenamento da anticipare questa settimana."}
-        </p>
-      ) : !data.plan || data.workouts.length === 0 ? (
-        <CatalogCard to={data.plan ? `/workout-plans/${data.plan.id}` : "/workout-plans"}
-          icon={<ListChecks size={18} className="text-primary" aria-hidden="true" />}
-          title={data.plan ? "Nessun allenamento disponibile" : "Nessuna scheda attiva"}
-          subtitle={data.plan ? "Aggiungi un allenamento alla scheda attiva." : "Attiva o crea una scheda per allenarti."} />
       ) : (
           <div className="space-y-3">
             {data.workouts.map((workout) => {
@@ -223,7 +226,8 @@ export function StartWorkout() {
                             Caricamento date programmate...
                           </p>
                         ) : offScheduleMode && occurrences.length === 0 ? (
-                          <p role="status" className="py-2 text-sm text-text-secondary">Nessuna data disponibile per questo allenamento.</p>
+                          <EmptyState layout="inline" icon={<CalendarDays aria-hidden="true" />} title="Nessuna data disponibile"
+                            description="Questo allenamento non ha date programmate disponibili." />
                         ) : (
                           occurrences.map((occurrence) => {
                             const date = parseScheduledDate(occurrence.scheduledDate);

@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { ClipboardList, ListChecks, Plus } from "lucide-react";
+import { ListChecks, Plus } from "lucide-react";
 import { workoutPlanApi } from "../../apis/workout-plan";
 import type { WorkoutPlan } from "../../db";
 import { EmptyState } from "../../components/shared/EmptyState";
 import { CatalogCard } from "../../components/shared/CatalogCard";
-import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
 
 export function WorkoutPlans() {
   const [plans, setPlans] = useState<WorkoutPlan[]>([]);
@@ -21,21 +19,17 @@ export function WorkoutPlans() {
     return () => { cancelled = true; };
   }, []);
 
-  if (isLoading) return <p role="status" className="px-4 py-6 text-text-secondary">Caricamento schede...</p>;
+  if (isLoading) return null;
 
   if (error) return <p role="alert" className="px-4 py-6 text-sm text-danger">{error}</p>;
 
   if (plans.length === 0) {
     return (
       <EmptyState
-        icon={<ClipboardList size={26} aria-hidden="true" />}
+        icon={<ListChecks aria-hidden="true" />}
         title="Nessuna scheda"
         description="Organizza i tuoi allenamenti creando la tua prima scheda."
-        action={<div className="inline-flex">
-          <Link to="/workout-plans/new" state={{ returnTo: "/workout-plans" }} className={`${planPrimaryClass} gap-2`}>
-            <Plus size={18} aria-hidden="true" /> Crea scheda
-          </Link>
-        </div>}
+        action={{ label: "Crea scheda", icon: <Plus size={16} aria-hidden="true" />, to: "/workout-plans/new", state: { returnTo: "/workout-plans" } }}
       />
     );
   }

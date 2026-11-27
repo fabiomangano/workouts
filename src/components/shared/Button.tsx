@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { Link } from "react-router-dom";
 
-type ButtonProps = { variant: "primary" | "ghost" | "outline" | "danger" | "header-action" } & (
+type ButtonProps = { variant: "primary" | "soft" | "ghost" | "outline" | "danger" | "header-action" } & (
   | (ComponentProps<"button"> & { to?: never })
   | ComponentProps<typeof Link>
 );
@@ -9,6 +9,7 @@ type ButtonProps = { variant: "primary" | "ghost" | "outline" | "danger" | "head
 const base = "inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-control px-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const variants = {
   primary: "bg-primary text-app-bg hover:bg-primary/90 active:bg-primary/80",
+  soft: "border-0 bg-primary/10 px-3 text-primary hover:bg-primary/15 active:bg-primary/20",
   ghost: "border-0 bg-transparent text-primary hover:bg-primary/10 active:bg-primary/15",
   outline: "border border-text-secondary/60 bg-transparent text-text-primary not-disabled:hover:bg-surface-elevated not-disabled:active:bg-surface-elevated/70 disabled:opacity-40",
   danger: "bg-danger text-app-bg hover:bg-danger/90 active:bg-danger/80 disabled:opacity-50",

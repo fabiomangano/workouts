@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type TouchEvent } from "react";
 import { v4 as uuidv4 } from "uuid";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { CheckCircle2, ChevronLeft, ChevronRight, EllipsisVertical, ListChecks, Timer, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Dumbbell, EllipsisVertical, ListChecks, Timer, XCircle } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS } from "../../apis/settings";
 import { AppHeader } from "../../components/layout/AppHeader";
 import { Button } from "../../components/shared/Button";
 import { NumericStepper } from "../../components/shared/NumericStepper";
+import { EmptyState } from "../../components/shared/EmptyState";
 import { SessionExerciseSets } from "./SessionExerciseSets";
 import { SessionEndActions, type SessionAction } from "./SessionEndActions";
 import { SessionExerciseDetails, SessionNotes } from "./SessionExerciseDetails";
@@ -182,7 +183,8 @@ function SessionExecution({ sessionId }: { sessionId?: string }) {
       )} />
       {loading && <p role="status" className="m-auto text-sm text-text-secondary">Caricamento…</p>}
       {error && <p role="alert" className="px-4 pb-2 text-sm text-danger">{error}</p>}
-      {!loading && !error && !current && <p className="m-auto text-sm text-text-secondary">Nessun esercizio disponibile.</p>}
+      {!loading && !error && !current && <EmptyState icon={<Dumbbell aria-hidden="true" />} title="Nessun esercizio disponibile"
+        description="Questa sessione non contiene esercizi da completare." />}
       {current && session && (
         <>
           <div className="shrink-0 space-y-2 px-4 pb-4">
