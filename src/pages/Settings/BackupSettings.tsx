@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Database, Download, Info, ShieldCheck, Upload } from "lucide-react";
 import { backupApi } from "../../apis/backup";
 import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
+import { OperationFeedback } from "../../components/shared/OperationFeedback";
 import { setBackupBusy } from "../../features/pwa/update-service";
 import { SettingsAction, settingsCard, settingsHeading } from "./SettingsRows";
 import { waitForPreferenceWrites } from "./preference-writes";
@@ -59,9 +60,6 @@ export function BackupSettings() {
 
   return (
     <div className="space-y-5 px-4 pt-3 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
-      {error && <p role="alert" className="rounded-control border border-danger p-3 text-sm text-danger">{error}</p>}
-      {notice && <p role="status" className="text-sm text-text-secondary">{notice}</p>}
-
       <section className="space-y-3 rounded-card border border-border-subtle bg-surface p-4">
         <div className="flex items-center gap-3">
           <span className="grid size-12 shrink-0 place-items-center rounded-control bg-primary/10 text-primary">
@@ -85,6 +83,8 @@ export function BackupSettings() {
           setPendingFile(event.currentTarget.files?.[0] ?? null);
           event.currentTarget.value = "";
         }} />
+        {notice && <OperationFeedback className="mt-3" tone="success" message={notice} />}
+        {error && !pendingFile && <OperationFeedback className="mt-3" tone="error" message={error} />}
       </section>
 
       <aside className="flex items-start gap-2 rounded-control bg-surface px-3 py-3 text-sm">

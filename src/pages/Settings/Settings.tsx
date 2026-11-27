@@ -6,6 +6,7 @@ import { AppLogo } from "../../components/layout/AppLogo";
 import { Button } from "../../components/shared/Button";
 import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { NumericStepper } from "../../components/shared/NumericStepper";
+import { OperationFeedback } from "../../components/shared/OperationFeedback";
 import { checkPwaUpdate, setBackupBusy, usePwaUpdate } from "../../features/pwa/update-service";
 import type { AppSettings } from "../../db";
 import { resetDatabase } from "../../db/initialize";
@@ -173,8 +174,8 @@ export function Settings() {
 
   return (
     <div className="flex-1 space-y-5 px-4 pt-3 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
-      {error && <p role="alert" className="rounded-control border border-danger p-3 text-sm text-danger">{error}</p>}
-      {notice && <p role="status" className="text-sm text-text-secondary">{notice}</p>}
+      {error && !openSettingsSheet && <OperationFeedback tone="error" message={error} />}
+      {notice && <OperationFeedback tone="success" message={notice} />}
 
       <section aria-labelledby="training-heading">
         <h2 id="training-heading" className={settingsHeading}>Allenamento</h2>
@@ -210,8 +211,7 @@ export function Settings() {
                     <RotateCcw size={14} aria-hidden="true" /> Ripristina valori predefiniti
                   </Button>
                 </div>
-                {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-                {notice && <p role="status" className="text-sm text-text-secondary">{notice}</p>}
+                {error && openSettingsSheet === id && <OperationFeedback tone="error" message={error} />}
               </SettingsSheet>
             </Dialog.Root>
           ))}
@@ -273,13 +273,13 @@ export function Settings() {
                     {busy ? "Ripristino…" : "Ripristina database"}
                   </Button>
                 </div>
-                {databaseResetError && <p role="alert" className="text-sm text-danger">{databaseResetError}</p>}
+                {databaseResetError && <OperationFeedback tone="error" message={databaseResetError} />}
               </>}
             </SettingsSheet>
           </Dialog.Root>
           <SettingsLink to="/settings/credits" icon={Images} title="Crediti e licenze" subtitle="Fotografie e risorse di terze parti" />
         </div>
-        {updateMessages[update.status] && <p role="status" className="mt-2 text-sm text-text-secondary">{updateMessages[update.status]}</p>}
+        {updateMessages[update.status] && <OperationFeedback className="mt-3" tone={update.status === "current" ? "success" : update.status === "error" ? "error" : "info"} message={updateMessages[update.status]} />}
       </section>
 
       <footer className="grid justify-items-center gap-1 pt-4 text-center text-sm">
