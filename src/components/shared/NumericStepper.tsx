@@ -51,11 +51,12 @@ export function NumericValueInput({ label, value, minimum = 0, maximum, decimal,
 
 const stepButton = "min-h-11 min-w-0 items-center justify-center disabled:opacity-40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary";
 
-export function NumericStepper({ onMinus, onPlus, variant, unit, ...field }: NumericValueProps & {
+export function NumericStepper({ onMinus, onPlus, variant, unit, accentPlus = false, ...field }: NumericValueProps & {
   onMinus: () => void;
   onPlus: () => void;
   variant?: "inline" | "table" | "compact-inline";
   unit?: string;
+  accentPlus?: boolean;
 }) {
   const id = useId();
   const { value, label, allowEmpty = field.decimal, minimum = 0, maximum, disabled } = field;
@@ -78,7 +79,7 @@ export function NumericStepper({ onMinus, onPlus, variant, unit, ...field }: Num
           {unit && <span className="shrink-0 text-xs text-text-secondary">{unit}</span>}
         </div>
         <button type="button" aria-label={`Aumenta ${label.toLowerCase()}`} disabled={disabled || (maximum !== undefined && value !== null && value >= maximum)}
-          onClick={onPlus} className={`${stepButton} rounded-r-control ${table ? "hidden @min-[8rem]:flex" : "flex"} ${compact ? "text-primary" : ""}`}><Plus size={16} aria-hidden="true" /></button>
+          onClick={onPlus} className={`${stepButton} rounded-r-control ${table ? "hidden @min-[8rem]:flex" : "flex"} ${compact || accentPlus ? "text-primary" : ""}`}><Plus size={16} aria-hidden="true" /></button>
       </div>
     </div>
   );

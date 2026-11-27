@@ -105,7 +105,7 @@ function ExerciseCard({ item, settings, expanded, onExpand, onChange, onRemove, 
             setUndoSets(undefined);
           }} />}
           <div className="grid grid-cols-2 gap-3">
-            <NumericStepper label="Serie" value={item.sets.length} minimum={1} maximum={999}
+            <NumericStepper label="Serie" value={item.sets.length} minimum={1} maximum={999} accentPlus
               onCommit={(count) => { if (count !== null) changeSetCount(count); }}
               onMinus={() => changeSetCount(item.sets.length - 1)}
               onPlus={() => changeSetCount(item.sets.length + 1)} />
@@ -116,17 +116,17 @@ function ExerciseCard({ item, settings, expanded, onExpand, onChange, onRemove, 
               </>
             ) : (
               <>
-            <NumericStepper label="Ripetizioni" value={first.reps}
+            <NumericStepper label="Ripetizioni" value={first.reps} accentPlus
               onCommit={(reps) => { if (reps !== null) applyToSets({ reps }); }}
               onMinus={() => applyToSets({ reps: Math.max(0, first.reps - settings.repsIncrement) })}
               onPlus={() => applyToSets({ reps: first.reps + settings.repsIncrement })} />
-            <NumericStepper label="Carico (kg)" value={first.weightKg} decimal
+            <NumericStepper label="Carico (kg)" value={first.weightKg} decimal accentPlus
               onCommit={(weightKg) => applyToSets({ weightKg })}
               onMinus={() => applyToSets({ weightKg: (first.weightKg ?? 0) <= settings.weightIncrementKg ? null : (first.weightKg ?? 0) - settings.weightIncrementKg })}
               onPlus={() => applyToSets({ weightKg: (first.weightKg ?? 0) + settings.weightIncrementKg })} />
               </>
             )}
-            <NumericStepper label="Recupero (s)" value={item.restSeconds}
+            <NumericStepper label="Recupero (s)" value={item.restSeconds} accentPlus
               onCommit={(restSeconds) => { if (restSeconds !== null) onChange({ ...item, restSeconds }); }}
               onMinus={() => onChange({ ...item, restSeconds: Math.max(0, item.restSeconds - settings.restIncrementSeconds) })}
               onPlus={() => onChange({ ...item, restSeconds: item.restSeconds + settings.restIncrementSeconds })} />
