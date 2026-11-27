@@ -86,18 +86,20 @@ function SessionExecution({ sessionId }: { sessionId?: string }) {
   const progress = getSessionProgress(exercises);
   const { completedSets: completed, totalSets: total } = progress;
 
-  function enqueue(operation: () => Promise<void>) {
-    if (endingRef.current) return;
+  function enqueue(operation: () => Promise<void>): Promise<void> {
+    if (endingRef.current) return Promise.reject(new Error("La sessione sta terminando."));
     setError(null);
-    queue.current = queue.current.then(operation).catch(() => {
+    const task = queue.current.then(operation);
+    queue.current = task.catch(() => {
       setError("Impossibile salvare le modifiche alla sessione. Riprova.");
     });
+    return task;
   }
 
-  function updateExercise(getChanges: (exercise: SessionExercise) => ExerciseChanges) {
+  function updateExercise(getChanges: (exercise: SessionExercise) => ExerciseChanges): Promise<void> | undefined {
     if (!sessionId || !current || !editable) return;
     const target = current.id;
-    enqueue(async () => {
+    return enqueue(async () => {
       const previous = savedExercises.current.find(({ id }) => id === target);
       if (!previous) return;
       const result = await workoutSessionApi.updateExercise(sessionId, target, getChanges(previous));

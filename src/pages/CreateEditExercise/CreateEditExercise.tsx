@@ -1,8 +1,9 @@
-import { FileText, Image as ImageIcon, Info, ListOrdered, RotateCcw, TriangleAlert, Video } from "lucide-react";
+import { FileText, Image as ImageIcon, ListOrdered, RotateCcw, TriangleAlert, Video } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { exerciseApi, type ExerciseChanges } from "../../apis/exercise";
 import { Button } from "../../components/shared/Button";
+import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { planFieldClass } from "../../components/shared/workout-plan-styles";
 import { EQUIPMENT_LABELS, EXERCISE_TYPE_OPTIONS, MUSCLE_GROUP_LABELS } from "../../constants";
 import type { Exercise } from "../../db";
@@ -13,7 +14,7 @@ import { getTikTokVideoId, getYouTubeVideoId, isShortTikTokUrl, isYouTubeShort }
 import {
   ExerciseAliasesSheet, ExerciseImageSheet, ExerciseSelectionSheet, ExerciseVideoSheet, SecondaryMusclesSheet, type DraftImage,
 } from "./ExerciseFieldSheets";
-import { ExerciseChoices, ExerciseFormRow, ExerciseFormSheet } from "./ExerciseFormSheet";
+import { ExerciseChoices, ExerciseFormRow } from "./ExerciseFormSheet";
 import { ExerciseOverviewEditor, ExerciseTextListEditor } from "./ExerciseFullscreenEditor";
 import { useExerciseFormNavigation, type ExercisePanel } from "./useExerciseFormNavigation";
 
@@ -153,7 +154,7 @@ function ExerciseForm({ id, duplicateFrom }: { id?: string; duplicateFrom?: stri
   const saving = isCreating || isUpdating;
   const dirty = Boolean(loaded && (loaded.restoreOriginal || loaded.draft.image !== loaded.initial.image
     || JSON.stringify(loaded.draft) !== JSON.stringify(loaded.initial)));
-  const { active, openPanel, closePanel, setPanelDirty } = useExerciseFormNavigation({
+  const { active, openPanel, closePanel, confirmation, setPanelDirty } = useExerciseFormNavigation({
     form: formRef, dirty, saving: savePending, saved,
   });
 
@@ -258,17 +259,13 @@ function ExerciseForm({ id, duplicateFrom }: { id?: string; duplicateFrom?: stri
       }
       case "restore":
         return (
-          <ExerciseFormSheet title="Ripristinare l’esercizio?"
-            description="Le tue personalizzazioni verranno rimosse e saranno ripristinati i dati originali del catalogo."
-            applyLabel="Ripristina" cancelLabel="Annulla" onCancel={onCancel}
-            onApply={() => closePanel(() => {
+          <ConfirmationSheet open variant="warning" icon={RotateCcw} title="Ripristinare i dati originali?"
+            description="Le personalizzazioni dell’esercizio verranno sostituite dai dati originali del catalogo."
+            information="Il ripristino diventerà definitivo soltanto al salvataggio."
+            confirmLabel="Ripristina dati" cancelLabel="Annulla" onCancel={onCancel}
+            onConfirm={() => closePanel(() => {
               setLoaded((current) => current?.original && { ...current, draft: current.original, restoreOriginal: true });
-            })}>
-            <p className="flex items-start gap-2 rounded-control bg-surface-elevated px-3 py-2 text-sm text-text-secondary">
-              <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-              Le schede, gli allenamenti e lo storico delle sessioni non verranno eliminati.
-            </p>
-          </ExerciseFormSheet>
+            })} />
         );
     }
   }
@@ -370,6 +367,7 @@ function ExerciseForm({ id, duplicateFrom }: { id?: string; duplicateFrom?: stri
         </footer>
       </form>
       {renderLayer(draft)}
+      {confirmation}
     </>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import type { SessionSet } from "../../db";
 import { Button } from "../../components/shared/Button";
+import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { NumericStepper } from "../../components/shared/NumericStepper";
 
 interface Props {
@@ -11,13 +12,30 @@ interface Props {
   weightIncrement: number;
   onChange: (id: string, change: (set: SessionSet) => Partial<SessionSet>) => void;
   onAdd: () => void;
-  onRemove: (id: string) => void;
+  onRemove: (id: string) => void | Promise<void>;
 }
 
 const grid = "grid grid-cols-[--spacing(5)_minmax(0,1fr)_minmax(0,1fr)_--spacing(11)] items-center gap-1.5";
 
 export function SessionExerciseSets({ sets, disabled, repsIncrement, weightIncrement, onChange, onAdd, onRemove }: Props) {
   const [editing, setEditing] = useState(false);
+  const [pendingRemoval, setPendingRemoval] = useState<{ id: string; label: string }>();
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string>();
+
+  async function confirmRemoval() {
+    if (!pendingRemoval || removing) return;
+    setRemoving(true);
+    setRemoveError(undefined);
+    try {
+      await onRemove(pendingRemoval.id);
+      setPendingRemoval(undefined);
+    } catch (reason) {
+      setRemoveError(reason instanceof Error ? reason.message : "Impossibile rimuovere la serie. Riprova.");
+    } finally {
+      setRemoving(false);
+    }
+  }
 
   return (
     <section aria-labelledby="session-sets-title" className="border-y border-border-subtle/60">
@@ -47,9 +65,9 @@ export function SessionExerciseSets({ sets, disabled, repsIncrement, weightIncre
               onPlus={() => onChange(id, (set) => ({ weightKg: Math.round(((set.weightKg ?? 0) + weightIncrement) * 100) / 100 }))} />
             {editing ? (
               <button type="button" disabled={disabled || sets.length === 1} aria-label={`Rimuovi serie ${index + 1}`}
-                onClick={() => {
-                  if (!completed || window.confirm(`Eliminare la serie ${index + 1} già completata?`)) onRemove(id);
-                }}
+                onClick={() => completed
+                  ? setPendingRemoval({ id, label: `serie ${index + 1}` })
+                  : void onRemove(id)}
                 className="grid size-11 place-items-center rounded-control text-danger focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40">
                 <Trash2 size={18} aria-hidden="true" />
               </button>
@@ -68,6 +86,12 @@ export function SessionExerciseSets({ sets, disabled, repsIncrement, weightIncre
       <Button variant="ghost" className="w-full py-2" disabled={disabled} onClick={onAdd}>
         <Plus size={16} aria-hidden="true" /> Aggiungi serie
       </Button>
+      <ConfirmationSheet open={Boolean(pendingRemoval)} variant="destructive" icon={Trash2}
+        title={`Eliminare la ${pendingRemoval?.label ?? "serie"} completata?`}
+        description="La serie verrà rimossa dai risultati registrati in questa sessione."
+        confirmLabel="Elimina serie" confirmBusyLabel="Eliminazione…" cancelLabel="Annulla"
+        busy={removing} error={removeError} onCancel={() => { if (!removing) { setPendingRemoval(undefined); setRemoveError(undefined); } }}
+        onConfirm={confirmRemoval} />
     </section>
   );
 }

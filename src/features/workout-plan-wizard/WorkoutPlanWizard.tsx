@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
-import { createPath, Link, useBlocker, useLocation, useResolvedPath } from "react-router-dom";
+import { TriangleAlert } from "lucide-react";
+import { Link, useBlocker, useLocation } from "react-router-dom";
 import { FormViewport } from "../../components/layout/FormViewport";
 import { AppHeader } from "../../components/layout/AppHeader";
 import { DEFAULT_SETTINGS, settingsApi } from "../../apis/settings";
@@ -8,6 +9,7 @@ import { suggestPlanName, workoutPlanApi } from "../../apis/workout-plan";
 import type { AppSettings, Exercise, WorkoutPlan } from "../../db";
 import type { Duration, WorkoutPlanGoal } from "../../constants/workout-plan";
 import { ActivationSheet } from "../../components/shared/ActivationSheet";
+import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
 import { PlanDetailsStep, WorkoutDetailsStep } from "./DetailsSteps";
 import { ExerciseEditorHeading, ExerciseRemovalNotice } from "./ExerciseEditorControls";
@@ -45,7 +47,6 @@ export default function WorkoutPlanWizard() {
     !/^\/workout-plans\/new(?:[/?#]|$)/i.test(returnTo)
     ? returnTo
     : "/workout-plans";
-  const closePath = createPath(useResolvedPath(origin));
   const [reordering, setReordering] = useState(false);
   const [removedExercise, setRemovedExercise] = useState<{ item: DraftExercise; index: number }>();
   const [step, setStep] = useState<Step>("plan");
@@ -81,18 +82,13 @@ export default function WorkoutPlanWizard() {
     Object.values(working).some((workout) => workout.name !== workout.suggestedName ||
       workout.weekdays.length !== 1 || workout.weekdays[0] !== 1 || workout.exercises.length > 0);
 
-  const blocker = useBlocker(({ historyAction, nextLocation }) => {
-    const closing = historyAction === "REPLACE" && createPath(nextLocation) === closePath;
-    return savingRef.current || (!savedPlan && dirty && !closing);
-  });
+  const blocker = useBlocker(() => savingRef.current || (!savedPlan && dirty));
 
   useEffect(() => {
     if (blocker.state !== "blocked" || lastBlock.current === blocker) return;
     lastBlock.current = blocker;
-    if (savingRef.current || !window.confirm("Abbandonare la creazione della scheda? I dati inseriti andranno persi.")) {
+    if (savingRef.current) {
       blocker.reset();
-    } else {
-      blocker.proceed();
     }
   }, [blocker]);
 
@@ -353,6 +349,12 @@ export default function WorkoutPlanWizard() {
           onFocusReturn={() => content.current?.focus({ preventScroll: true })}
         />
       )}
+      <ConfirmationSheet open={blocker.state === "blocked" && !saving} variant="discard" icon={TriangleAlert}
+        title="Abbandonare la scheda?"
+        description="Hai delle modifiche non salvate. Se esci adesso, perderai la scheda e gli allenamenti che hai configurato."
+        safeLabel="Continua a modificare" confirmLabel="Abbandona scheda" cancelLabel="Annulla"
+        onCancel={() => { lastBlock.current = undefined; blocker.reset?.(); }}
+        onConfirm={() => { lastBlock.current = undefined; blocker.proceed?.(); }} />
     </FormViewport>
   );
 }

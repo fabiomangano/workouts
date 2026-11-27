@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { TriangleAlert } from "lucide-react";
 import { useBlocker, useNavigate, useParams } from "react-router-dom";
 import { AppHeader } from "../../components/layout/AppHeader";
 import { FormViewport } from "../../components/layout/FormViewport";
 import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
+import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { exerciseApi } from "../../apis/exercise";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 import { DEFAULT_SETTINGS, settingsApi } from "../../apis/settings";
@@ -46,8 +48,8 @@ function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workout
   useEffect(() => {
     if (blocker.state !== "blocked" || lastBlock.current === blocker) return;
     lastBlock.current = blocker;
-    if (pendingSave.current || !window.confirm("Abbandonare le modifiche all’allenamento?")) blocker.reset();
-    else blocker.proceed();
+    if (pendingSave.current) blocker.reset();
+    else return;
   }, [blocker]);
 
   useEffect(() => {
@@ -156,6 +158,12 @@ function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workout
           {saving ? "Salvataggio…" : selecting ? "Configura esercizi" : "Salva modifiche"}
         </button>
       </footer>
+      <ConfirmationSheet open={blocker.state === "blocked" && !saving} variant="discard" icon={TriangleAlert}
+        title="Scartare le modifiche?"
+        description="Le modifiche alla configurazione dell’allenamento non verranno salvate."
+        safeLabel="Continua a modificare" confirmLabel="Scarta modifiche" cancelLabel="Annulla"
+        onCancel={() => { lastBlock.current = undefined; blocker.reset?.(); }}
+        onConfirm={() => { saved.current = true; lastBlock.current = undefined; blocker.proceed?.(); }} />
     </FormViewport>
   );
 }

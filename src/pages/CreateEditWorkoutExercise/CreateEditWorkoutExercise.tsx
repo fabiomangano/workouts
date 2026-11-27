@@ -10,6 +10,7 @@ import {
 	Trash2,
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
+import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 
 import { exerciseApi, matchesExerciseFilters } from "../../apis/exercise";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
@@ -63,6 +64,7 @@ export function CreateEditWorkoutExercise() {
 	const [isLoading, setIsLoading] = useState(true);
 	const [isSaving, setIsSaving] = useState(false);
 	const [isDeleting, setIsDeleting] = useState(false);
+	const [confirmDelete, setConfirmDelete] = useState(false);
 
 	const [error, setError] = useState<string | null>(null);
 
@@ -225,12 +227,11 @@ export function CreateEditWorkoutExercise() {
 
 		if (isSaving || isDeleting) return;
 
-		const confirmed = window.confirm(
-			"Vuoi rimuovere questo esercizio dall'allenamento?",
-		);
+		setConfirmDelete(true);
+	}
 
-		if (!confirmed) return;
-
+	async function confirmRemove() {
+		if (!configurationId || !planId || !workoutId || isSaving || isDeleting) return;
 		setIsDeleting(true);
 		setError(null);
 
@@ -604,6 +605,12 @@ export function CreateEditWorkoutExercise() {
 					)}
 				</section>
 			)}
+			<ConfirmationSheet open={confirmDelete} variant="destructive" icon={Trash2}
+				title="Rimuovere l’esercizio dall’allenamento?"
+				description="La configurazione di questo esercizio verrà rimossa dall’allenamento."
+				confirmLabel="Rimuovi dall’allenamento" confirmBusyLabel="Rimozione…" cancelLabel="Annulla"
+				busy={isDeleting} error={error} onCancel={() => { if (!isDeleting) setConfirmDelete(false); }}
+				onConfirm={confirmRemove} />
 		</div>
 	);
 }

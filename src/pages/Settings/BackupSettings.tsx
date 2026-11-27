@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { Download, Info, ShieldCheck, Upload } from "lucide-react";
+import { Database, Download, Info, ShieldCheck, Upload } from "lucide-react";
 import { backupApi } from "../../apis/backup";
-import { Button } from "../../components/shared/Button";
+import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { setBackupBusy } from "../../features/pwa/update-service";
 import { SettingsAction, settingsCard, settingsHeading } from "./SettingsRows";
 import { waitForPreferenceWrites } from "./preference-writes";
@@ -85,15 +85,6 @@ export function BackupSettings() {
           setPendingFile(event.currentTarget.files?.[0] ?? null);
           event.currentTarget.value = "";
         }} />
-        {pendingFile && (
-          <div className="mt-3 rounded-control border border-danger p-3">
-            <p className="break-words text-sm">Il ripristino di <strong>{pendingFile.name}</strong> sostituirà definitivamente tutti i dati attuali. Assicurati di avere un backup recente.</p>
-            <div className="mt-2 flex flex-wrap justify-end gap-2">
-              <Button variant="ghost" disabled={busy} onClick={() => setPendingFile(null)}>Annulla</Button>
-              <Button variant="ghost" className="text-danger!" disabled={busy} onClick={() => void restoreBackup()}>Sostituisci dati</Button>
-            </div>
-          </div>
-        )}
       </section>
 
       <aside className="flex items-start gap-2 rounded-control bg-surface px-3 py-3 text-sm">
@@ -103,6 +94,13 @@ export function BackupSettings() {
           <p className="text-text-secondary">Disinstallare l’app o cancellare i dati del sito potrebbe comportare la perdita dei tuoi allenamenti.</p>
         </div>
       </aside>
+      <ConfirmationSheet open={pendingFile !== null} variant="destructive" icon={Database}
+        title="Ripristinare il backup?"
+        description={pendingFile ? `Il backup «${pendingFile.name}» sostituirà tutti i dati locali attuali.` : "Il backup selezionato sostituirà tutti i dati locali attuali."}
+        information="Esporta un backup dei dati attuali se vuoi conservarli."
+        confirmLabel="Ripristina backup" confirmBusyLabel="Ripristino…" cancelLabel="Annulla"
+        busy={busy} error={error} onCancel={() => { if (!busy) { setPendingFile(null); setError(null); } }}
+        onConfirm={restoreBackup} />
     </div>
   );
 }

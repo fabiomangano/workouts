@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useBeforeUnload, useBlocker, useLocation, useNavigate } from "react-router-dom";
 import { v4 as uuid } from "uuid";
+import { TriangleAlert } from "lucide-react";
+import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 
 export type ExercisePanel = "muscleGroup" | "secondaryMuscles" | "equipment" | "aliases" | "videoUrl" | "image"
   | "description" | "instructions" | "commonMistakes" | "restore";
@@ -56,15 +58,9 @@ export function useExerciseFormNavigation({ form, dirty, saving, saved }: {
   useEffect(() => {
     if (blocker.state !== "blocked" || handledBlocker.current === blocker) return;
     handledBlocker.current = blocker;
-    const returning = active && blocker.location.key === active.originKey;
-    const question = returning
-      ? "Annullare le modifiche di questo editor?"
-      : "Uscire dal modulo e perdere le modifiche non salvate?";
-    if (saving.current || !window.confirm(question)) {
+    if (saving.current) {
       closingPanel.current = false;
       blocker.reset();
-    } else {
-      blocker.proceed();
     }
   }, [active, blocker, saving]);
 
@@ -123,5 +119,23 @@ export function useExerciseFormNavigation({ form, dirty, saving, saved }: {
     void navigate(-1);
   }
 
-  return { active, openPanel, closePanel, setPanelDirty: (value: boolean) => { panelDirty.current = value; } };
+  function cancelExit() {
+    closingPanel.current = false;
+    handledBlocker.current = undefined;
+    blocker.reset?.();
+  }
+
+  function confirmExitNavigation() {
+    handledBlocker.current = undefined;
+    blocker.proceed?.();
+  }
+
+  const returning = blocker.state === "blocked" && Boolean(active && blocker.location.key === active.originKey);
+  const confirmation = <ConfirmationSheet open={blocker.state === "blocked"} variant="discard" icon={TriangleAlert}
+    title={returning ? "Annullare le modifiche dell’editor?" : "Abbandonare l’esercizio?"}
+    description={returning ? "Il testo non applicato verrà scartato." : "Le modifiche non salvate del modulo verranno scartate."}
+    safeLabel="Continua a modificare" confirmLabel={returning ? "Scarta modifiche" : "Abbandona esercizio"}
+    cancelLabel="Annulla" onCancel={cancelExit} onConfirm={confirmExitNavigation} />;
+
+  return { active, openPanel, closePanel, confirmation, setPanelDirty: (value: boolean) => { panelDirty.current = value; } };
 }

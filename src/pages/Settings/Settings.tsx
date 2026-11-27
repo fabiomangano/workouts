@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Database, Dumbbell, Images, Info, RefreshCw, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Database, Dumbbell, Images, Info, RefreshCw, RotateCcw, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { DEFAULT_SETTINGS, settingsApi } from "../../apis/settings";
 import { AppLogo } from "../../components/layout/AppLogo";
 import { Button } from "../../components/shared/Button";
+import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { NumericStepper } from "../../components/shared/NumericStepper";
 import { checkPwaUpdate, setBackupBusy, usePwaUpdate } from "../../features/pwa/update-service";
 import type { AppSettings } from "../../db";
@@ -81,6 +82,9 @@ export function Settings() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [databaseResetError, setDatabaseResetError] = useState<string | null>(null);
+  const [pendingReset, setPendingReset] = useState<Field[] | "database" | null>(null);
+  const [openSettingsSheet, setOpenSettingsSheet] = useState<string | null>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
   const versionTaps = useRef(0);
   const committed = useRef<AppSettings | null>(null);
   const pendingWrites = useRef(0);
@@ -121,23 +125,38 @@ export function Settings() {
   }
 
   async function reset(fields: Field[]) {
-    if (busy || !window.confirm("Ripristinare i valori predefiniti di questa sezione?")) return;
+    if (busy) return;
+    setOpenSettingsSheet(null);
+    setPendingReset(fields);
+  }
+
+  async function confirmResetPreferences() {
+    if (!Array.isArray(pendingReset) || busy) return;
+    const fields = pendingReset;
     setBusy(true); setError(null); setNotice(null);
     try {
       sync(await queuePreferenceUpdate(Object.fromEntries(fields.map(({ key }) => [key, DEFAULT_SETTINGS[key]]))));
       setNotice("Preferenze ripristinate.");
+      setPendingReset(null);
     } catch (reason) { setError(message(reason)); }
     finally { setBusy(false); }
   }
 
   async function restoreInitialDatabase() {
-    if (busy || !window.confirm("Ripristinare il database allo stato iniziale?\n\nSchede, sessioni anche in corso, esercizi personalizzati, immagini e preferenze verranno eliminati definitivamente. Il catalogo predefinito sarà ricreato.")) return;
+    if (busy) return;
+    setInfoOpen(false);
+    setPendingReset("database");
+  }
+
+  async function confirmInitialDatabaseRestore() {
+    if (pendingReset !== "database" || busy) return;
     setBusy(true);
     setBackupBusy(true);
     setDatabaseResetError(null);
     try {
       await waitForPreferenceWrites();
       await resetDatabase();
+      setPendingReset(null);
       window.location.reload();
     } catch (reason) {
       setDatabaseResetError(`Impossibile ripristinare il database. ${message(reason)}`);
@@ -161,7 +180,10 @@ export function Settings() {
         <h2 id="training-heading" className={settingsHeading}>Allenamento</h2>
         <div className={settingsCard}>
           {groups.map(({ id, icon, title, description, fields }) => (
-            <Dialog.Root key={id} onOpenChange={commitFocusedField}>
+            <Dialog.Root key={id} open={openSettingsSheet === id} onOpenChange={(open) => {
+              commitFocusedField(open);
+              setOpenSettingsSheet(open ? id : null);
+            }}>
               <Dialog.Trigger asChild>
                 <SettingsAction icon={icon} title={title} disabled={!settings}
                   subtitle={settings ? fields.map(({ key, unit }) => `${settings[key].toLocaleString("it-IT")} ${unit}`).join(" · ") : undefined} />
@@ -209,7 +231,7 @@ export function Settings() {
         <div className={settingsCard}>
           <SettingsAction icon={RefreshCw} title="Verifica aggiornamenti"
             disabled={busy || saving || update.status === "checking"} onClick={() => void checkPwaUpdate(true)} />
-          <Dialog.Root onOpenChange={() => { versionTaps.current = 0; }}>
+          <Dialog.Root open={infoOpen} onOpenChange={(open) => { setInfoOpen(open); if (!open) versionTaps.current = 0; }}>
             <Dialog.Trigger asChild>
               <SettingsAction icon={Info} title="Informazioni" subtitle={`Versione ${__APP_VERSION__}`} />
             </Dialog.Trigger>
@@ -265,6 +287,19 @@ export function Settings() {
         <span className="font-semibold">Workouts</span>
         <span className="text-text-secondary">Offline-first</span>
       </footer>
+
+      <ConfirmationSheet open={pendingReset !== null} variant={pendingReset === "database" ? "destructive" : "warning"}
+        icon={pendingReset === "database" ? Database : TriangleAlert}
+        title={pendingReset === "database" ? "Ripristinare il database iniziale?" : "Ripristinare i valori predefiniti?"}
+        description={pendingReset === "database"
+          ? "Schede, sessioni anche in corso, esercizi personalizzati, immagini e preferenze verranno eliminati definitivamente. Il catalogo predefinito sarà ricreato."
+          : "Le preferenze personalizzate di questa sezione verranno riportate ai valori iniziali."}
+        information={pendingReset === "database" ? "Esporta un backup dei dati attuali se vuoi conservarli." : undefined}
+        confirmLabel={pendingReset === "database" ? "Ripristina database" : "Ripristina valori"}
+        confirmBusyLabel="Ripristino…" cancelLabel="Annulla" busy={busy}
+        error={pendingReset === "database" ? databaseResetError : error}
+        onCancel={() => { if (!busy) { setPendingReset(null); setError(null); setDatabaseResetError(null); } }}
+        onConfirm={pendingReset === "database" ? confirmInitialDatabaseRestore : confirmResetPreferences} />
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../components/shared/Button";
+import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { WorkoutPlanOverview, type WorkoutOverviewItem } from "../../components/shared/WorkoutPlanOverview";
 import { planAddClass, planPrimaryClass, planSecondaryClass } from "../../components/shared/workout-plan-styles";
 import { exerciseApi } from "../../apis/exercise";
@@ -34,6 +35,7 @@ export function WorkoutPlan() {
   const [deletingWorkoutId, setDeletingWorkoutId] = useState<
     string | null
   >(null);
+  const [pendingDelete, setPendingDelete] = useState<Pick<Workout, "id" | "name"> | null>(null);
 
   const [error, setError] = useState<string | null>(null);
 
@@ -123,15 +125,6 @@ export function WorkoutPlan() {
   const handleDeleteWorkout = async (workout: Pick<Workout, "id" | "name">) => {
     if (deletingWorkoutId) return;
 
-    const confirmed = window.confirm(
-      `Vuoi eliminare "${workout.name}"?\n\n` +
-      "Verranno eliminate anche le configurazioni degli esercizi " +
-      "associate a questo allenamento. " +
-      "Le sessioni completate resteranno nello storico.",
-    );
-
-    if (!confirmed) return;
-
     setDeletingWorkoutId(workout.id);
     setError(null);
 
@@ -139,6 +132,7 @@ export function WorkoutPlan() {
       await workoutApi.remove(workout.id);
 
       setWorkouts((existing) => existing.filter((item) => item.id !== workout.id));
+      setPendingDelete(null);
     } catch (error) {
       setError(
         error instanceof Error
@@ -183,7 +177,7 @@ export function WorkoutPlan() {
             <Pencil size={16} aria-hidden="true" />Modifica
           </Link>
         )}
-        removeWorkout={(workout) => void handleDeleteWorkout(workout)}
+        removeWorkout={(workout) => setPendingDelete(workout)}
         removingWorkoutId={deletingWorkoutId ?? undefined}
         addAction={
           <Link to={`/workout-plans/${plan.id}/workouts/new`} className={planAddClass}>
@@ -201,6 +195,15 @@ export function WorkoutPlan() {
         </section>
       )}
       {error && <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}
+
+      <ConfirmationSheet open={pendingDelete !== null} variant="destructive" icon={Trash2}
+        title={`Eliminare l’allenamento${pendingDelete ? ` «${pendingDelete.name}»` : ""}?`}
+        description="Verranno eliminate anche le configurazioni degli esercizi associate a questo allenamento."
+        information="Le sessioni completate resteranno nello storico."
+        confirmLabel="Elimina allenamento" confirmBusyLabel="Eliminazione…" cancelLabel="Annulla"
+        busy={deletingWorkoutId !== null} error={error}
+        onCancel={() => { if (!deletingWorkoutId) { setPendingDelete(null); setError(null); } }}
+        onConfirm={() => pendingDelete ? handleDeleteWorkout(pendingDelete) : undefined} />
 
     </div>
   );

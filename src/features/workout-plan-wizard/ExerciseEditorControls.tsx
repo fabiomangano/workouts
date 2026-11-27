@@ -24,10 +24,10 @@ export function ExerciseEditorHeading({ name, weekdays, reordering = false, onRe
   );
 }
 
-export function ExerciseRemovalNotice({ onUndo }: { onUndo: () => void }) {
+export function ExerciseRemovalNotice({ onUndo, message = "Esercizio rimosso" }: { onUndo: () => void; message?: string }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2 rounded-control border border-border-subtle bg-surface px-3 text-sm">
-      <span role="status">Esercizio rimosso</span>
+      <span role="status">{message}</span>
       <button type="button" onClick={onUndo} className={planSecondaryClass}>Annulla</button>
     </div>
   );

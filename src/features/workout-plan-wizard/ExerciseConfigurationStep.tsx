@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronDown, Dumbbell, GripVertical, Plus, Trash2 } from "lucide-react";
 import type { AppSettings, ExerciseSet } from "../../db";
@@ -7,6 +7,7 @@ import { planFieldClass, planSecondaryClass, workoutRowClass } from "../../compo
 import { NumericStepper, NumericValueInput, numericInputClass } from "../../components/shared/NumericStepper";
 import { useExerciseImage } from "../../hooks/useExerciseImage";
 import { useExerciseReorder } from "./useExerciseReorder";
+import { ExerciseRemovalNotice } from "./ExerciseEditorControls";
 
 const iconButton = "flex size-11 shrink-0 items-center justify-center rounded-control text-text-secondary focus-visible:outline-2 focus-visible:outline-primary";
 
@@ -24,16 +25,19 @@ function ExerciseCard({ item, settings, expanded, onExpand, onChange, onRemove, 
   const uniform = item.sets.every((set) => set.reps === first.reps && set.weightKg === first.weightKg);
   const [advanced, setAdvanced] = useState(!uniform);
   const [panel, setPanel] = useState<"sets" | "notes" | null>(!uniform ? "sets" : item.notes.trim() ? "notes" : null);
+  const [undoSets, setUndoSets] = useState<ExerciseSet[]>();
   const personalized = advanced || !uniform;
   const reps = uniform ? `${first.reps} rip.` : `${item.sets.map((set) => set.reps).join("/")} rip.`;
   const weights = [...new Set(item.sets.flatMap((set) => set.weightKg === null ? [] : [set.weightKg]))];
   const panelId = `configure-${item.exercise.id}`;
 
   function applyToSets(values: { reps?: number; weightKg?: number | null }) {
+    setUndoSets(undefined);
     onChange({ ...item, sets: item.sets.map((set) => ({ ...set, ...values })) });
   }
 
   function changeSetCount(count: number) {
+    setUndoSets(undefined);
     onChange({
       ...item,
       sets: count <= item.sets.length ? item.sets.slice(0, count)
@@ -42,15 +46,24 @@ function ExerciseCard({ item, settings, expanded, onExpand, onChange, onRemove, 
   }
 
   function editSet(id: string, changes: Partial<Pick<ExerciseSet, "reps" | "weightKg">>) {
+    setUndoSets(undefined);
     onChange({ ...item, sets: item.sets.map((set) => set.id === id ? { ...set, ...changes } : set) });
   }
 
   function makeUniform() {
-    if (!uniform && !window.confirm("Applicare a tutte le serie le ripetizioni e il carico della prima serie?")) return;
-    if (!uniform) applyToSets({ reps: first.reps, weightKg: first.weightKg });
+    if (!uniform) {
+      setUndoSets(item.sets.map((set) => ({ ...set })));
+      onChange({ ...item, sets: item.sets.map((set) => ({ ...set, reps: first.reps, weightKg: first.weightKg })) });
+    }
     setAdvanced(false);
     setPanel(null);
   }
+
+  useEffect(() => {
+    if (!undoSets) return;
+    const timeout = window.setTimeout(() => setUndoSets(undefined), 6000);
+    return () => window.clearTimeout(timeout);
+  }, [undoSets]);
 
   const row = (
     <>
@@ -87,6 +100,10 @@ function ExerciseCard({ item, settings, expanded, onExpand, onChange, onRemove, 
       </div>
       {expanded && (
         <div id={panelId} className="space-y-3 px-3 pb-3">
+          {undoSets && <ExerciseRemovalNotice message="Serie uniformate" onUndo={() => {
+            onChange({ ...item, sets: undoSets.map((set) => ({ ...set })) });
+            setUndoSets(undefined);
+          }} />}
           <div className="grid grid-cols-2 gap-3">
             <NumericStepper label="Serie" value={item.sets.length} minimum={1} maximum={999}
               onCommit={(count) => { if (count !== null) changeSetCount(count); }}
