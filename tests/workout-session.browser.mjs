@@ -159,15 +159,6 @@ async function dragBottomSheet(page, sheet, distance) {
   return top;
 }
 
-function bottomSheetColors(sheet) {
-  return sheet.evaluate((element) => {
-    const surface = getComputedStyle(element);
-    const card = element.querySelector("a");
-    return [surface.backgroundColor, surface.borderTopColor, surface.color,
-      getComputedStyle(card).backgroundColor, getComputedStyle(card.querySelector("svg")).color];
-  });
-}
-
 function databaseSnapshot(page) {
   return page.evaluate(async () => {
     const open = indexedDB.open("Workouts");
@@ -1127,7 +1118,7 @@ for (const engine of [chromium, webkit]) {
     }
   });
 
-  test(`${engine.name()} · recupero e anticipo dalla Home nel giorno di riposo`, async () => {
+  test(`${engine.name()} · sessione libera offline dalla Home nel giorno di riposo`, async () => {
     const browser = await engine.launch();
     try {
       const page = await browser.newPage({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, timezoneId: "Europe/Rome" });
@@ -1165,7 +1156,7 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await title.innerText(), "Oggi si\nrecupera");
       await page.locator('[data-home-backdrop] img[src="/images/man-sitting.jpg"]').waitFor();
       const subtitle = await page.getByText("Il recupero è parte dell'allenamento.", { exact: true }).boundingBox();
-      const restAction = page.getByRole("button", { name: "Allenati comunque" });
+      const restAction = page.getByRole("link", { name: "Allenati comunque" });
       const actionBox = await restAction.boundingBox();
       assert.equal(actionBox.height, 44);
       assert.equal(actionBox.y - subtitle.y - subtitle.height, 32);
@@ -1175,69 +1166,44 @@ for (const engine of [chromium, webkit]) {
       const createSheet = page.getByRole("dialog", { name: "Cosa vuoi fare?" });
       await createMenu.click();
       await createSheet.waitFor();
-      const createColors = await bottomSheetColors(createSheet);
       await dragBottomSheet(page, createSheet, 112);
       await createSheet.waitFor({ state: "hidden" });
       await createMenu.and(page.locator(":focus")).waitFor();
 
-      const sheet = page.getByRole("dialog", { name: "Allenati comunque" });
-      const recover = sheet.getByRole("link", { name: /^Recupera allenamento/ });
-      const advance = sheet.getByRole("link", { name: /^Anticipa allenamento/ });
       await restAction.click();
-      await recover.waitFor();
-      await advance.waitFor();
-      assert.deepEqual(await bottomSheetColors(sheet), createColors);
-      assert.equal(await sheet.getByRole("button", { name: "Chiudi", exact: true }).count(), 0);
-      const top = await dragBottomSheet(page, sheet, 32);
-      await page.waitForFunction((expectedTop) => Math.abs(document.querySelector('[role="dialog"]')?.getBoundingClientRect().y - expectedTop) < 1, top);
-      await dragBottomSheet(page, sheet, 112);
-      await sheet.waitFor({ state: "hidden" });
-      await restAction.and(page.locator(":focus")).waitFor();
-      await restAction.click();
-      await recover.click();
-
-      const chooseWorkout = page.getByRole("button", { name: "Scegli sessione per Allenamento A" });
-      const start = page.getByRole("button", { name: "Inizia allenamento" });
-      await chooseWorkout.click();
-      const recoveryDate = page.getByRole("radio", { name: /Recupero.*23 novembre/ });
-      await recoveryDate.waitFor();
-      assert.equal(await page.getByRole("radio").count(), 1);
-      assert.equal(await start.isDisabled(), true);
-      await recoveryDate.check();
-      await start.click();
+      await page.waitForURL(base + "workouts/start?tipo=libera");
+      await page.reload();
+      await page.getByRole("heading", { name: "Sessione libera" }).waitFor();
+      assert.equal(await page.getByRole("dialog").count(), 0);
+      assert.equal(await page.getByRole("radio").count(), 0);
+      assert.equal(await page.getByText("Senza esercizi", { exact: true }).count(), 0);
+      await page.getByRole("button", { name: "Avvia sessione libera per Allenamento A" }).click();
       await page.getByRole("heading", { name: "Affondi prova" }).waitFor();
-      const recoveryUrl = page.url();
-      assert.deepEqual((await savedSessionState(page))[0].filter(({ status }) => status === "in_progress").map(({ scheduledDate }) => scheduledDate), ["2026-11-23"]);
+      const sessionUrl = page.url();
+      const [sessions] = await savedSessionState(page);
+      assert.equal(sessions.length, 2);
+      const freeSession = sessions.find(({ status }) => status === "in_progress");
+      assert.equal(freeSession.workoutId, "rest-workout");
+      assert.equal(freeSession.scheduledDate, undefined);
 
       await page.getByRole("link", { name: "Torna indietro" }).click();
       await page.getByRole("button", { name: "Riprendi sessione" }).click();
-      await page.waitForURL(recoveryUrl);
+      await page.waitForURL(sessionUrl);
       await page.getByRole("button", { name: "Azioni allenamento" }).click();
       await page.getByRole("menuitem", { name: "Termina allenamento" }).click();
       await page.getByRole("button", { name: "Termina comunque" }).click();
       await page.getByText("Sessione terminata").waitFor();
+      const [completed] = await savedSessionState(page);
+      assert.equal(completed.find(({ id }) => id === freeSession.id).status, "completed");
+      assert.deepEqual(completed.filter(({ scheduledDate }) => scheduledDate).map(({ scheduledDate }) => scheduledDate), ["2026-11-24"]);
 
       await page.getByRole("link", { name: "Torna indietro" }).click();
-      await restAction.click();
-      await sheet.getByText("Nessun allenamento da recuperare questa settimana.").waitFor();
-      assert.equal(await recover.count(), 0);
-      await advance.click();
-      await chooseWorkout.waitFor();
-      assert.equal(await page.getByText("Senza esercizi", { exact: true }).count(), 0);
-      await chooseWorkout.click();
-      const advanceDate = page.getByRole("radio", { name: /Anticipo.*26 novembre/ });
-      await advanceDate.waitFor();
-      assert.equal(await page.getByRole("radio").count(), 1);
-      await advanceDate.check();
-      await start.click();
-      await page.getByRole("heading", { name: "Affondi prova" }).waitFor();
-
-      const [sessions] = await savedSessionState(page);
-      assert.equal(sessions.length, 3);
-      assert.deepEqual(sessions.filter(({ status }) => status === "in_progress").map(({ scheduledDate }) => scheduledDate), ["2026-11-26"]);
-      assert.equal(sessions.find(({ scheduledDate }) => scheduledDate === "2026-11-23").status, "completed");
-      await page.getByRole("link", { name: "Torna indietro" }).click();
-      await page.getByRole("button", { name: "Riprendi sessione" }).waitFor();
+      await createMenu.click();
+      await createSheet.getByRole("link", { name: /^Avvia allenamento/ }).click();
+      await page.getByRole("button", { name: "Scegli sessione per Allenamento A" }).click();
+      assert.equal(await page.getByRole("radio", { name: /Sessione libera/ }).isChecked(), true);
+      await page.getByRole("radio", { name: /Recupero.*23 novembre/ }).waitFor();
+      await page.getByRole("radio", { name: /Anticipo.*26 novembre/ }).waitFor();
     } finally {
       await browser.close();
     }
