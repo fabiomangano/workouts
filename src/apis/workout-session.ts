@@ -154,6 +154,10 @@ export const workoutSessionApi = {
     return db.workoutSessions.where("status").equals(status).toArray();
   },
 
+  async hasCompletedSessions(): Promise<boolean> {
+    return (await db.workoutSessions.where("status").equals("completed").count()) > 0;
+  },
+
   getInProgress(): Promise<WorkoutSession | undefined> {
     return db.workoutSessions.where("status").equals("in_progress").first();
   },

@@ -1,37 +1,18 @@
 
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import {
-  ArrowDown,
-  ArrowUp,
-  CalendarDays,
-  ChevronRight,
-  Dumbbell,
-  Pencil,
-  Plus,
-} from "lucide-react";
+import { useParams } from "react-router-dom";
+import { Pencil, Plus } from "lucide-react";
 
 import { exerciseApi } from "../../apis/exercise";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 import { workoutApi } from "../../apis/workout";
 import { Button } from "../../components/shared/Button";
-import { EmptyState } from "../../components/shared/EmptyState";
+import { WorkoutDetailContent } from "../../components/shared/WorkoutDetailContent";
 import type {
   Exercise,
   ExerciseConfiguration,
   Workout as WorkoutEntity,
 } from "../../db";
-
-const WEEKDAYS = [
-  "",
-  "Lunedì",
-  "Martedì",
-  "Mercoledì",
-  "Giovedì",
-  "Venerdì",
-  "Sabato",
-  "Domenica",
-];
 
 interface ConfiguredExercise {
   configuration: ExerciseConfiguration;
@@ -192,161 +173,30 @@ export function Workout() {
     );
   }
 
-  const formattedWeekdays =
-    workout.weekdays.length > 0
-      ? [...workout.weekdays]
-        .sort((a, b) => a - b)
-        .map((day) => WEEKDAYS[day])
-        .join(" · ")
-      : "Nessun giorno programmato";
-
   const workoutBaseUrl =
     `/workout-plans/${workout.planId}/workouts/${workout.id}`;
 
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6 px-4 pb-4 text-text-primary">
-      {/* General information */}
-      <section className="space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="break-words text-xl font-bold">
-              {workout.name}
-            </h1>
-
-            <p className="mt-2 text-sm text-text-secondary">
-              Allenamento programmato
-            </p>
-          </div>
-
-          <Button
-            variant="header-action"
-            to={`${workoutBaseUrl}/edit`}
-            aria-label="Modifica allenamento"
-          >
-            <Pencil aria-hidden="true" />
-            Modifica
-          </Button>
-        </div>
-
-        <div className="rounded-card border border-border-subtle bg-surface p-4">
-          <div className="flex items-start gap-3">
-            <CalendarDays
-              size={20}
-              aria-hidden="true"
-              className="mt-0.5 shrink-0 text-primary"
-            />
-
-            <div className="min-w-0 space-y-1">
-              <p className="text-sm font-medium">
-                Giorni programmati
-              </p>
-
-              <p className="text-sm leading-relaxed text-text-secondary">
-                {formattedWeekdays}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Exercises */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">
-            Esercizi
-          </h2>
-
-          <Button
-            variant="header-action"
-            to={`${workoutBaseUrl}/exercises/new`}
-          >
-            <Plus aria-hidden="true" />
-            Aggiungi
-          </Button>
-        </div>
-
-        {exercises.length === 0 ? (
-          <EmptyState layout="inline" icon={<Dumbbell aria-hidden="true" />} title="Nessun esercizio"
-            description="Aggiungi gli esercizi dal catalogo per configurare serie, ripetizioni, carichi e recuperi." />
-        ) : (
-          <div className="space-y-3">
-            {exercises.map(
-              ({ configuration, exercise }, index) => (
-                <div
-                  key={configuration.id}
-                  className="flex min-w-0 items-center gap-2 rounded-card border border-border-subtle bg-surface p-3"
-                >
-                  <div className="flex shrink-0 flex-col gap-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        moveExercise(configuration.id, -1)
-                      }
-                      disabled={index === 0 || isReordering}
-                      aria-label={`Sposta ${exercise.name} in alto`}
-                      className="flex h-10 w-10 items-center justify-center rounded-control border border-border-subtle disabled:opacity-30"
-                    >
-                      <ArrowUp size={18} aria-hidden="true" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        moveExercise(configuration.id, 1)
-                      }
-                      disabled={
-                        index === exercises.length - 1 ||
-                        isReordering
-                      }
-                      aria-label={`Sposta ${exercise.name} in basso`}
-                      className="flex h-10 w-10 items-center justify-center rounded-control border border-border-subtle disabled:opacity-30"
-                    >
-                      <ArrowDown size={18} aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  <Link
-                    to={`${workoutBaseUrl}/exercises/${configuration.id}/edit`}
-                    className="flex min-w-0 flex-1 items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="break-words font-semibold">
-                        {exercise.name}
-                        {exercise.isArchived && <span className="block text-xs text-text-secondary">Non più nel catalogo</span>}
-                      </p>
-
-                      <p className="mt-2 text-sm text-text-secondary">
-                        {configuration.sets.length} serie
-                        {" · "}
-                        {configuration.restSeconds}s recupero
-                      </p>
-
-                      <p className="mt-1 break-words text-xs text-text-secondary">
-                        {configuration.sets
-                          .map(
-                            (set) =>
-                              `${set.reps} rip. × ${set.weightKg === null
-                                ? "—"
-                                : `${set.weightKg} kg`
-                              }`,
-                          )
-                          .join(" · ")}
-                      </p>
-                    </div>
-
-                    <ChevronRight
-                      size={20}
-                      aria-hidden="true"
-                      className="shrink-0 text-text-secondary"
-                    />
-                  </Link>
-                </div>
-              ),
-            )}
-          </div>
-        )}
-      </section>
-
+    <>
+      <WorkoutDetailContent name={workout.name} weekdays={workout.weekdays}
+        exercises={exercises.map(({ configuration, exercise }) => ({
+          id: configuration.id,
+          name: exercise.name,
+          isArchived: exercise.isArchived,
+          sets: configuration.sets,
+          restSeconds: configuration.restSeconds,
+          notes: configuration.notes ?? "",
+        }))}
+        workoutAction={<Button variant="header-action" to={`${workoutBaseUrl}/edit`} aria-label="Modifica allenamento">
+          <Pencil aria-hidden="true" />Modifica
+        </Button>}
+        exerciseAction={<Button variant="header-action" to={`${workoutBaseUrl}/exercises/new`}>
+          <Plus aria-hidden="true" />Aggiungi
+        </Button>}
+        emptyDescription="Aggiungi gli esercizi dal catalogo per configurare serie, ripetizioni, carichi e recuperi."
+        exerciseHref={(exercise) => `${workoutBaseUrl}/exercises/${exercise.id}/edit`}
+        onMoveExercise={(configurationId, direction) => void moveExercise(configurationId, direction)}
+        reordering={isReordering} />
       {error && (
         <p
           role="alert"
@@ -355,6 +205,6 @@ export function Workout() {
           {error}
         </p>
       )}
-    </div>
+    </>
   );
 }

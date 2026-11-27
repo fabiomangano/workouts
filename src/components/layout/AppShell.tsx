@@ -3,6 +3,7 @@ import { Button } from "../shared/Button";
 import { FormViewport } from "./FormViewport";
 import { useLiveQuery } from "dexie-react-hooks";
 import { workoutPlanApi } from "../../apis/workout-plan";
+import { workoutSessionApi } from "../../apis/workout-session";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { matchPath, Outlet, useLocation } from "react-router-dom";
 
@@ -189,6 +190,11 @@ export function AppShell() {
     [isWorkoutPlans],
     false,
   );
+  const hasCompletedSessions = useLiveQuery(
+    async () => isSessions && (await workoutSessionApi.hasCompletedSessions().catch(() => false)),
+    [isSessions],
+    false,
+  );
 
   const showSettings =
     showNavigation &&
@@ -208,7 +214,7 @@ export function AppShell() {
         )}
         {!isActiveSession && <AppHeader
           title={currentPage.title}
-          actions={isSessions && (
+          actions={isSessions && hasCompletedSessions && (
             <Button variant="ghost" to={calendarView ? "/sessions" : "/sessions?vista=calendario"}
               aria-label={calendarView ? "Mostra storico" : "Mostra calendario"} className="size-11">
               {calendarView ? <List size={20} aria-hidden="true" /> : <CalendarDays size={20} aria-hidden="true" />}

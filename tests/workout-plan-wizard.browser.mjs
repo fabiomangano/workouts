@@ -196,12 +196,23 @@ for (const engine of [chromium, webkit]) {
     try {
       const page = await browser.newPage({ viewport: { width: 390, height: 700 }, isMobile: true, hasTouch: true });
       await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      const empty = page.getByRole("heading", { name: "Nessuna sessione" });
+      const showCalendar = page.getByRole("link", { name: "Mostra calendario" });
+      const showHistory = page.getByRole("link", { name: "Mostra storico" });
+      const calendar = page.getByRole("region", { name: "Calendario delle sessioni" });
       await page.goto(base + "sessions");
-      await page.getByRole("heading", { name: "Nessuna sessione" }).waitFor();
+      await empty.waitFor();
+      assert.equal(await showCalendar.count(), 0);
+      assert.equal(await page.getByRole("link", { name: "Vai alla Home" }).count(), 0);
       assert.equal(await page.getByText("Nessuna scheda attiva").count(), 0);
+
+      await page.goto(base + "sessions?vista=calendario");
+      await empty.waitFor();
+      assert.equal(await calendar.count(), 0);
+      assert.equal(await showHistory.count(), 0);
       await page.getByRole("button", { name: "Apri menu creazione" }).click();
       await page.getByRole("link", { name: /^Avvia allenamento/ }).click();
-      await page.getByRole("link", { name: /^Nessuna scheda attiva/ }).waitFor();
+      await page.getByRole("heading", { name: "Nessuna scheda attiva" }).waitFor();
 
       await page.evaluate(async () => {
         const { db } = await import("/src/db/database.ts");
@@ -218,12 +229,19 @@ for (const engine of [chromium, webkit]) {
       const card = page.getByRole("link", { name: /^Allenamento storico/ });
       await card.waitFor();
       assert.match(await card.textContent(), /30 min/);
-      await page.getByRole("link", { name: "Mostra calendario" }).click();
-      const calendar = page.getByRole("region", { name: "Calendario delle sessioni" });
+      await showCalendar.click();
       await calendar.getByRole("button", { name: /sessioni completate/ }).first().click();
       await card.waitFor();
-      await page.getByRole("link", { name: "Mostra storico" }).click();
+      await showHistory.click();
       await page.getByRole("heading", { name: "Storico", exact: true }).waitFor();
+
+      await showCalendar.click();
+      await calendar.getByRole("button", { name: /sessioni completate/ }).first().click();
+      await page.getByRole("button", { name: "Elimina sessione Allenamento storico" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Elimina sessione", exact: true }).click();
+      await empty.waitFor();
+      await showHistory.waitFor({ state: "hidden" });
+      assert.equal(await calendar.count(), 0);
     } finally {
       await browser.close();
     }

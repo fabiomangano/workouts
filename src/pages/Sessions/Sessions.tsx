@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, Trash2 } from "lucide-react";
+import { CalendarDays, Trash2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { workoutSessionApi } from "../../apis/workout-session";
 import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
@@ -103,10 +103,9 @@ export function Sessions() {
   if (error) return <p role="alert" className="px-4 py-6 text-sm text-danger">Impossibile caricare lo storico delle sessioni.</p>;
   if (!history) return null;
 
-  if (!calendar && history.sessions.length === 0) {
+  if (history.sessions.length === 0) {
     return <EmptyState icon={<CalendarDays size={44} aria-hidden="true" />} title="Nessuna sessione"
-      description="I tuoi allenamenti completati appariranno qui."
-      action={{ label: "Vai alla Home", icon: <ArrowRight size={16} aria-hidden="true" />, to: "/" }} />;
+      description="I tuoi allenamenti completati appariranno qui." />;
   }
 
   const today = new Date();
