@@ -4,7 +4,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../components/shared/Button";
 import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { WorkoutPlanOverview, type WorkoutOverviewItem } from "../../components/shared/WorkoutPlanOverview";
-import { planAddClass, planPrimaryClass, planSecondaryClass } from "../../components/shared/workout-plan-styles";
+import { planAddClass, planPrimaryClass } from "../../components/shared/workout-plan-styles";
 import { exerciseApi } from "../../apis/exercise";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 import { workoutPlanApi } from "../../apis/workout-plan";
@@ -68,9 +68,9 @@ export function WorkoutPlan() {
         id: workout.id,
         name: workout.name,
         weekdays: workout.weekdays,
-        exercises: configurationsByWorkout[index].map(({ id, exerciseId, sets }) => ({
+        exercises: configurationsByWorkout[index].map(({ id, exerciseId }) => ({
           id, name: exercises.get(exerciseId)?.name ?? "Esercizio non disponibile",
-          isArchived: exercises.get(exerciseId)?.isArchived, reps: sets.map((set) => set.reps),
+          isArchived: exercises.get(exerciseId)?.isArchived,
         })),
       })),
     };
@@ -190,11 +190,7 @@ export function WorkoutPlan() {
             <Pencil aria-hidden="true" />Modifica
           </Button>
         }
-        workoutActions={({ id, name }) => (
-          <Link to={`/workout-plans/${plan.id}/workouts/${id}/configure`} aria-label={`Modifica ${name}`} className={planSecondaryClass}>
-            <Pencil size={16} aria-hidden="true" />Modifica
-          </Link>
-        )}
+        onWorkoutClick={({ id }) => navigate(`/workout-plans/${plan.id}/workouts/${id}/configure`)}
         removeWorkout={(workout) => setPendingDelete(workout)}
         removingWorkoutId={deletingWorkoutId ?? undefined}
         addAction={

@@ -1,7 +1,7 @@
 import { WeekdayChips } from "./WeekdayChips";
-import { CalendarDays, ChevronDown, ClipboardList, Dumbbell, Target, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronRight, ClipboardList, Dumbbell, Target, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
-import { planIconClass, workoutRowClass } from "./workout-plan-styles";
+import { workoutRowClass } from "./workout-plan-styles";
 import { daysLabel, workoutPlanGoalLabels, type WorkoutPlanGoal } from "../../constants/workout-plan";
 import { EmptyState } from "./EmptyState";
 
@@ -67,57 +67,36 @@ export interface WorkoutOverviewItem {
   id: string;
   name: string;
   weekdays: number[];
-  exercises: { id: string; name: string; isArchived?: boolean; reps: number[] }[];
+  exercises: { id: string; name: string; isArchived?: boolean }[];
 }
 
 const workoutCardClass = "group rounded-card border border-border-subtle bg-surface";
-const workoutHeadingClass = `${workoutRowClass} py-3`;
 
-function WorkoutOverviewCard({ workout, actions, onRemove, removing, removeDisabled }: {
+function WorkoutOverviewCard({ workout, onOpen, onRemove, removing, removeDisabled }: {
   workout: WorkoutOverviewItem;
-  actions?: ReactNode;
+  onOpen: () => void;
   onRemove?: () => void;
   removing: boolean;
   removeDisabled: boolean;
 }) {
   return (
-    <div className="relative">
-      <details className={workoutCardClass}>
-        <summary className={`${workoutHeadingClass} cursor-pointer list-none [&::-webkit-details-marker]:hidden ${onRemove ? "pr-14" : ""}`}>
-          <WorkoutRowText name={workout.name} days={workout.weekdays} exerciseCount={workout.exercises.length} />
-          <ChevronDown size={18} className="shrink-0 text-text-secondary group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <div className="border-t border-border-subtle px-3 py-2">
-          {workout.exercises.length === 0 && <EmptyState layout="inline" icon={<Dumbbell aria-hidden="true" />}
-            title="Nessun esercizio" description="Aggiungi esercizi per completare questo allenamento." />}
-          <ol role="list" className="space-y-2 text-sm text-text-secondary">
-            {workout.exercises.map(({ id, name, reps, isArchived }) => {
-              const repetitions = reps.every((rep) => rep === reps[0]) ? reps[0] : reps.join("/");
-              return (
-                <li key={id} className="min-w-0 overflow-x-auto">
-                  <div className="flex w-max min-w-full items-center justify-between gap-2 leading-5 whitespace-nowrap">
-                    <span>{name}</span>
-                    <span className="text-xs leading-5 tabular-nums">{reps.length} serie · {repetitions} rip.</span>
-                  </div>
-                  {isArchived && <p className="text-xs text-text-secondary">Non più nel catalogo</p>}
-                </li>
-              );
-            })}
-          </ol>
-          {actions && <div className="mt-2 flex flex-wrap justify-between gap-2">{actions}</div>}
-        </div>
-      </details>
+    <article className={`${workoutCardClass} relative`}>
+      <button type="button" aria-label={`Apri allenamento ${workout.name}`} onClick={onOpen}
+        className={`${workoutRowClass} min-h-16 w-full rounded-card pr-14 transition-colors hover:bg-surface-elevated motion-reduce:transition-none`}>
+        <WorkoutRowText name={workout.name} days={workout.weekdays} exerciseCount={workout.exercises.length} />
+        <ChevronRight size={20} className="shrink-0 text-text-secondary" aria-hidden="true" />
+      </button>
       {onRemove && (
         <button type="button" aria-label={`Elimina ${workout.name}`} disabled={removeDisabled} onClick={onRemove}
-          className={`${planIconClass} absolute top-3 right-2 text-text-secondary hover:text-danger`}>
+          className="absolute top-2 right-2 grid size-11 shrink-0 place-items-center rounded-control text-text-secondary transition-colors hover:text-danger focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 motion-reduce:transition-none">
           <Trash2 size={18} aria-hidden="true" className={removing ? "animate-pulse" : undefined} />
         </button>
       )}
-    </div>
+    </article>
   );
 }
 
-export function WorkoutPlanOverview({ name, goal, duration, timing, active, workouts, editAction, addAction, workoutActions, removeWorkout, removingWorkoutId }: {
+export function WorkoutPlanOverview({ name, goal, duration, timing, active, workouts, editAction, addAction, onWorkoutClick, removeWorkout, removingWorkoutId }: {
   name: string;
   goal?: WorkoutPlanGoal | null;
   duration: number | null;
@@ -126,13 +105,13 @@ export function WorkoutPlanOverview({ name, goal, duration, timing, active, work
   workouts: WorkoutOverviewItem[];
   editAction?: ReactNode;
   addAction?: ReactNode;
-  workoutActions?: (workout: WorkoutOverviewItem) => ReactNode;
+  onWorkoutClick: (workout: WorkoutOverviewItem) => void;
   removeWorkout?: (workout: WorkoutOverviewItem) => void;
   removingWorkoutId?: string;
 }) {
   return (
-    <div className="space-y-4">
-      <section className="space-y-2 rounded-card border border-border-subtle bg-surface p-4">
+    <div className="space-y-3">
+      <section className="space-y-2 rounded-card border border-border-subtle bg-surface p-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h2 className="min-w-0 break-words text-lg leading-tight font-semibold">{name}</h2>
@@ -145,12 +124,12 @@ export function WorkoutPlanOverview({ name, goal, duration, timing, active, work
           <WeeklySchedule days={workouts.flatMap((workout) => workout.weekdays)} />
         </div>
       </section>
-      <section aria-label="Allenamenti configurati" className="space-y-3">
+      <section aria-label="Allenamenti configurati" className="space-y-2">
         <WorkoutListHeading count={workouts.length} />
         {workouts.length === 0 && <EmptyState layout="inline" icon={<ClipboardList aria-hidden="true" />}
           title="Nessun allenamento" description="Aggiungi il primo allenamento alla scheda." />}
         {workouts.map((workout) => (
-          <WorkoutOverviewCard key={workout.id} workout={workout} actions={workoutActions?.(workout)}
+          <WorkoutOverviewCard key={workout.id} workout={workout} onOpen={() => onWorkoutClick(workout)}
             onRemove={removeWorkout ? () => removeWorkout(workout) : undefined}
             removing={removingWorkoutId === workout.id} removeDisabled={Boolean(removingWorkoutId)} />
         ))}

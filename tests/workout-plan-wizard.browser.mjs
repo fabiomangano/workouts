@@ -439,19 +439,26 @@ for (const engine of [chromium, webkit]) {
       await selectExercise();
       await button("Completa allenamento").click();
 
-      await page.locator("summary").filter({ hasText: "Allenamento 2" }).click();
-      await button("Modifica Allenamento 2").click();
+      await button("Apri allenamento Allenamento 2").click();
+      await heading("Configura esercizi").waitFor();
+      await button("Torna indietro").click();
+      await heading("Riepilogo scheda").waitFor();
+      await button("Apri allenamento Allenamento 2").click();
+      await button("Aggiungi esercizi").click();
+      await heading("Seleziona esercizi").waitFor();
+      await button("Torna indietro").click();
+      await heading("Configura esercizi").waitFor();
+      await button("Modifica nome e giorni dell’allenamento").click();
       await page.getByLabel("Nome", { exact: true }).fill("Senza giorni");
       await next();
-      assert.equal(await button("Configura esercizi").isEnabled(), true);
-      await button("Configura esercizi").click();
+      await heading("Configura esercizi").waitFor();
       await button("Completa allenamento").click();
       await button("Elimina Senza giorni").click();
-      assert.equal(await page.locator("summary").count(), 1);
+      assert.equal(await page.getByRole("button", { name: /^Apri allenamento / }).count(), 1);
       assert.deepEqual(await counts(page), [0, 0, 0]);
 
-      page.once("dialog", (dialog) => dialog.dismiss());
       await page.evaluate(() => window.history.back());
+      await button("Continua a modificare").click();
       await heading("Riepilogo scheda").waitFor();
       assert.deepEqual(await counts(page), [0, 0, 0]);
 
@@ -496,22 +503,31 @@ for (const engine of [chromium, webkit]) {
       assert.deepEqual(dates, { before: undefined, first: "2026-03-29", after: "2026-03-29" });
       await page.getByRole("link", { name: "Chiudi", exact: true }).click();
       await page.getByRole("link", { name: /Scheda prova/ }).click();
-      await button("Elimina Allenamento 1").waitFor();
-      await page.locator("summary").filter({ hasText: "Allenamento 1" }).click();
-      await page.getByText("Affondi", { exact: true }).waitFor();
-      assert.equal(await page.getByRole("link", { name: "Dettaglio Allenamento 1" }).count(), 0);
-      const editWorkout = page.getByRole("link", { name: "Modifica Allenamento 1" });
-      assert.match(await editWorkout.getAttribute("href"), /\/workouts\/[^/]+\/configure$/);
+      await heading("Dettaglio scheda").waitFor();
       const persistedPlanUrl = page.url();
-      await editWorkout.click();
+      await button("Apri allenamento Allenamento 1").click();
+      await page.waitForURL(/\/workouts\/[^/]+\/configure$/);
       await heading("Configura esercizi").waitFor();
+      await button("Torna indietro").click();
+      await page.waitForURL(persistedPlanUrl);
+      await button("Apri allenamento Allenamento 1").click();
+      await page.waitForURL(/\/workouts\/[^/]+\/configure$/);
+      const configureUrl = page.url();
+      await page.getByRole("link", { name: "Modifica nome e giorni dell’allenamento" }).click();
+      await page.getByLabel("Nome allenamento").fill("Allenamento principale");
+      await button("Salva modifiche").click();
+      await page.waitForURL(configureUrl);
+      await heading("Allenamento principale").waitFor();
       await page.locator("button[aria-controls^=configure-]").filter({ hasText: "Affondi" }).click();
       await page.getByLabel("Ripetizioni serie 2").fill("13");
       await page.getByLabel("Ripetizioni serie 2").press("Enter");
       await button("Salva modifiche").click();
       await page.waitForURL(persistedPlanUrl);
-      await page.locator("summary").filter({ hasText: "Allenamento 1" }).click();
-      await page.getByText(/10\/13\/10 rip\./).waitFor();
+      await button("Apri allenamento Allenamento principale").click();
+      await page.locator("button[aria-controls^=configure-]").filter({ hasText: "Affondi" }).click();
+      assert.equal(await page.getByLabel("Ripetizioni serie 2").inputValue(), "13");
+      await button("Torna indietro").click();
+      await page.waitForURL(persistedPlanUrl);
       await page.getByRole("link", { name: "Modifica scheda", exact: true }).click();
       await page.getByLabel("Nome", { exact: true }).fill("Scheda prova modificata");
       await expectKeyboardLayout(page, page.getByLabel("Nome", { exact: true }));
@@ -532,20 +548,16 @@ for (const engine of [chromium, webkit]) {
       await page.goto(base + "workout-plans");
       await page.getByRole("link", { name: "Nuova", exact: true }).click();
       await page.getByLabel("Nome scheda").fill("Da scartare");
-      page.once("dialog", (dialog) => dialog.accept());
       await page.evaluate(() => window.history.back());
+      await button("Abbandona scheda").click();
       await page.waitForURL(base + "workout-plans");
       assert.deepEqual(await counts(page), [1, 1, 1]);
 
       await page.getByRole("link", { name: "Nuova", exact: true }).click();
       await page.getByLabel("Nome scheda").fill("Da chiudere");
-      const dialogs = [];
-      const recordDialog = (dialog) => { dialogs.push(dialog.type()); return dialog.accept(); };
-      page.on("dialog", recordDialog);
       await page.getByRole("link", { name: "Chiudi", exact: true }).click();
+      await button("Abbandona scheda").click();
       await page.waitForURL(base + "workout-plans");
-      page.off("dialog", recordDialog);
-      assert.deepEqual(dialogs, []);
       assert.deepEqual(await counts(page), [1, 1, 1]);
 
       await page.getByRole("link", { name: "Nuova", exact: true }).click();
@@ -564,6 +576,9 @@ for (const engine of [chromium, webkit]) {
       assert.equal(page.url(), base + "workout-plans/new");
       assert.equal(await page.getByRole("link", { name: "Torna alla Home" }).count(), 1);
       assert.deepEqual(await counts(page), [2, 2, 2]);
+      await button("Apri allenamento Allenamento 1").click();
+      await page.waitForURL(/\/workouts\/[^/]+\/configure$/);
+      await heading("Configura esercizi").waitFor();
       const existing = await page.evaluate(async () => {
         const { db } = await import("/src/db/database.ts");
         const workout = await db.workouts.toCollection().first();

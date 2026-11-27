@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
-import { TriangleAlert } from "lucide-react";
-import { Link, useBlocker, useLocation } from "react-router-dom";
+import { Pencil, TriangleAlert } from "lucide-react";
+import { Link, useBlocker, useLocation, useNavigate } from "react-router-dom";
 import { FormViewport } from "../../components/layout/FormViewport";
 import { AppHeader } from "../../components/layout/AppHeader";
 import { DEFAULT_SETTINGS, settingsApi } from "../../apis/settings";
 import { suggestPlanName, workoutPlanApi } from "../../apis/workout-plan";
+import { workoutApi } from "../../apis/workout";
 import type { AppSettings, Exercise, WorkoutPlan } from "../../db";
 import type { Duration, WorkoutPlanGoal } from "../../constants/workout-plan";
 import { ActivationSheet } from "../../components/shared/ActivationSheet";
+import { Button } from "../../components/shared/Button";
 import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
 import { PlanDetailsStep, WorkoutDetailsStep } from "./DetailsSteps";
@@ -41,6 +43,7 @@ function nextWorkout(workouts: DraftWorkout[]): DraftWorkout {
 
 export default function WorkoutPlanWizard() {
   const { state } = useLocation();
+  const navigate = useNavigate();
   const returnTo: unknown = state?.returnTo;
   const origin = typeof returnTo === "string" && returnTo.startsWith("/") &&
     !returnTo.startsWith("//") && !returnTo.includes("\\") &&
@@ -60,7 +63,9 @@ export default function WorkoutPlanWizard() {
   const [working, setWorking] = useState<Record<string, DraftWorkout>>({});
   const [currentId, setCurrentId] = useState<string>();
   const [planFromSummary, setPlanFromSummary] = useState(false);
-  const [workoutFromSummary, setWorkoutFromSummary] = useState(false);
+  const [workoutReturnStep, setWorkoutReturnStep] = useState<"plan" | "summary">("plan");
+  const [editingFromSummary, setEditingFromSummary] = useState(false);
+  const [selectionReturnStep, setSelectionReturnStep] = useState<"workout" | "configuration">("workout");
   const [savedPlan, setSavedPlan] = useState<WorkoutPlan>();
   const [showActivation, setShowActivation] = useState(false);
   const [activationCheck, setActivationCheck] = useState<{ name?: string; error?: string }>();
@@ -74,6 +79,7 @@ export default function WorkoutPlanWizard() {
   const lastBlock = useRef<ReturnType<typeof useBlocker>>(undefined);
   const content = useRef<HTMLElement>(null);
   const previousStep = useRef<Step>("plan");
+  const summaryScrollTop = useRef(0);
   const exerciseCache = useRef(new Map<string, DraftExercise[]>());
   const current = currentId ? working[currentId] : undefined;
   const daysAssigned = workouts.filter((workout) => workout.id !== currentId).flatMap((workout) => workout.weekdays);
@@ -107,13 +113,15 @@ export default function WorkoutPlanWizard() {
   }, [loadAttempt]);
 
   useEffect(() => {
-    if (previousStep.current === step) return;
-    previousStep.current = step;
+    const previous = previousStep.current;
+    if (previous === step) return;
     const page = content.current;
-    const scroller = page?.querySelector("[data-form-scroll]") ?? page;
-    scroller?.scrollTo(0, 0);
+    const scroller = page?.querySelector<HTMLElement>("[data-form-scroll]") ?? page;
+    const nextScroll = step === "summary" && previous === "configuration" && editingFromSummary ? summaryScrollTop.current : 0;
+    scroller?.scrollTo(0, nextScroll);
+    previousStep.current = step;
     content.current?.focus({ preventScroll: true });
-  }, [step]);
+  }, [step, editingFromSummary]);
 
   useEffect(() => {
     if (!showActivation) return;
@@ -133,16 +141,43 @@ export default function WorkoutPlanWizard() {
     setStep(next);
   }
 
-  function openWorkout(workout: DraftWorkout, fromSummary: boolean) {
+  function openWorkout(workout: DraftWorkout, returnStep: "plan" | "summary") {
     setWorking((existing) => existing[workout.id] ? existing : { ...existing, [workout.id]: workout });
     setCurrentId(workout.id);
-    setWorkoutFromSummary(fromSummary);
+    setWorkoutReturnStep(returnStep);
+    setEditingFromSummary(false);
+    setSelectionReturnStep("workout");
     go("workout");
   }
 
-  function openNewWorkout(fromSummary: boolean) {
+  function openNewWorkout(returnStep: "plan" | "summary") {
     const pending = Object.values(working).find((workout) => !workouts.some(({ id }) => id === workout.id));
-    openWorkout(pending ?? nextWorkout(workouts), fromSummary);
+    openWorkout(pending ?? nextWorkout(workouts), returnStep);
+  }
+
+  async function openWorkoutConfiguration(id: string) {
+    const order = workouts.findIndex((item) => item.id === id);
+    const workout = workouts[order];
+    if (!workout) return;
+
+    if (savedPlan) {
+      setError(undefined);
+      try {
+        const savedWorkouts = await workoutApi.getByPlanId(savedPlan.id);
+        const savedWorkout = savedWorkouts.find((item) => item.order === order && item.createdAt === savedPlan.createdAt);
+        if (!savedWorkout) throw new Error("Allenamento non trovato.");
+        await navigate(`/workout-plans/${savedPlan.id}/workouts/${savedWorkout.id}/configure`);
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : "Impossibile aprire l’allenamento.");
+      }
+      return;
+    }
+
+    if (!working[id]) setWorking((existing) => ({ ...existing, [id]: workout }));
+    summaryScrollTop.current = content.current?.scrollTop ?? 0;
+    setCurrentId(id);
+    setEditingFromSummary(true);
+    go("configuration");
   }
 
   function updateWorkout(changes: Partial<DraftWorkout>) {
@@ -189,15 +224,18 @@ export default function WorkoutPlanWizard() {
 
   function back() {
     switch (step) {
-      case "workout": go(workoutFromSummary ? "summary" : "plan"); break;
-      case "selection": go("workout"); break;
-      case "configuration": go("selection"); break;
+      case "workout": go(editingFromSummary ? "configuration" : workoutReturnStep); break;
+      case "selection": go(selectionReturnStep); break;
+      case "configuration":
+        if (!editingFromSummary) setSelectionReturnStep("workout");
+        go(editingFromSummary ? "summary" : "selection");
+        break;
       case "summary": {
         const last = workouts.at(-1);
         if (last) {
           setCurrentId(last.id);
-          // Back from the summary follows the wizard toward its first step.
-          setWorkoutFromSummary(false);
+          setWorkoutReturnStep("plan");
+          setEditingFromSummary(false);
           go("configuration");
         } else {
           setPlanFromSummary(false);
@@ -259,11 +297,12 @@ export default function WorkoutPlanWizard() {
         setPlanFromSummary(false);
         go("summary");
       } else {
-        if (current) openWorkout(current, false);
-        else openNewWorkout(false);
+        if (current) openWorkout(current, "plan");
+        else openNewWorkout("plan");
       }
     } else if (step === "workout") {
-      go("selection");
+      setSelectionReturnStep("workout");
+      go(editingFromSummary ? "configuration" : "selection");
     } else if (step === "selection") {
       if (current?.exercises.length) go("configuration");
     } else if (step === "configuration" && !reordering && current?.exercises.length) {
@@ -308,15 +347,23 @@ export default function WorkoutPlanWizard() {
                 onDay={(day) => updateWorkout({ weekdays: current.weekdays.includes(day) ? current.weekdays.filter((value) => value !== day) : [...current.weekdays, day].sort((a, b) => a - b) })} />}
               {(step === "selection" || step === "configuration") && current && (
                 <ExerciseEditorHeading name={workoutName(current)} weekdays={current.weekdays} reordering={reordering}
+                  editAction={step === "configuration" && editingFromSummary && !reordering && (
+                    <Button variant="header-action" onClick={() => go("workout")} aria-label="Modifica nome e giorni dell’allenamento">
+                      <Pencil aria-hidden="true" />
+                    </Button>
+                  )}
                   onReorder={step === "configuration" && (current.exercises.length > 1 || reordering)
                     ? () => setReordering((value) => !value) : undefined} />
               )}
               {step === "selection" && current && <ExerciseSelectionStep selected={current.exercises.map(({ exercise }) => exercise)} onSelect={selectExercise} />}
-              {step === "configuration" && current && <ExerciseConfigurationStep exercises={current.exercises} settings={settings} reordering={reordering} onRemove={removeExercise} onChange={updateExercises} onAdd={() => go("selection")} />}
+              {step === "configuration" && current && <ExerciseConfigurationStep exercises={current.exercises} settings={settings} reordering={reordering} onRemove={removeExercise} onChange={updateExercises} onAdd={() => {
+                setSelectionReturnStep("configuration");
+                go("selection");
+              }} />}
               {step === "summary" && <PlanSummaryStep name={savedPlan?.name ?? (name.trim() || suggestedName)} duration={durationWeeks} goal={goal} workouts={workouts} readOnly={Boolean(savedPlan)} active={savedPlan?.isActive}
                 onPlan={() => { setPlanFromSummary(true); go("plan"); }}
-                onAdd={() => openNewWorkout(true)}
-                onEdit={(id) => { const workout = workouts.find((item) => item.id === id); if (workout) openWorkout(workout, true); }}
+                onAdd={() => openNewWorkout("summary")}
+                onOpenWorkout={(id) => void openWorkoutConfiguration(id)}
                 onRemove={removeWorkout} />}
             </>
           )}

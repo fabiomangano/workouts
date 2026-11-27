@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { TriangleAlert } from "lucide-react";
+import { Pencil, TriangleAlert } from "lucide-react";
 import { useBlocker, useNavigate, useParams } from "react-router-dom";
 import { AppHeader } from "../../components/layout/AppHeader";
 import { FormViewport } from "../../components/layout/FormViewport";
+import { Button } from "../../components/shared/Button";
 import { planPrimaryClass } from "../../components/shared/workout-plan-styles";
 import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { exerciseApi } from "../../apis/exercise";
@@ -129,12 +130,22 @@ function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workout
   const title = selecting ? "Seleziona esercizi" : "Configura esercizi";
   return (
     <FormViewport className="mx-auto flex h-(--app-viewport-height) w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
-      <AppHeader title={title} closeTo={destination} onBack={selecting ? () => setSelecting(false) : undefined} navigationDisabled={saving} />
+      <AppHeader title={title} closeTo={destination} onBack={() => {
+        if (selecting) setSelecting(false);
+        else void navigate(destination, { replace: true });
+      }} navigationDisabled={saving} />
       <main ref={main} tabIndex={-1} data-form-scroll={selecting ? undefined : ""} inert={saving} aria-label={title}
         className={`min-h-0 flex-1 space-y-3 px-4 pt-2 outline-none ${selecting ? "flex flex-col" : "overflow-y-auto overscroll-contain pb-4"}`}>
         {loaded ? (
           <>
             <ExerciseEditorHeading name={loaded.workout.name} weekdays={loaded.workout.weekdays} reordering={reordering}
+              editAction={!selecting && !reordering && (
+                <Button variant="header-action" to={`${destination}/workouts/${loaded.workout.id}/edit`} replace
+                  state={{ returnTo: `${destination}/workouts/${loaded.workout.id}/configure` }}
+                  aria-label="Modifica nome e giorni dell’allenamento">
+                  <Pencil aria-hidden="true" />
+                </Button>
+              )}
               onReorder={!selecting && (exercises.length > 1 || reordering) ? () => setReordering(!reordering) : undefined} />
             {selecting ? <ExerciseSelectionStep selected={exercises.map(({ exercise }) => exercise)} onSelect={selectExercise} /> : (
               <ExerciseConfigurationStep exercises={exercises} settings={loaded.settings} reordering={reordering}

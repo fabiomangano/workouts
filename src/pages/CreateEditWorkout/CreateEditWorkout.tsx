@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { workoutApi } from "../../apis/workout";
 
@@ -22,6 +22,7 @@ export function CreateEditWorkout() {
   }>();
 
   const navigate = useNavigate();
+  const { state } = useLocation();
   const isEditing = Boolean(workoutId);
 
   const [name, setName] = useState("");
@@ -128,7 +129,12 @@ export function CreateEditWorkout() {
         }, { useSuggestedName: trimmedName === load.defaultName });
       }
 
-      navigate(`/workout-plans/${planId}`);
+      const configurationPath = `/workout-plans/${planId}/workouts/${workoutId}/configure`;
+      if (workoutId && state?.returnTo === configurationPath) {
+        navigate(configurationPath, { replace: true });
+      } else {
+        navigate(`/workout-plans/${planId}`);
+      }
     } catch (error) {
       setValidationError(
         error instanceof Error
