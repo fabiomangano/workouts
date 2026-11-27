@@ -18,6 +18,14 @@ before(async () => {
 });
 after(() => server?.close());
 
+async function expectHomeGhostLink(link) {
+  const appearance = await link.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return [style.backgroundColor, style.borderTopWidth, style.boxShadow, style.fontSize];
+  });
+  assert.deepEqual(appearance, ["rgba(0, 0, 0, 0)", "0px", "none", "12px"]);
+}
+
 async function homeActionsLayout(page, action, details) {
   await action.waitFor();
   const play = action.locator(":scope > span > span");
@@ -79,11 +87,7 @@ async function homeActionsLayout(page, action, details) {
     assert.ok(secondaryGap >= 16 && secondaryGap <= 24 && secondaryGap < actionGap);
     assert.ok(secondary.width >= 44);
     assert.equal(secondary.height, 44);
-    const appearance = await details.evaluate((link) => {
-      const style = getComputedStyle(link);
-      return [style.backgroundColor, style.borderTopWidth, style.boxShadow, style.fontSize];
-    });
-    assert.deepEqual(appearance, ["rgba(0, 0, 0, 0)", "0px", "none", "12px"]);
+    await expectHomeGhostLink(details);
   } else {
     const ring = action.locator(":scope > span > svg");
     const bounds = await ring.boundingBox();
@@ -1253,6 +1257,7 @@ for (const engine of [chromium, webkit]) {
       const back = page.getByRole("link", { name: "Torna indietro" });
       await back.click();
       await expectResult(full);
+      await expectHomeGhostLink(summaryLink);
       assert.equal(await animationName(arc), "home-completion-ring");
       assert.equal(await animationName(check), "home-completion-check");
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1337,12 +1342,31 @@ for (const engine of [chromium, webkit]) {
       await title.waitFor();
       assert.equal(await title.innerText(), "Oggi si\nrecupera");
       await page.locator('[data-home-backdrop] img[src="/images/man-sitting.jpg"]').waitFor();
-      const subtitle = await page.getByText("Il recupero è parte dell'allenamento.", { exact: true }).boundingBox();
+      const subtitle = page.getByText("Il recupero è parte dell'allenamento.", { exact: true });
+      const eyebrow = page.getByText("Giorno di riposo", { exact: true });
       const restAction = page.getByRole("link", { name: "Allenati comunque" });
-      const actionBox = await restAction.boundingBox();
-      assert.equal(actionBox.height, 44);
-      assert.equal(actionBox.y - subtitle.y - subtitle.height, 32);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+      await expectHomeGhostLink(restAction);
+      const subtitleSize = await subtitle.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+      assert.ok(subtitleSize >= 12.5 && subtitleSize <= 12.7);
+      const main = page.getByRole("main");
+      const navigation = page.getByRole("navigation", { name: "Navigazione principale" });
+      for (const viewport of homeViewports) {
+        await page.setViewportSize(viewport);
+        const labelBox = await eyebrow.boundingBox();
+        const titleBox = await title.boundingBox();
+        const subtitleBox = await subtitle.boundingBox();
+        const actionBox = await restAction.boundingBox();
+        const header = await page.getByRole("banner").boundingBox();
+        const nav = await navigation.boundingBox();
+        assert.equal(titleBox.y - labelBox.y - labelBox.height, 16);
+        assert.equal(subtitleBox.y - titleBox.y - titleBox.height, 12);
+        const gap = actionBox.y - subtitleBox.y - subtitleBox.height;
+        assert.ok(gap >= 28 && gap <= 32);
+        assert.ok(actionBox.width >= 44 && actionBox.height >= 44);
+        assert.ok(labelBox.y > header.y + header.height && actionBox.y + actionBox.height < nav.y);
+        assert.equal(await main.evaluate((element) => element.scrollWidth === element.clientWidth && element.scrollHeight === element.clientHeight), true);
+      }
+      await page.setViewportSize(homeViewports[0]);
 
       const createMenu = page.getByRole("button", { name: "Apri menu creazione" });
       const createSheet = page.getByRole("dialog", { name: "Cosa vuoi fare?" });

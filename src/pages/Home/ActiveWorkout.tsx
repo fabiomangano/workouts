@@ -1,7 +1,7 @@
-import { ChartNoAxesColumn, ChevronRight, Dumbbell, List, Play } from "lucide-react";
+import { ChartNoAxesColumn, Dumbbell, List, Play } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
-import { Link } from "react-router-dom";
 import type { WorkoutSession } from "../../db";
+import { HomeActionLink } from "./HomeActionLink";
 
 interface ActiveWorkoutProps {
   workoutName: string;
@@ -15,7 +15,6 @@ interface ActiveWorkoutProps {
 
 const statusClass = "text-xs leading-tight font-medium tracking-[0.14em] uppercase";
 const titleClass = "max-w-full wrap-anywhere text-2xl leading-[1.1] font-bold tracking-tight text-text-primary";
-const actionLinkClass = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-control px-3 text-xs font-medium text-text-secondary transition-colors hover:text-text-primary active:bg-white/10 active:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none";
 
 const EXECUTION_DATE_FORMATTER = new Intl.DateTimeFormat("it-IT", {
   weekday: "long",
@@ -123,11 +122,7 @@ export function ActiveWorkout({
           </p>
         )}
         {!inProgress && detailsTo && (
-          <Link to={detailsTo} className={actionLinkClass}>
-            <List size={16} aria-hidden="true" />
-            Vedi allenamento
-            <ChevronRight size={14} className="opacity-75" aria-hidden="true" />
-          </Link>
+          <HomeActionLink to={detailsTo} icon={List}>Vedi allenamento</HomeActionLink>
         )}
       </div>
     </div>
@@ -174,11 +169,7 @@ export function CompletedWorkout({ session, exerciseCount, anticipated }: {
             <dd className="text-base leading-tight font-semibold tabular-nums">{duration}</dd>
           </div>
         </dl>
-        <Link to={`/sessions/${id}/summary`} className={actionLinkClass}>
-          <ChartNoAxesColumn size={16} aria-hidden="true" />
-          Visualizza riepilogo
-          <ChevronRight size={14} className="opacity-75" aria-hidden="true" />
-        </Link>
+        <HomeActionLink to={`/sessions/${id}/summary`} icon={ChartNoAxesColumn}>Visualizza riepilogo</HomeActionLink>
       </div>
     </div>
   );

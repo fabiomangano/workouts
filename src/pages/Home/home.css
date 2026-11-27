@@ -9,6 +9,11 @@
   --home-bottom-space: clamp(calc(var(--spacing) * 12), 6.5dvh, calc(var(--spacing) * 14));
 }
 
+.home-content[data-home-rest] {
+  --home-action-gap: clamp(calc(var(--spacing) * 7), 3.4dvh, calc(var(--spacing) * 8));
+  --home-bottom-space: clamp(calc(var(--spacing) * 9), 4.5dvh, calc(var(--spacing) * 10));
+}
+
 .home-composition {
   grid-template-rows: minmax(0, 1.15fr) auto minmax(0, 0.85fr) minmax(0, var(--home-bottom-space, 0px));
 }

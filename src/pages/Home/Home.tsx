@@ -245,7 +245,8 @@ export function Home() {
 
   return (
     <section className="home-content relative z-10 flex flex-1 flex-col px-6 py-4 text-center"
-      data-home-workout-action={hasWorkout ? "" : undefined}>
+      data-home-workout-action={hasWorkout ? "" : undefined}
+      data-home-rest={restDay ? "" : undefined}>
       <div className="home-composition grid flex-1">
         <div className="row-start-2 min-w-0">
           {renderContent()}
