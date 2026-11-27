@@ -2,8 +2,8 @@ import { Dumbbell, Info, Layers, Scale, Shapes, Target, Zap } from "lucide-react
 import { planDurations, workoutPlanGoalLabels, workoutPlanGoals, type Duration, type WorkoutPlanGoal } from "../../constants/workout-plan";
 import { planFieldClass } from "./workout-plan-styles";
 
-const icons = { definition: Target, hypertrophy: Dumbbell, maintenance: Scale, strength: Zap, recomposition: Layers, other: Shapes };
 const choiceClass = "flex min-h-11 min-w-0 items-center gap-1 rounded-control border px-2 text-sm font-semibold";
+const goalIcons = { definition: Target, hypertrophy: Dumbbell, maintenance: Scale, strength: Zap, recomposition: Layers, other: Shapes };
 
 function choiceState(selected: boolean) {
   return selected ? "border-primary bg-primary text-app-bg" : "border-border-subtle bg-surface text-text-primary";
@@ -18,11 +18,12 @@ export function WorkoutPlanGoalField({ value, onChange }: {
       <legend className="mb-2 text-sm font-medium">Obiettivo</legend>
       <div className="grid grid-cols-2 gap-2">
         {workoutPlanGoals.map((goal) => {
-          const Icon = icons[goal];
+          const Icon = goalIcons[goal];
           return (
             <button key={goal} type="button" aria-pressed={value === goal} onClick={() => onChange(value === goal ? null : goal)}
-              className={`${choiceClass} ${choiceState(value === goal)} justify-start text-left focus-visible:outline-2 focus-visible:outline-primary`}>
-              <Icon size={16} aria-hidden="true" className="shrink-0" />{workoutPlanGoalLabels[goal]}
+              className={`${choiceClass} ${choiceState(value === goal)} justify-center px-2 text-center text-xs leading-tight focus-visible:outline-2 focus-visible:outline-primary`}>
+              <Icon size={16} aria-hidden="true" className="shrink-0" />
+              {workoutPlanGoalLabels[goal]}
             </button>
           );
         })}

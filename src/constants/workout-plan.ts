@@ -1,17 +1,16 @@
 export const planDurations = [4, 6, 8, 12, null, "custom"] as const;
 export type Duration = (typeof planDurations)[number];
 
-// export const workoutPlanGoals = ["definition", "hypertrophy", "maintenance", "strength", "recomposition", "other"] as const;
-export const workoutPlanGoals = ["definition", "hypertrophy",  "strength", "recomposition"] as const;
+export const workoutPlanGoals = ["definition", "hypertrophy", "maintenance", "strength", "recomposition", "other"] as const;
 export type WorkoutPlanGoal = (typeof workoutPlanGoals)[number];
 
 export const workoutPlanGoalLabels: Record<WorkoutPlanGoal, string> = {
   definition: "Definizione",
   hypertrophy: "Massa",
-  // maintenance: "Mantenimento",
+  maintenance: "Mantenimento",
   strength: "Forza",
   recomposition: "Ricomposizione",
-  // other: "Altro",
+  other: "Altro",
 };
 
 export const weekdays = [
