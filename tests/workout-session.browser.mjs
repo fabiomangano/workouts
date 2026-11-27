@@ -1175,6 +1175,131 @@ for (const engine of [chromium, webkit]) {
     }
   });
 
+  test(`${engine.name()} · risultato e anello finale sulla Home`, async () => {
+    const browser = await engine.launch();
+    try {
+      const page = await browser.newPage({ viewport: homeViewports[2], isMobile: true, hasTouch: true, timezoneId: "Europe/Rome", reducedMotion: "no-preference" });
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      await page.clock.setFixedTime(new Date("2026-11-25T12:00:00+01:00"));
+      await page.goto(base);
+      await page.getByRole("heading", { name: "Inizia qui" }).waitFor();
+
+      async function seedResult({ completed, total, durationMs, name, saved, anticipated = false }) {
+        await page.evaluate(async ({ completed, total, durationMs, name, saved, anticipated }) => {
+          const request = indexedDB.open("Workouts");
+          const db = await new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+          const end = Date.now() - (anticipated ? 86_400_000 : 0);
+          const startedAt = new Date(end - durationMs).toISOString();
+          const endedAt = new Date(end).toISOString();
+          const dates = { createdAt: startedAt, updatedAt: endedAt };
+          const transaction = db.transaction(["workoutPlans", "workouts", "exerciseConfigurations", "workoutSessions", "sessionExercises"], "readwrite");
+          await new Promise((resolve, reject) => {
+            transaction.oncomplete = resolve;
+            transaction.onabort = () => reject(transaction.error);
+            const table = (store) => transaction.objectStore(store);
+            table("workoutPlans").put({ ...dates, id: "completed-plan", name: "Scheda", durationWeeks: null, isActive: true });
+            table("workouts").put({ ...dates, id: "completed-workout", name: "Nome in scheda", planId: "completed-plan", order: 0, weekdays: [3] });
+            for (const [order, exerciseId] of ["builtin-pull-up", "builtin-bench-press"].entries()) {
+              table("exerciseConfigurations").put({ ...dates, id: `config-${order}`, workoutId: "completed-workout", exerciseId, order, restSeconds: 60, sets: [{ id: `set-${order}`, reps: 10, weightKg: null }] });
+            }
+            table("workoutSessions").put({ ...dates, id: "completed-check", workoutId: "completed-workout", workoutName: name, startedAt,
+              scheduledDate: "2026-11-25", ...(saved ? { status: "completed", endedAt } : { status: "in_progress" }) });
+            table("sessionExercises").clear();
+            for (let order = 0; order < total; order++) {
+              table("sessionExercises").put({ id: `completed-exercise-${order}`, sessionId: "completed-check", exerciseId: "builtin-pull-up",
+                exerciseName: `Esercizio prova ${order + 1}`, order, restSeconds: 60,
+                sets: [{ id: `result-set-${order}`, reps: 10, weightKg: null, completed: order < completed }] });
+            }
+          });
+          db.close();
+        }, { completed, total, durationMs, name, saved, anticipated });
+      }
+
+      const main = page.getByRole("main");
+      const ring = main.locator("svg:has(> circle)");
+      const arc = ring.locator("circle").nth(1);
+      const check = ring.locator("+ span svg");
+      const summaryLink = main.getByRole("link", { name: "Visualizza riepilogo" });
+      const summaryUrl = base + "sessions/completed-check/summary";
+      const animationName = (locator) => locator.evaluate((element) => getComputedStyle(element).animationName);
+
+      async function expectResult({ name, completed, total, duration, status }) {
+        await main.getByText(status, { exact: true }).waitFor();
+        await main.getByRole("heading", { name: completed === total ? "Ottimo lavoro!" : "Risultati salvati" }).waitFor();
+        await main.getByText(name, { exact: true }).waitFor();
+        await main.getByText(`${completed}/${total}`, { exact: true }).waitFor();
+        await main.getByText(duration, { exact: true }).waitFor();
+        assert.equal(await summaryLink.getAttribute("href"), "/sessions/completed-check/summary");
+        assert.equal(await main.getByRole("button").count(), 0);
+        assert.equal(await main.getByRole("progressbar").count(), 0);
+        assert.equal(await ring.getAttribute("aria-hidden"), "true");
+        assert.equal(await check.locator("path").getAttribute("stroke-width"), "6");
+        const circumference = Number(await arc.getAttribute("stroke-dasharray"));
+        const offset = Number(await arc.getAttribute("stroke-dashoffset"));
+        assert.ok(circumference > 0 && Math.abs(1 - offset / circumference - completed / total) < 0.000001);
+      }
+
+      const full = { name: "Nome salvato", completed: 1, total: 1, durationMs: 75 * 60_000, duration: "1 h 15 min", status: "Allenamento completato" };
+      await seedResult(full);
+      await page.goto(base + "sessions/completed-check");
+      await page.getByRole("heading", { name: "Esercizio prova 1" }).waitFor();
+      await page.getByRole("button", { name: "Azioni allenamento" }).click();
+      await page.getByRole("menuitem", { name: "Termina allenamento" }).click();
+      await page.getByRole("button", { name: "Salva sessione" }).click();
+      await page.waitForURL(summaryUrl);
+      const back = page.getByRole("link", { name: "Torna indietro" });
+      await back.click();
+      await expectResult(full);
+      assert.equal(await animationName(arc), "home-completion-ring");
+      assert.equal(await animationName(check), "home-completion-check");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      assert.equal(await animationName(arc), "none");
+      assert.equal(await animationName(check), "none");
+
+      for (const viewport of homeViewports) {
+        await page.setViewportSize(viewport);
+        const link = await summaryLink.boundingBox();
+        const navigation = await page.getByRole("navigation", { name: "Navigazione principale" }).boundingBox();
+        const graphic = await ring.boundingBox();
+        const inner = await ring.locator("+ span").boundingBox();
+        assert.deepEqual([graphic.width, graphic.height, inner.width, inner.height], [86, 86, 64, 64]);
+        assert.ok(link.width >= 44 && link.height >= 44 && link.y + link.height < navigation.y);
+        assert.equal(await main.evaluate((element) => element.clientHeight === element.scrollHeight && element.clientWidth === element.scrollWidth), true);
+      }
+
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await summaryLink.click();
+      await page.waitForURL(summaryUrl);
+      await back.click();
+      await expectResult(full);
+      assert.equal(await animationName(check), "none");
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await page.context().setOffline(true);
+      await page.reload();
+      await expectResult(full);
+      assert.equal(await animationName(arc), "none");
+
+      const partial = { name: "Allenamento".repeat(7), completed: 5, total: 8, durationMs: 30_000,
+        duration: "Meno di 1 min", status: "Sessione conclusa", saved: true, anticipated: true };
+      await seedResult(partial);
+      await page.setViewportSize(homeViewports[0]);
+      await page.reload();
+      await expectResult(partial);
+      await main.getByText(/^Eseguito martedì/).waitFor();
+      assert.equal(await animationName(check), "none");
+      assert.equal(await main.evaluate((element) => element.clientWidth === element.scrollWidth), true);
+      await summaryLink.scrollIntoViewIfNeeded();
+      await summaryLink.click();
+      await page.waitForURL(summaryUrl);
+      await main.getByText("Sessione terminata", { exact: true }).waitFor();
+    } finally {
+      await browser.close();
+    }
+  });
+
   test(`${engine.name()} · sessione libera offline dalla Home nel giorno di riposo`, async () => {
     const browser = await engine.launch();
     try {

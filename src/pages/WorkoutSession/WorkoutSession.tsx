@@ -17,6 +17,7 @@ import { SessionEndActions, type SessionAction } from "./SessionEndActions";
 import { SessionExerciseDetails, SessionNotes } from "./SessionExerciseDetails";
 import { SessionOverview } from "./SessionOverview";
 import { getSessionProgress, isExerciseComplete } from "./session-progress";
+import { markSessionCompletion } from "./session-completion";
 
 type ExerciseChanges = Parameters<typeof workoutSessionApi.updateExercise>[2];
 
@@ -142,8 +143,12 @@ function SessionExecution({ sessionId }: { sessionId?: string }) {
     setActionError(null);
     try {
       await queue.current;
-      if (action === "complete") await workoutSessionApi.complete(sessionId);
-      else await workoutSessionApi.cancel(sessionId);
+      if (action === "complete") {
+        await workoutSessionApi.complete(sessionId);
+        markSessionCompletion(sessionId);
+      } else {
+        await workoutSessionApi.cancel(sessionId);
+      }
       navigate(action === "complete" ? `/sessions/${sessionId}/summary` : "/", { replace: true });
     } catch {
       setActionError(action === "complete" ? "Impossibile terminare l’allenamento. Riprova." : "Impossibile annullare l’allenamento. Riprova.");

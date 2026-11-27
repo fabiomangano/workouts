@@ -13,14 +13,15 @@ import { NoWorkoutPlan } from "./NoWorkoutPlan";
 import { RestDay } from "./RestDay";
 import { startupFirstMark, startupMark, startupMeasure } from "../../utils/startup-performance";
 import { getSessionProgress } from "../WorkoutSession/session-progress";
-import { ActiveWorkout } from "./ActiveWorkout";
+import { consumeSessionCompletion } from "../WorkoutSession/session-completion";
+import { ActiveWorkout, CompletedWorkout } from "./ActiveWorkout";
 import "./home.css";
 
 type HomeData = {
   plan?: WorkoutPlan;
   workout?: Workout;
   session?: WorkoutSession & { completedExerciseCount: number };
-  completedSession?: WorkoutSession;
+  completedSession?: WorkoutSession & { completedExerciseCount: number; animateCompletion: boolean };
   exerciseCount: number;
 };
 
@@ -129,17 +130,32 @@ export function Home() {
           if (!cancelled) setData({ plan: activePlan, exerciseCount: 0 });
           return;
         }
-        const [configurations, sessions] = await Promise.all([
-          exerciseConfigurationApi.getByWorkoutId(todayWorkout.id),
-          workoutSessionApi.getByScheduledDate(today),
-        ]);
+        const sessions = await workoutSessionApi.getByScheduledDate(today);
         // La data programmata, non la data di esecuzione, identifica
         // la ricorrenza. Questo comprende gli allenamenti anticipati.
         const completedSession = sessions
           .filter((session) => session.workoutId === todayWorkout.id && session.status === "completed")
           .sort((a, b) => (b.endedAt ?? b.startedAt).localeCompare(a.endedAt ?? a.startedAt))[0];
+        if (completedSession) {
+          const exercises = await workoutSessionApi.getExercises(completedSession.id);
+          if (!cancelled) {
+            setData({
+              plan: activePlan,
+              workout: todayWorkout,
+              exerciseCount: exercises.length,
+              completedSession: {
+                ...completedSession,
+                completedExerciseCount: getSessionProgress(exercises).completedExercises,
+                animateCompletion: consumeSessionCompletion(completedSession.id),
+              },
+            });
+          }
+          return;
+        }
+
+        const configurations = await exerciseConfigurationApi.getByWorkoutId(todayWorkout.id);
         if (!cancelled) {
-          setData({ plan: activePlan, workout: todayWorkout, completedSession, exerciseCount: configurations.length });
+          setData({ plan: activePlan, workout: todayWorkout, exerciseCount: configurations.length });
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Impossibile caricare l'allenamento.");
@@ -159,10 +175,6 @@ export function Home() {
     try {
       if (data.session) {
         navigate(`/sessions/${data.session.id}`);
-        return;
-      }
-      if (data.completedSession) {
-        navigate(`/sessions/${data.completedSession.id}/summary`);
         return;
       }
       if (!data.workout) return;
@@ -212,15 +224,11 @@ export function Home() {
     }
     if (data.completedSession) {
       const executionDate = getLocalDateKey(new Date(data.completedSession.startedAt));
-      const today = getToday();
-      const anticipated = executionDate < today;
       return (
-        <ActiveWorkout
-          workoutName={data.completedSession.workoutName}
+        <CompletedWorkout
+          session={data.completedSession}
           exerciseCount={data.exerciseCount}
-          status={anticipated ? "anticipated" : "completed"}
-          executionDate={anticipated ? data.completedSession.startedAt : undefined}
-          onAction={() => void handleWorkoutAction()}
+          anticipated={executionDate < getToday()}
         />
       );
     }
@@ -237,7 +245,7 @@ export function Home() {
 
   return (
     <section className="home-content relative z-10 flex flex-1 flex-col px-6 py-4 text-center"
-      data-home-workout-action={hasWorkout && !data.completedSession ? "" : undefined}>
+      data-home-workout-action={hasWorkout ? "" : undefined}>
       <div className="home-composition grid flex-1">
         <div className="row-start-2 min-w-0">
           {renderContent()}

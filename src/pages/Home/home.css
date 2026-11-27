@@ -13,6 +13,26 @@
   grid-template-rows: minmax(0, 1.15fr) auto minmax(0, 0.85fr) minmax(0, var(--home-bottom-space, 0px));
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .home-completion-ring {
+    animation: home-completion-ring 230ms ease-out;
+  }
+
+  .home-completion-check {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: home-completion-check 150ms ease-out 200ms both;
+  }
+
+  @keyframes home-completion-ring {
+    from { stroke-dashoffset: var(--home-ring-length); }
+  }
+
+  @keyframes home-completion-check {
+    from { opacity: 0; transform: scale(0.75); }
+  }
+}
+
 .app-viewport-backdrop-shade {
   --home-photo-highlight: 19%;
   --home-photo-shade: 34%;
