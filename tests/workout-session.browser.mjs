@@ -644,7 +644,7 @@ for (const engine of [chromium, webkit]) {
       await name.waitFor();
       assert.equal(await name.inputValue(), `${original.name} (copia)`);
       await page.getByRole("button", { name: /Immagine Immagine caricata/ }).waitFor();
-      await page.getByRole("button", { name: /Nomi alternativi 1 nome/ }).waitFor();
+      await page.getByRole("button", { name: "Nomi alternativi 3 nomi", exact: true }).waitFor();
       assert.deepEqual(await databaseSnapshot(page), baseline);
       await name.fill("Copia annullata");
       await page.getByRole("link", { name: "Chiudi", exact: true }).click();
@@ -714,9 +714,9 @@ for (const engine of [chromium, webkit]) {
       const header = page.getByRole("banner");
       await header.getByRole("heading", { name: "Dettaglio esercizio" }).waitFor();
       await header.getByRole("link", { name: "Torna indietro" }).waitFor();
-      await page.getByText("Pull-up", { exact: true }).waitFor();
+      await page.getByText("Pull-up · Trazioni presa prona · Pullups", { exact: true }).waitFor();
       await page.getByText("Forza", { exact: true }).waitFor();
-      await page.getByText("Corpo libero", { exact: true }).waitFor();
+      await page.getByText("Sbarra", { exact: true }).waitFor();
       const muscles = page.getByRole("region", { name: "Muscoli coinvolti" });
       await muscles.getByText("Bicipiti, Spalle", { exact: true }).waitFor();
       const media = page.getByRole("region", { name: "Contenuti multimediali" });
@@ -743,10 +743,10 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await steps.getAttribute("aria-expanded"), "true");
       assert.equal(await mistakes.getAttribute("aria-expanded"), "false");
       await page.getByRole("heading", { name: "Panoramica" }).waitFor();
-      await page.getByText("Afferra la sbarra", { exact: true }).waitFor();
+      await page.getByText("Afferra una sbarra stabile con i palmi in avanti e lascia le gambe ferme.", { exact: true }).waitFor();
       await mistakes.press("Enter");
       assert.equal(await steps.getAttribute("aria-expanded"), "true");
-      await page.getByText("Slanciarsi", { exact: true }).waitFor();
+      await page.getByText("Usare uno slancio delle gambe per iniziare la salita", { exact: true }).waitFor();
       await steps.press("Space");
       assert.equal(await steps.getAttribute("aria-expanded"), "false");
       assert.equal(await mistakes.getAttribute("aria-expanded"), "true");

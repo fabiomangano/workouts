@@ -3,6 +3,7 @@ import JSZip from "jszip";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createBackupApi } from "../../apis/backup";
 import { createWorkoutSessionApi } from "../../apis/workout-session";
+import { v5 } from "../../data/exercises/versions/v5";
 import { backupDataSchema } from "../../schemas/backup";
 import { createDatabase, type AppDatabase, v1Stores } from "../database";
 import type { SessionTimer } from "../entities";
@@ -38,7 +39,7 @@ async function expectLegacyData(database: AppDatabase, original: LegacyFixture, 
   const actual = {
     workoutPlans: await database.workoutPlans.toArray(),
     workouts: await database.workouts.toArray(),
-    exercises: (await database.exercises.toArray()).map((record) => {
+    exercises: (await database.exercises.toArray()).filter(({ id }) => original.exercises.some((row) => row.id === id)).map((record) => {
       const legacy: Partial<typeof record> = { ...record };
       delete legacy.defaultTrackingMode;
       delete legacy.defaultLaterality;
@@ -50,13 +51,21 @@ async function expectLegacyData(database: AppDatabase, original: LegacyFixture, 
     exerciseImages: await database.exerciseImages.toArray(),
     appSettings: (await database.appSettings.toArray()).map((settings) => ({ ...settings, builtinCatalogVersion: 3 })),
   };
-  const exercises = hasOverrides ? original.exercises : original.exercises.map(withoutLegacyOverrides);
+  const exercises = (hasOverrides ? original.exercises : original.exercises.map(withoutLegacyOverrides)).map((row) => {
+    const changes = v5.update.find(({ id }) => id === row.id)?.changes;
+    if (!changes) return row;
+    const { defaultTrackingMode, defaultLaterality, ...legacyFields } = changes;
+    expect(defaultTrackingMode).toBe("duration");
+    expect(defaultLaterality).toBe("none");
+    return { ...row, ...legacyFields };
+  });
   expect(actual).toEqual({
     ...original, exercises,
     exerciseConfigurations: ordered(original.exerciseConfigurations), sessionExercises: ordered(original.sessionExercises),
     workoutSessions: ordered(original.workoutSessions), exerciseImages: ordered(original.exerciseImages),
   });
-  expect(await database.appSettings.get("app")).toMatchObject({ builtinCatalogVersion: 4 });
+  expect(await database.appSettings.get("app")).toMatchObject({ builtinCatalogVersion: 5 });
+  expect(await database.exercises.count()).toBe(original.exercises.length + 121);
   expect(await database.exercises.get("builtin-plank")).toMatchObject({ defaultTrackingMode: "duration", defaultLaterality: "none" });
   expect(await database.exercises.get("custom-exercise")).toMatchObject({
     type: "mobility", defaultTrackingMode: "reps_weight", defaultLaterality: "none",
@@ -99,7 +108,7 @@ describe("Dexie v2 and ZIP v7", () => {
     expect(await database.exercises.get("builtin-hip-flexor-stretch")).toMatchObject({
       defaultTrackingMode: "duration", defaultLaterality: "unilateral",
     });
-    expect(await database.appSettings.get("app")).toMatchObject({ builtinCatalogVersion: 4 });
+    expect(await database.appSettings.get("app")).toMatchObject({ builtinCatalogVersion: 5 });
   });
 
   it("round-trips an initialized backup without user data and rejects empty or unsupported archives without writing", async () => {
@@ -138,7 +147,9 @@ describe("Dexie v2 and ZIP v7", () => {
     expect(schema(database)).toEqual(previousSchema);
     const actual = await snapshot(database);
     for (const [name, rows] of Object.entries(before)) {
-      expect(actual[name].map(({ id }) => id)).toEqual(rows.map(({ id }) => id));
+      const expectedIds = rows.map(({ id }) => id);
+      if (name === "exercises") expectedIds.push(...v5.add.map(({ id }) => id));
+      expect(actual[name].map(({ id }) => id).sort()).toEqual(expectedIds.sort());
     }
     await expectLegacyData(database, fixture);
 

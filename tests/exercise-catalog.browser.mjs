@@ -13,7 +13,7 @@ const fields = [
   { type: "Forza", name: "Affondi controllati", muscle: "Quadricipiti", suggested: "Ripetizioni e carico", measurement: "Ripetizioni", side: "Bilaterale" },
   { type: "Mobilità", name: "Mobilità della schiena", muscle: "Schiena", suggested: "Ripetizioni", measurement: "Ripetizioni e carico", side: "Nessuna" },
   { type: "Stretching", name: "Stretching ileopsoas lento", muscle: "Anche", suggested: "Durata", measurement: "Durata e carico", side: "Unilaterale" },
-  { type: "Respirazione", name: "Respirazione diaframmatica", muscle: "Core", suggested: "Durata", measurement: "Durata", side: "Nessuna" },
+  { type: "Respirazione", name: "Respirazione diaframmatica personale", muscle: "Nessuno", suggested: "Durata", measurement: "Durata", side: "Nessuna" },
 ];
 
 before(async () => {
@@ -194,7 +194,7 @@ for (const engine of [chromium, webkit]) {
       await page.keyboard.press("Enter");
       assert.equal(await quickFilter(page, "Respirazione").getAttribute("aria-pressed"), "true");
       assert.equal(await quickFilter(page, "Respirazione").evaluate((el) => getComputedStyle(el).outlineStyle), "solid");
-      await results(page).getByRole("link", { name: /Respirazione diaframmatica/ }).waitFor();
+      await results(page).getByRole("link", { name: /Respirazione diaframmatica personale/ }).waitFor();
       await capture(page, engine, "filtro-respirazione-320x568.png");
 
       const search = page.getByRole("searchbox", { name: "Cerca esercizi" });
@@ -206,7 +206,7 @@ for (const engine of [chromium, webkit]) {
       await filters.getByRole("button", { name: "Mostra esercizi" }).click();
       await results(page).getByRole("heading", { name: "Nessun esercizio per i filtri" }).waitFor();
       await page.getByRole("button", { name: "Rimuovi filtro Schiena" }).click();
-      await results(page).getByRole("link", { name: /Respirazione diaframmatica/ }).waitFor();
+      await results(page).getByRole("link", { name: /Respirazione diaframmatica personale/ }).waitFor();
       await page.getByRole("button", { name: "Filtri, 1 attivi" }).click();
       await filters.getByRole("button", { name: "Macchina", exact: true }).click();
       await filters.getByRole("button", { name: "Mostra esercizi" }).click();
@@ -217,6 +217,22 @@ for (const engine of [chromium, webkit]) {
       await page.getByRole("button", { name: "Azzera filtri" }).click();
       assert.equal(await search.inputValue(), "");
       assert.equal(await quickFilter(page, "Tutti").getAttribute("aria-pressed"), "true");
+      await search.fill("rematore");
+      await page.getByRole("button", { name: "Filtri", exact: true }).click();
+      await filters.getByRole("button", { name: "Elastico", exact: true }).click();
+      await filters.getByRole("button", { name: "Mostra esercizi" }).click();
+      await results(page).getByRole("link", { name: /Rematore con elastico/ }).waitFor();
+      await results(page).getByRole("link").nth(1).waitFor({ state: "hidden" });
+      assert.equal(await results(page).getByRole("link").count(), 1);
+      await page.getByRole("button", { name: "Rimuovi filtro Elastico" }).click();
+      await search.fill("adduzione");
+      await page.getByRole("button", { name: "Filtri", exact: true }).click();
+      await filters.getByRole("button", { name: "Adduttori", exact: true }).click();
+      await filters.getByRole("button", { name: "Mostra esercizi" }).click();
+      await results(page).getByRole("link", { name: /Adduzione dell.anca alla macchina/ }).waitFor();
+      await results(page).getByRole("link").nth(1).waitFor({ state: "hidden" });
+      assert.equal(await results(page).getByRole("link").count(), 1);
+      await page.getByRole("button", { name: "Rimuovi filtro Adduttori" }).click();
       await search.fill("ricerca senza corrispondenza");
       await results(page).getByRole("heading", { name: "Nessun risultato per la ricerca" }).waitFor();
       await page.getByRole("button", { name: "Cancella ricerca" }).click();
@@ -328,6 +344,23 @@ for (const engine of [chromium, webkit]) {
       const profile = page.locator("dl[aria-label='Default di esecuzione']");
       await profile.getByText("Ripetizioni e carico", { exact: true }).waitFor();
       await profile.getByText("Nessuna", { exact: true }).waitFor();
+      await page.evaluate(() => new Promise((resolve, reject) => {
+        const request = indexedDB.open("Workouts");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const database = request.result;
+          const tx = database.transaction("exercises", "readwrite");
+          tx.oncomplete = () => { database.close(); resolve(); };
+          tx.onabort = () => { database.close(); reject(tx.error); };
+          const query = tx.objectStore("exercises").openCursor();
+          query.onsuccess = () => {
+            const cursor = query.result;
+            if (!cursor) return;
+            if (cursor.value.source === "builtin") cursor.update({ ...cursor.value, isArchived: true });
+            cursor.continue();
+          };
+        };
+      }));
       await page.getByRole("button", { name: "Elimina esercizio" }).click();
       await page.getByRole("dialog", { name: "Eliminare l’esercizio «Plank laterale personale»?" })
         .getByRole("button", { name: "Elimina esercizio" }).click();

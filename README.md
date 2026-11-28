@@ -18,10 +18,10 @@ Diario di allenamento mobile-first. L'app usa IndexedDB per dati, impostazioni e
 | --- | --- | --- |
 | Applicazione | `package.json`, letta in build | 1.0.0 |
 | Schema IndexedDB | `src/db/database.ts` | 2 |
-| Catalogo predefinito | Ultima migrazione in `src/data/exercises/index.ts` | 4 |
+| Catalogo predefinito | Ultima migrazione in `src/data/exercises/index.ts` | 5 |
 | Formato di backup | `src/apis/backup.ts` | ZIP v7 in scrittura, v5–v7 in lettura |
 
-IndexedDB conserva l'ultima migrazione di catalogo applicata in `appSettings.builtinCatalogVersion`. Un database nuovo parte da zero. La v1 del catalogo contiene i 99 esercizi originali. La v2 li arricchisce con dati tecnici e alias. La v4 aggiunge i default multitype. L'app non può proteggere i dati dalla cancellazione dello storage.
+IndexedDB conserva l'ultima migrazione di catalogo applicata in `appSettings.builtinCatalogVersion`. Un database nuovo parte da zero. La v1 del catalogo contiene i 99 esercizi originali. La v2 li arricchisce con dati tecnici e alias. La v4 aggiunge i default multitype. La v5 aggiorna le schede esistenti per ID e porta il catalogo a 220 esercizi. [Integrazione, rollback e collaudo della v5](docs/builtin-exercise-catalog-phase-3.md)
 
 ### Aggiungere una migrazione al catalogo
 
@@ -32,7 +32,7 @@ IndexedDB conserva l'ultima migrazione di catalogo applicata in `appSettings.bui
 
 ### Ripristinare un backup
 
-Apri Impostazioni → Dati e backup → Ripristina backup, scegli lo ZIP e conferma la sostituzione. Il ripristino verifica compatibilità, riferimenti e immagini prima di scrivere. Se la scrittura o la migrazione del catalogo fallisce, restano i dati precedenti. Le build precedenti al refactoring con supporto fino a ZIP v6 rifiutano v7.
+Apri Impostazioni → Dati e backup → Ripristina backup, scegli lo ZIP e conferma la sostituzione. Il ripristino verifica compatibilità, riferimenti e immagini prima di scrivere. Se la scrittura o la migrazione del catalogo fallisce, restano i dati precedenti. Un archivio richiede una build che supporti sia il formato ZIP sia la versione di catalogo registrata nell'archivio.
 
 ## Pubblicazione e verifica dell'aggiornamento PWA
 

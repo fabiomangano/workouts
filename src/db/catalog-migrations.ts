@@ -35,6 +35,7 @@ export async function migrateCatalog(database: AppDatabase, migrations: readonly
       }
       for (const { id, changes } of migration.update ?? []) {
         const exercise = await database.exercises.get(id);
+        if (!exercise && migration.skipMissingUpdates) continue;
         if (exercise?.source !== "builtin") throw new Error(`Esercizio predefinito non trovato: ${id}.`);
         await database.exercises.update(id, { ...changes });
       }

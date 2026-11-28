@@ -408,13 +408,13 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await page.getByLabel("Ripetizioni serie 2").inputValue(), "12");
       await button("Aggiungi esercizi").click();
       await page.getByRole("searchbox").fill("Alzate laterali");
-      await page.getByRole("button", { name: /^Alzate laterali Spalle/ }).first().click();
+      await page.getByRole("button", { name: /^Alzate laterali con manubri Spalle/ }).first().click();
       await button("Configura esercizi").click();
       await expectHeaderAction(button("Riordina"));
       await button("Riordina").click();
       assert.equal(await button("Completa allenamento").isDisabled(), true);
       assert.equal(await button("Aggiungi esercizi").count(), 0);
-      assert.equal(await button("Rimuovi Affondi").count(), 0);
+      assert.equal(await button("Rimuovi Affondi in avanti con manubri").count(), 0);
       const handles = page.getByRole("button", { name: /^Sposta / });
       const gestures = await handles.first().evaluate((handle) => {
         const style = getComputedStyle(handle);
@@ -427,8 +427,8 @@ for (const engine of [chromium, webkit]) {
         };
       });
       assert.deepEqual(gestures, { touchAction: "none", userSelect: "none", menuSuppressed: true, rowTouchAction: "auto" });
-      await button("Sposta Affondi").press("ArrowDown");
-      assert.equal(await handles.last().getAttribute("aria-label"), "Sposta Affondi");
+      await button("Sposta Affondi in avanti con manubri").press("ArrowDown");
+      assert.equal(await handles.last().getAttribute("aria-label"), "Sposta Affondi in avanti con manubri");
       const from = await handles.last().boundingBox();
       const to = await handles.first().boundingBox();
       await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -438,11 +438,11 @@ for (const engine of [chromium, webkit]) {
       await dragging.waitFor();
       assert.match(await dragging.evaluate((row) => row.style.transform), /translateY\(-/);
       await page.mouse.up();
-      assert.equal(await handles.first().getAttribute("aria-label"), "Sposta Affondi");
+      assert.equal(await handles.first().getAttribute("aria-label"), "Sposta Affondi in avanti con manubri");
       await button("Fine").click();
-      await button("Rimuovi Affondi").click();
+      await button("Rimuovi Affondi in avanti con manubri").click();
       await page.getByText("Esercizio rimosso", { exact: true }).waitFor();
-      assert.equal(await button("Rimuovi Affondi").count(), 0);
+      assert.equal(await button("Rimuovi Affondi in avanti con manubri").count(), 0);
       await button("Annulla").click();
       const cards = page.locator("button[aria-controls^=configure-]");
       assert.match(await cards.first().innerText(), /^Affondi/);
@@ -451,7 +451,7 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await page.getByLabel("Carico serie 2").inputValue(), "12,5");
       assert.equal(await button("Modifica note").getAttribute("aria-expanded"), "true");
       assert.equal(await page.getByLabel("Note", { exact: true }).inputValue(), "Esecuzione lenta");
-      await button("Rimuovi Alzate laterali").click();
+      await button("Rimuovi Alzate laterali con manubri").click();
       await button("Completa allenamento").click();
       await expectHeaderAction(button("Modifica scheda"));
       await button("Aggiungi allenamento").click();

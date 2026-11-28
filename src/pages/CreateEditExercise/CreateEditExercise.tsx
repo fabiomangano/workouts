@@ -43,9 +43,11 @@ interface LoadedForm {
   restoreOriginal?: boolean;
   isConfigured?: boolean;
   trackingModeChosen?: boolean;
+  primaryMuscleChosen?: boolean;
 }
 
 const muscleOptions = Object.entries(MUSCLE_GROUP_LABELS).map(([value, label]) => ({ value, label }));
+const primaryMuscleOptions = [{ value: "", label: "Nessuno" }, ...muscleOptions];
 const equipmentOptions = [{ value: "", label: "Nessuna" }, ...Object.entries(EQUIPMENT_LABELS).map(([value, label]) => ({ value, label }))];
 const fieldGroupClass = "divide-y divide-border-subtle rounded-card border border-border-subtle bg-surface px-3";
 
@@ -152,7 +154,6 @@ function ExerciseForm({ id, duplicateFrom }: { id?: string; duplicateFrom?: stri
   const imagePicker = useRef<HTMLInputElement>(null);
   const imageRow = useRef<HTMLButtonElement>(null);
   const videoRow = useRef<HTMLButtonElement>(null);
-  const muscleRow = useRef<HTMLButtonElement>(null);
   const savePending = useRef(false);
   const saved = useRef(false);
   const { createExercise, isCreating, error } = useCreateExercise();
@@ -179,18 +180,24 @@ function ExerciseForm({ id, duplicateFrom }: { id?: string; duplicateFrom?: stri
   }, [id, duplicateFrom]);
 
   function change<Key extends keyof ExerciseDraft>(key: Key, value: ExerciseDraft[Key]) {
-    setLoaded((current) => current && { ...current, draft: { ...current.draft, [key]: value } });
+    setLoaded((current) => current && {
+      ...current,
+      primaryMuscleChosen: current.primaryMuscleChosen || key === "muscleGroup",
+      draft: { ...current.draft, [key]: value },
+    });
   }
 
   function changeType(type: ExerciseDraft["type"]) {
     setLoaded((current) => {
       if (!current) return current;
       const suggestTracking = !id && !duplicateFrom && !current.trackingModeChosen;
+      const suggestMuscle = !id && !duplicateFrom && !current.primaryMuscleChosen;
       return {
         ...current,
         draft: {
           ...current.draft,
           type,
+          muscleGroup: suggestMuscle ? (type === "breathing" ? "" : current.initial.muscleGroup) : current.draft.muscleGroup,
           defaultTrackingMode: suggestTracking ? exerciseTypeDefaults[type].defaultTrackingMode : current.draft.defaultTrackingMode,
         },
       };
@@ -211,10 +218,6 @@ function ExerciseForm({ id, duplicateFrom }: { id?: string; duplicateFrom?: stri
     const name = draft.name.trim() || loaded.suggestedName;
     if (!name) {
       setValidationError("Inserisci il nome dell’esercizio.");
-      return;
-    }
-    if (!draft.muscleGroup) {
-      openPanel("muscleGroup", muscleRow.current);
       return;
     }
     if (isShortTikTokUrl(draft.videoUrl) && (!loaded.original || draft.videoUrl !== loaded.initial.videoUrl)) {
@@ -263,7 +266,7 @@ function ExerciseForm({ id, duplicateFrom }: { id?: string; duplicateFrom?: stri
     switch (active.panel) {
       case "muscleGroup":
         return <ExerciseSelectionSheet title="Gruppo muscolare" description="Seleziona il gruppo muscolare principale."
-          options={includeStoredChoices(muscleOptions, current.muscleGroup ? [current.muscleGroup] : [])}
+          options={includeStoredChoices(primaryMuscleOptions, [current.muscleGroup])}
           value={current.muscleGroup} onCancel={onCancel} onApply={(value) => apply("muscleGroup", value)} />;
       case "secondaryMuscles":
         return <SecondaryMusclesSheet options={includeStoredChoices(muscleOptions, current.secondaryMuscles)}
@@ -322,7 +325,7 @@ function ExerciseForm({ id, duplicateFrom }: { id?: string; duplicateFrom?: stri
           </fieldset>
 
           <div className={fieldGroupClass}>
-            <ExerciseFormRow ref={muscleRow} label="Gruppo muscolare" summary={MUSCLE_GROUP_LABELS[draft.muscleGroup] ?? (draft.muscleGroup || "Seleziona")}
+            <ExerciseFormRow label="Gruppo muscolare" summary={MUSCLE_GROUP_LABELS[draft.muscleGroup] ?? (draft.muscleGroup || "Nessuno")}
               {...rowAction("muscleGroup")} />
             <ExerciseFormRow label="Muscoli secondari" summary={countLabel(draft.secondaryMuscles.length, "gruppo", "gruppi")}
               {...rowAction("secondaryMuscles")} />

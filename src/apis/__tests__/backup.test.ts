@@ -242,7 +242,7 @@ describe("backupApi", () => {
     await api.restoreAll(new File([original], "catalog-v1.zip"));
     const enriched = await database.exercises.get("builtin-bench-press");
     expect(enriched).toMatchObject({
-      aliases: ["Barbell bench press"],
+      aliases: ["Panca piana bilanciere", "Barbell bench press", "Bench press"],
       secondaryMuscles: ["triceps", "shoulders"],
       instructions: expect.any(Array),
       commonMistakes: expect.any(Array),

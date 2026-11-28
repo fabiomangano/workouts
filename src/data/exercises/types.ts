@@ -9,6 +9,7 @@ export interface CatalogMigration {
   version: number;
   add?: readonly CatalogExercise[];
   update?: readonly { id: string; changes: Partial<Omit<CatalogExercise, "id">> }[];
+  skipMissingUpdates?: boolean;
   archive?: readonly string[];
   defaults?: readonly { id: string; values: ExerciseDefaults }[];
 }

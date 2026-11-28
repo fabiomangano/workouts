@@ -84,7 +84,17 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
   });
 
   try {
-    await build({ mode: "production", build: { outDir: first }, logLevel: "error" });
+    // Build the previous catalog from its unchanged v1–v4 migration modules.
+    await build({ mode: "production", build: { outDir: first }, logLevel: "error", plugins: [{
+      name: "previous-builtin-catalog",
+      enforce: "pre",
+      transform(code, id) {
+        if (!id.endsWith("/data/exercises/index.ts")) return;
+        const previous = code.replace('import { v5 } from "./versions/v5";\n', "").replace(", v5]", "]");
+        assert.notEqual(previous, code);
+        return previous;
+      },
+    }] });
     await build({ mode: "production", define: { __APP_VERSION__: JSON.stringify("1.0.1") }, build: { outDir: second }, logLevel: "error" });
     const getEntry = async (directory) => (await readFile(join(directory, "index.html"), "utf8")).match(/<script type="module"[^>]*src="([^"]+)"/)[1];
     const [oldEntry, newEntry] = await Promise.all([getEntry(first), getEntry(second)]);
@@ -195,13 +205,16 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
           await page.getByText("Connessione non disponibile.").waitFor();
           await page.getByRole("button", { name: /^Informazioni/ }).click();
           const about = page.getByRole("dialog", { name: "Informazioni" });
-          assert.equal(await about.locator("dt").filter({ hasText: "Versione catalogo" }).evaluate((node) => node.nextElementSibling.textContent), "4");
+          assert.equal(await about.locator("dt").filter({ hasText: "Versione catalogo" }).evaluate((node) => node.nextElementSibling.textContent), "5");
           assert.equal(await about.getByText("Diagnostica viewport attiva").count(), 0);
           const version = about.getByRole("button", { name: "Versione applicazione 1.0.1" });
           for (let tap = 0; tap < 5; tap += 1) await version.click();
           await about.getByText("Diagnostica viewport attiva").waitFor();
           await about.getByRole("button", { name: "Disattiva" }).click();
           await about.getByText("Diagnostica viewport attiva").waitFor({ state: "hidden" });
+          await page.goto(base + "/exercise/builtin-band-row");
+          await page.getByRole("heading", { name: "Rematore con elastico", exact: true }).waitFor();
+          await page.getByText("Elastico", { exact: true }).waitFor();
         } finally {
           await browser.close();
         }
