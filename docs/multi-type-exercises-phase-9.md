@@ -71,4 +71,4 @@ Acquisiti dalla build di produzione a 390 × 844 con la modalità standalone sim
 
 Le 52 prove browser funzionali includono un viewport da 320 × 568, un nome di esercizio lungo e la verifica dell’assenza di scorrimento orizzontale nello storico. I test originali coprono anche i viewport da 375, 390 e 430 px. Durante le prove di configurazione WebKit riproduce i messaggi intermittenti di importazione sul server Vite di sviluppo già rilevati nella fase 6. Tutte le asserzioni di configurazione risultano superate.
 
-Restano aperti i timeout dell’aggiornamento PWA e la verifica su iPhone fisico con PWA installata, compresi gli inset di safe area. La fase 10 è in attesa di approvazione.
+Alla chiusura della fase 9 restavano aperti i timeout dell’aggiornamento PWA e la verifica su iPhone fisico con PWA installata. La fase 9 è stata approvata. [Testing, stabilizzazione e preparazione al rilascio](multi-type-exercises-phase-10.md)

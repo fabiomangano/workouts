@@ -9,18 +9,19 @@ Diario di allenamento mobile-first. L'app usa IndexedDB per dati, impostazioni e
 - `npm run lint` controlla il codice.
 - `npm run build` esegue il type checking e produce l'app in `dist/`.
 - `npm test` avvia Vitest su Chromium e WebKit. Se necessario, installare i browser con `npm run test:install-browsers`.
+- `node --test --test-concurrency=1 tests/*.browser.mjs` esegue le suite browser Chromium e WebKit dopo la build di produzione.
 - `node --test tests/pwa-update.browser.mjs` verifica il passaggio fra due build di produzione sullo stesso origin, il rinvio, il blocco con più finestre e la riapertura offline.
 
 ## Versioni indipendenti
 
-| Versione | Fonte | Baseline |
+| Versione | Fonte | Attuale |
 | --- | --- | --- |
 | Applicazione | `package.json`, letta in build | 1.0.0 |
-| Schema IndexedDB | `src/db/database.ts` | 1 |
-| Catalogo predefinito | Ultima migrazione in `src/data/exercises/index.ts` | 3 |
-| Formato di backup | `src/apis/backup.ts` | 5 |
+| Schema IndexedDB | `src/db/database.ts` | 2 |
+| Catalogo predefinito | Ultima migrazione in `src/data/exercises/index.ts` | 4 |
+| Formato di backup | `src/apis/backup.ts` | ZIP v7 in scrittura, v5–v7 in lettura |
 
-IndexedDB conserva l'ultima migrazione applicata in `appSettings.builtinCatalogVersion`. Un database nuovo parte da zero. La v1 contiene i 99 esercizi originali e la v2 li arricchisce in-place con dati tecnici e alias. Backup e aggiornamenti conservano i dati utente. L'app non può proteggere i dati dalla cancellazione dello storage.
+IndexedDB conserva l'ultima migrazione di catalogo applicata in `appSettings.builtinCatalogVersion`. Un database nuovo parte da zero. La v1 del catalogo contiene i 99 esercizi originali. La v2 li arricchisce con dati tecnici e alias. La v4 aggiunge i default multitype. L'app non può proteggere i dati dalla cancellazione dello storage.
 
 ### Aggiungere una migrazione al catalogo
 
@@ -29,17 +30,9 @@ IndexedDB conserva l'ultima migrazione applicata in `appSettings.builtinCatalogV
 3. Usa `update` per elencare gli ID builtin e soltanto i campi da correggere. Usa `archive` per ritirare un esercizio dal catalogo selezionabile. Le schede che lo usano e lo storico mantengono i riferimenti. Gli esercizi custom sono esclusi dalle migrazioni.
 4. Verifica prima installazione, aggiornamento e ripristino da un backup supportato. Ogni step applica dati e versione in una transazione. Durante il ripristino gli step fanno parte della stessa transazione esterna.
 
-### Passare alla baseline in sviluppo
-
-Questa procedura riguarda esclusivamente ambienti di sviluppo con dati sacrificabili. I cataloghi sperimentali non sono migrati automaticamente. Il valore legacy `1` è indistinguibile dal valore ufficiale `1` senza un marcatore, quindi esegui il reset anche per quell'ambiente.
-
-1. Controlla l'origin e conserva separatamente eventuali dati utili, ad esempio esportando con la vecchia app prima di cambiare build. Gli archivi sperimentali non sono ripristinabili direttamente nella nuova baseline.
-2. Chiudi le altre schede o istanze di test. Negli strumenti di sviluppo del browser elimina manualmente **solo** IndexedDB `Workouts` dell'origin di sviluppo. L'operazione cancella definitivamente i dati locali di quell'ambiente.
-3. Riapri l'app. In Impostazioni verifica catalogo `3` e, nel catalogo esercizi, la disponibilità dei 99 builtin. Per testare aggiornamenti successivi usa questo stesso database.
-
 ### Ripristinare un backup
 
-Apri Impostazioni → Ripristina backup, scegli lo ZIP e conferma la sostituzione. Il ripristino verifica compatibilità, riferimenti e immagini prima di scrivere. Se una migrazione fallisce, restano i dati precedenti. Se il backup richiede una versione più recente, aggiorna Workouts e riprova. Un file anteriore alla baseline viene rifiutato esplicitamente.
+Apri Impostazioni → Dati e backup → Ripristina backup, scegli lo ZIP e conferma la sostituzione. Il ripristino verifica compatibilità, riferimenti e immagini prima di scrivere. Se la scrittura o la migrazione del catalogo fallisce, restano i dati precedenti. Le build precedenti al refactoring con supporto fino a ZIP v6 rifiutano v7.
 
 ## Pubblicazione e verifica dell'aggiornamento PWA
 
@@ -51,3 +44,5 @@ Apri Impostazioni → Ripristina backup, scegli lo ZIP e conferma la sostituzion
 6. Per il passaggio dalla vecchia registrazione automatica al prompt, prova anche una build sperimentale su un origin di test separato. La vecchia pagina mantiene il proprio comportamento finché non viene caricata la release con il prompt. Usa solo dati di test per la transizione di baseline.
 
 Vedi `AGENTS.md` per architettura e convenzioni del progetto.
+
+Prima di promuovere la versione multitype, consulta i risultati delle verifiche, la procedura di rilascio e il rollback e completa la checklist su dispositivo. [Report conclusivo](docs/multi-type-exercises-phase-10.md) · [Checklist iPhone](docs/multi-type-exercises-iphone-checklist.md)

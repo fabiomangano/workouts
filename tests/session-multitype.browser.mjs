@@ -36,7 +36,7 @@ const survey = (page) => page.getByRole("dialog", { name: title });
 const heading = (page, name) => page.getByRole("heading", { name, exact: true });
 const setTime = (page, seconds) => page.clock.setFixedTime(new Date(start + seconds * 1000));
 
-async function openSession(browser, viewport = { width: 390, height: 844 }) {
+async function openSession(browser, viewport = { width: 390, height: 844 }, items = fixtures) {
   const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
   await context.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
   const page = await context.newPage();
@@ -85,9 +85,9 @@ async function openSession(browser, viewport = { width: 390, height: 844 }) {
     } finally {
       db.close();
     }
-  }, { items: fixtures, sessionId, title, timestamp: new Date(start).toISOString() });
+  }, { items, sessionId, title, timestamp: new Date(start).toISOString() });
   await page.goto(base + `sessions/${sessionId}`);
-  await heading(page, "Chest press").waitFor();
+  await heading(page, items[0].name).waitFor();
   return page;
 }
 
@@ -426,6 +426,71 @@ for (const engine of [chromium, webkit]) {
       await secondSet.getByRole("cell").nth(1).getByText("Non confermata", { exact: true }).waitFor();
       assert.equal((await stored(page, "workoutSessions", sessionId)).timer, undefined);
       assert.equal((await stored(page, "sessionExercises", "stretch")).sets[1].executions[1].result.status, "pending");
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${engine.name()} · mobilità a tempo e respirazione prolungata in modalità offline`, async () => {
+    const browser = await engine.launch();
+    try {
+      const page = await openSession(browser, { width: 320, height: 568 }, [
+        { id: "mobility", name: "Mobilità della colonna", type: "mobility", muscleGroup: "back", count: 2,
+          target: { mode: "duration", durationSeconds: 1 }, scope: { laterality: "none" }, restSeconds: 0 },
+        { id: "breathing", name: "Respirazione diaframmatica", type: "breathing", muscleGroup: "core", count: 2,
+          target: { mode: "duration", durationSeconds: 240 }, scope: { laterality: "none" }, restSeconds: 0 },
+      ]);
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await page.context().setOffline(true);
+      await page.reload();
+      await button(page, "Avvia countdown").click();
+      await button(page, "Metti in pausa countdown").waitFor();
+      await setTime(page, 1);
+      await page.getByText("Tempo scaduto", { exact: true }).waitFor();
+      assert.equal((await stored(page, "sessionExercises", "mobility")).sets[0].executions[0].result.status, "pending");
+      await button(page, "Conferma serie").click();
+      await button(page, "Seleziona serie 1, completata").waitFor();
+      assert.equal(await rest(page).count(), 0);
+
+      await button(page, "Successivo").click();
+      await heading(page, "Respirazione diaframmatica").waitFor();
+      await countdown(page).getByText("04:00").waitFor();
+      await button(page, "Avvia countdown").click();
+      await button(page, "Metti in pausa countdown").waitFor();
+      await setTime(page, 11);
+      await countdown(page).getByText("03:50").waitFor();
+      await button(page, "Metti in pausa countdown").click();
+      await button(page, "Riprendi countdown").waitFor();
+      const beforeReload = await stored(page, "workoutSessions", sessionId);
+      await setTime(page, 90);
+      await page.reload();
+      await button(page, "Riprendi countdown").waitFor();
+      assert.deepEqual((await stored(page, "workoutSessions", sessionId)).timer, beforeReload.timer);
+      await button(page, "Riprendi countdown").click();
+      await button(page, "Metti in pausa countdown").waitFor();
+      await setTime(page, 97);
+      await button(page, "Interrompi esecuzione").click();
+      await page.getByText("Esecuzione interrotta", { exact: true }).waitFor();
+      assert.equal(await field(page, "Durata effettiva (s)").inputValue(), "17");
+      await button(page, "Conferma serie").click();
+      await button(page, "Seleziona serie 1, completata").waitFor();
+      await button(page, "Seleziona serie 2").click();
+      await button(page, "Registra durata manualmente").click();
+      await field(page, "Durata effettiva (s)").fill("195");
+      await button(page, "Conferma serie").click();
+      await button(page, "Seleziona serie 2, completata").waitFor();
+      const confirmed = await stored(page, "sessionExercises", "breathing");
+      assert.deepEqual(confirmed.sets.map(({ executions }) => executions[0].result.actual.durationMs), [17_000, 195_000]);
+      assert.equal((await stored(page, "exerciseConfigurations", "configuration-breathing")).sets[0].target.durationSeconds, 240);
+      await button(page, "Azioni allenamento").click();
+      await page.getByRole("menuitem", { name: "Termina allenamento" }).click();
+      await page.getByRole("dialog", { name: "Terminare la sessione?" }).getByRole("button", { name: "Termina comunque" }).click();
+      await page.getByText("3 min 33 s", { exact: true }).waitFor();
+      assert.equal(await page.getByText("Volume di carico", { exact: true }).count(), 0);
+      await page.context().setOffline(false);
+      await page.reload();
+      await page.getByText("3 min 33 s", { exact: true }).waitFor();
+      assert.deepEqual(await stored(page, "sessionExercises", "breathing"), confirmed);
     } finally {
       await browser.close();
     }

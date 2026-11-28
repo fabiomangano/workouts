@@ -60,6 +60,27 @@ describe("transactional session timer engine", () => {
     expect((await api.getExerciseRecords(session.id))[0].sets[0].executions[0].result.status).toBe("pending");
   });
 
+  it("persists a one-second expiry exactly once when it races with pause and confirmation", async () => {
+    const { engine, address, session, persisted } = await startSession({ mode: "duration", durationSeconds: 1 });
+    await engine.dispatch(0, { kind: "start", address: address() });
+    now += 1_000;
+    const transitions = await Promise.all([engine.dispatch(1, { kind: "pause" }), engine.dispatch(1, { kind: "expire" })]);
+    expect(transitions).toMatchObject([
+      { type: "applied", event: "expired", state: { revision: 2 } },
+      { type: "conflict", reason: "revision", state: { revision: 2 } },
+    ]);
+    expect((await api.getExerciseRecords(session.id))[0].sets[0].executions[0].result.status).toBe("pending");
+    const confirmations = await Promise.all([engine.confirm(2, address()), engine.confirm(2, address())]);
+    expect(confirmations).toMatchObject([
+      { type: "confirmed", restStarted: true, state: { revision: 3 } },
+      { type: "conflict", reason: "revision", state: { revision: 3 } },
+    ]);
+    expect((await api.getExerciseRecords(session.id))[0].sets[0].executions[0].result)
+      .toEqual({ status: "completed", actual: { mode: "duration", durationMs: 1_000 } });
+    expect(await engine.confirm(3, address())).toMatchObject({ type: "unchanged", restStarted: false });
+    expect(await persisted()).toMatchObject({ revision: 3, timer: { kind: "rest", status: "running" } });
+  });
+
   it("restores paused measurements, confirms each side explicitly, then starts rest once for the logical set", async () => {
     const { engine, address, dispatch, persisted, session, configuration } = await startSession(
       { mode: "duration_weight", durationSeconds: 45, weightKg: 0 }, { laterality: "unilateral", sides: "both" },

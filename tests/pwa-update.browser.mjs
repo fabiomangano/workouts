@@ -9,6 +9,59 @@ import { build } from "vite";
 
 const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
 
+async function waitForControl(page) {
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+}
+
+async function readSession(page) {
+  return page.evaluate(async () => {
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("Workouts");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const tx = database.transaction(["workoutSessions", "sessionExercises"]);
+      const read = (store, id) => new Promise((resolve, reject) => {
+        const query = tx.objectStore(store).get(id);
+        query.onsuccess = () => resolve(query.result);
+        query.onerror = () => reject(query.error);
+      });
+      const [session, exercise] = await Promise.all([read("workoutSessions", "paused-update"), read("sessionExercises", "paused-exercise")]);
+      return { session, exercise };
+    } finally { database.close(); }
+  });
+}
+
+async function seedActiveSession(page) {
+  await page.evaluate(async () => {
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("Workouts");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = database.transaction(["workoutSessions", "sessionExercises"], "readwrite");
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+        const now = new Date().toISOString();
+        tx.objectStore("workoutSessions").add({ id: "paused-update", workoutName: "Sessione da preservare", startedAt: now,
+          createdAt: now, updatedAt: now, status: "in_progress", lastSessionExerciseId: "paused-exercise" });
+        const selected = { source: "selected", target: { mode: "duration", durationSeconds: 45 } };
+        tx.objectStore("sessionExercises").add({ id: "paused-exercise", sessionId: "paused-update", exerciseId: "builtin-plank",
+          exerciseName: "Plank salvato", exerciseType: "strength", order: 0, restSeconds: 0,
+          scope: { laterality: "none" }, trackingMode: "duration", programmed: { source: "unplanned" }, sets: [
+            { id: "confirmed-set", executions: [{ side: "single", sessionTarget: selected,
+              result: { status: "completed", actual: { mode: "duration", durationMs: 17_000 } } }] },
+            { id: "pending-set", executions: [{ side: "single", sessionTarget: selected, result: { status: "pending", draft: null } }] },
+          ] });
+      });
+    } finally { database.close(); }
+  });
+}
+
 test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }, async (suite) => {
   const root = await mkdtemp(join(tmpdir(), "workouts-pwa-update-"));
   const first = join(root, "first");
@@ -33,11 +86,14 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
   try {
     await build({ mode: "production", build: { outDir: first }, logLevel: "error" });
     await build({ mode: "production", define: { __APP_VERSION__: JSON.stringify("1.0.1") }, build: { outDir: second }, logLevel: "error" });
+    const getEntry = async (directory) => (await readFile(join(directory, "index.html"), "utf8")).match(/<script type="module"[^>]*src="([^"]+)"/)[1];
+    const [oldEntry, newEntry] = await Promise.all([getEntry(first), getEntry(second)]);
+    assert.notEqual(oldEntry, newEntry);
     await new Promise((done, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", done); });
     const base = `http://127.0.0.1:${server.address().port}`;
 
     for (const engine of [chromium, webkit]) {
-      await suite.test(engine.name(), async () => {
+      await suite.test(`${engine.name()} · preferenze, ripristino, più finestre e aggiornamento offline`, async () => {
         release = first;
         const browser = await engine.launch();
         try {
@@ -47,12 +103,8 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
           page.setDefaultTimeout(12_000);
           await page.goto(base);
           await page.getByRole("heading", { name: "Inizia qui" }).waitFor();
-          await page.evaluate(async () => {
-            await navigator.serviceWorker.ready;
-            if (!navigator.serviceWorker.controller) {
-              await new Promise((done) => navigator.serviceWorker.addEventListener("controllerchange", done, { once: true }));
-            }
-          });
+          await waitForControl(page);
+          assert.equal(await page.evaluate(async (entry) => !!await caches.match(entry), oldEntry), true);
           assert.equal(await page.getByRole("dialog", { name: "Aggiornamento disponibile" }).count(), 0);
           await page.goto(base + "/settings");
           await page.getByText("Versione 1.0.0", { exact: true }).waitFor();
@@ -74,11 +126,11 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
           await defaultSheet.getByRole("button", { name: "Aumenta serie" }).click();
           await defaultSheet.getByRole("button", { name: "Fine" }).click();
           await page.getByText("4 serie · 10 rep · 90 sec").waitFor();
+          const resetPreferences = page.getByRole("dialog", { name: "Ripristinare i valori predefiniti?" });
           await increments.click();
-          page.once("dialog", (dialog) => dialog.accept());
           await incrementSheet.getByRole("button", { name: "Ripristina valori predefiniti" }).click();
-          await incrementSheet.getByText("Preferenze ripristinate.").waitFor();
-          await incrementSheet.getByRole("button", { name: "Fine" }).click();
+          await resetPreferences.getByRole("button", { name: "Ripristina valori", exact: true }).click();
+          await page.getByRole("status").getByText("Preferenze ripristinate.").waitFor();
           await page.getByText("2,5 kg · 1 rep · 15 sec").waitFor();
           await page.getByText("4 serie · 10 rep · 90 sec").waitFor();
           await increments.click();
@@ -87,10 +139,9 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
           await incrementSheet.getByRole("button", { name: "Fine" }).click();
           await page.getByText("3 kg · 1 rep · 15 sec").waitFor();
           await defaults.click();
-          page.once("dialog", (dialog) => dialog.accept());
           await defaultSheet.getByRole("button", { name: "Ripristina valori predefiniti" }).click();
-          await defaultSheet.getByText("Preferenze ripristinate.").waitFor();
-          await defaultSheet.getByRole("button", { name: "Fine" }).click();
+          await resetPreferences.getByRole("button", { name: "Ripristina valori", exact: true }).click();
+          await page.getByRole("status").getByText("Preferenze ripristinate.").waitFor();
           await page.getByText("3 serie · 10 rep · 90 sec").waitFor();
           await page.getByText("3 kg · 1 rep · 15 sec").waitFor();
           await page.getByRole("link", { name: /^Dati e backup/ }).click();
@@ -101,7 +152,8 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
           ]);
           const backup = await download.path();
           await page.locator("input[type=file]").setInputFiles(backup);
-          await page.getByRole("button", { name: "Sostituisci dati" }).click();
+          await page.getByRole("dialog", { name: "Ripristinare il backup?" })
+            .getByRole("button", { name: "Ripristina backup", exact: true }).click();
           await page.getByText(/^Backup ripristinato/).waitFor();
           await page.getByRole("link", { name: "Torna indietro" }).click();
           await page.getByRole("heading", { name: "Impostazioni" }).waitFor();
@@ -122,6 +174,7 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
           await page.getByRole("button", { name: "Verifica aggiornamenti" }).click();
           const sheet = page.getByRole("dialog", { name: "Aggiornamento disponibile" });
           await sheet.waitFor();
+          assert.equal(await page.evaluate(async (entry) => !!await caches.match(entry), oldEntry), true);
           await sheet.getByRole("button", { name: "Più tardi" }).click();
           await sheet.waitFor({ state: "hidden" });
           assert.equal(await other.getByRole("dialog", { name: "Aggiornamento disponibile" }).count(), 0);
@@ -132,6 +185,8 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
           await other.close();
           await sheet.getByRole("button", { name: "Aggiorna ora" }).click();
           await page.getByText("Versione 1.0.1", { exact: true }).waitFor();
+          await page.waitForFunction(async ({ oldEntry, newEntry }) => !await caches.match(oldEntry) && !!await caches.match(newEntry),
+            { oldEntry, newEntry });
           await context.setOffline(true);
           await page.reload();
           await page.getByText("Versione 1.0.1", { exact: true }).waitFor();
@@ -140,13 +195,78 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
           await page.getByText("Connessione non disponibile.").waitFor();
           await page.getByRole("button", { name: /^Informazioni/ }).click();
           const about = page.getByRole("dialog", { name: "Informazioni" });
-          assert.equal(await about.locator("dt").filter({ hasText: "Versione catalogo" }).evaluate((node) => node.nextElementSibling.textContent), "3");
+          assert.equal(await about.locator("dt").filter({ hasText: "Versione catalogo" }).evaluate((node) => node.nextElementSibling.textContent), "4");
           assert.equal(await about.getByText("Diagnostica viewport attiva").count(), 0);
           const version = about.getByRole("button", { name: "Versione applicazione 1.0.1" });
           for (let tap = 0; tap < 5; tap += 1) await version.click();
           await about.getByText("Diagnostica viewport attiva").waitFor();
           await about.getByRole("button", { name: "Disattiva" }).click();
           await about.getByText("Diagnostica viewport attiva").waitFor({ state: "hidden" });
+        } finally {
+          await browser.close();
+        }
+      });
+
+      await suite.test(`${engine.name()} · sessione e timer durante il rilascio di una nuova build`, async () => {
+        release = first;
+        const browser = await engine.launch();
+        try {
+          const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+          await context.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+          let page = await context.newPage();
+          await page.goto(base + "/settings");
+          await page.getByText("Versione 1.0.0", { exact: true }).waitFor();
+          await waitForControl(page);
+          await seedActiveSession(page);
+          const sessionUrl = base + "/sessions/paused-update";
+          await page.goto(sessionUrl);
+          await page.clock.setFixedTime(new Date());
+          const button = (name) => page.getByRole("button", { name, exact: true });
+          await button("Seleziona serie 2").click();
+          await button("Avvia countdown").click();
+          await button("Metti in pausa countdown").click();
+          await button("Riprendi countdown").waitFor();
+          const saved = await readSession(page);
+          assert.equal(saved.session.timer.status, "paused");
+          assert.equal(saved.session.timer.remainingMs, 45_000);
+          assert.equal(saved.exercise.sets[0].executions[0].result.actual.durationMs, 17_000);
+
+          release = second;
+          await page.goto(base + "/settings");
+          await button("Verifica aggiornamenti").click();
+          await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
+          assert.equal(await page.getByText("Versione 1.0.0", { exact: true }).count(), 1);
+          assert.equal(await page.getByRole("dialog", { name: "Aggiornamento disponibile" }).count(), 0);
+          await page.close();
+          await context.setOffline(true);
+          page = await context.newPage();
+          await page.goto(sessionUrl);
+          await button("Riprendi countdown").waitFor();
+          const restored = await readSession(page);
+          assert.equal(restored.session.status, "in_progress");
+          assert.deepEqual(restored.session.timer, saved.session.timer);
+          assert.deepEqual(restored.exercise, saved.exercise);
+          await button("Azioni allenamento").click();
+          await page.getByRole("menuitem", { name: "Termina allenamento" }).click();
+          const end = page.getByRole("dialog", { name: "Terminare la sessione?" });
+          await end.getByText(/Il timer sarà chiuso/).waitFor();
+          await end.getByRole("button", { name: "Termina comunque" }).click();
+          await page.getByRole("heading", { name: "Risultati salvati" }).waitFor();
+          const completed = await readSession(page);
+          assert.equal(completed.session.status, "completed");
+          assert.equal(completed.session.timer, undefined);
+          assert.deepEqual(completed.exercise, saved.exercise);
+
+          await context.setOffline(false);
+          await page.goto(base + "/settings");
+          await page.getByText(/^Versione 1\.0\.[01]$/).waitFor();
+          const update = page.getByRole("dialog", { name: "Aggiornamento disponibile" });
+          if (await page.getByText("Versione 1.0.0", { exact: true }).isVisible()) {
+            await button("Verifica aggiornamenti").click();
+            await update.getByRole("button", { name: "Aggiorna ora" }).click();
+          }
+          await page.getByText("Versione 1.0.1", { exact: true }).waitFor();
+          assert.deepEqual(await readSession(page), completed);
         } finally {
           await browser.close();
         }

@@ -3,7 +3,6 @@ import { BUILTIN_CATALOG_VERSION } from "../data/exercises";
 import { migrateCatalog } from "../db/catalog-migrations";
 import { db, type AppDatabase, type ExerciseImage } from "../db";
 import { exerciseImageReferences } from "../db/exercise-resolution";
-import { validateSessionTimerReference } from "../schemas/session";
 import { normalizeLegacyConfiguration, normalizeLegacyExercise, normalizeLegacySessionExercise } from "../db/legacy-records";
 import {
   backupDataSchema,
@@ -19,6 +18,7 @@ import {
   validateImageContent,
   validateZipEntries,
 } from "../utils/backup";
+import { validateSessionTimerReference } from "./session-timing";
 
 const BACKUP_TYPE = "gym-tracker-backup";
 const BACKUP_VERSION = 7;

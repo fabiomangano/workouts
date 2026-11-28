@@ -19,27 +19,28 @@ Workouts è un diario personale di allenamento. La SPA gestisce catalogo eserciz
 - IndexedDB tramite Dexie 4, con `dexie-react-hooks` per le query reattive. UUID v4 per gli ID generati dalle API, Zod per la validazione dei backup e JSZip per gli archivi.
 - `src/main.tsx` avvia l'inizializzazione del DB e monta React in `StrictMode`. `src/App.tsx` definisce le rotte.
 - `src/pages/` raggruppa le viste per funzionalità, di norma con un componente TSX e un `index.tsx` che lo riesporta. `src/components/layout/` contiene shell, header e navigazione. `src/components/shared/` raccoglie soprattutto componenti per foto e video degli esercizi.
-- `src/apis/` contiene le operazioni applicative locali, incluse regole di dominio e transazioni. `src/db/` contiene tipi, schema e inizializzazione. `src/data/` contiene il catalogo incorporato e `src/constants/` le costanti del dominio esercizi.
+- `src/apis/` contiene le operazioni applicative locali e le transazioni. `src/domain/` contiene i contratti multitype, le regole delle serie, il progresso e le transizioni del timer. `src/db/` contiene tipi persistiti, schema e inizializzazione. `src/data/` contiene il catalogo incorporato e `src/constants/` le etichette del dominio esercizi.
 - `src/hooks/` contiene logica React riutilizzabile. `src/utils/` contiene helper per immagini, video, download e backup. `src/schemas/` contiene gli schemi Zod del backup. Gli asset statici sono in `public/`, gli stili di base in `src/styles/` e la configurazione di build, PWA e test in `vite.config.ts`.
 
 ## Modello dati e persistenza
 
-`src/db/database.ts` espone `createDatabase(name)` e il singleton `db` con nome `Workouts`. Lo schema Dexie è alla versione 1. Tutte le tabelle usano `id` come chiave primaria.
+`src/db/database.ts` espone `createDatabase(name)` e il singleton `db` con nome `Workouts`. Dexie v2 normalizza i record v1 in un'unica transazione. Le due versioni condividono store, chiavi e indici. Tutte le tabelle usano `id` come chiave primaria.
 
 | Tabella | Contenuto e relazioni | Indici oltre a `id` |
 | --- | --- | --- |
 | `workoutPlans` | Scheda con nome, obiettivo informativo facoltativo, flag di attività, durata in settimane facoltativa a livello di valore (`number \| null`) e `startDate` opzionale. | `createdAt` |
 | `workouts` | Allenamento di una scheda tramite `planId`, con ordine e giorni da 1 (lunedì) a 7 (domenica). | `planId`, `[planId+order]`, `*weekdays` (multi-entry) |
-| `exercises` | Catalogo `builtin` o `custom`, con tipo `strength`, `mobility` o `stretching`, muscoli, attrezzatura e media opzionali. | `name`, `muscleGroup`, `equipment`, `imageId`, `type` |
-| `exerciseConfigurations` | Associazione tra allenamento ed esercizio, con ordine, recupero, note e serie pianificate incorporate. | `workoutId`, `exerciseId`, `[workoutId+order]` |
-| `workoutSessions` | Sessione con stato `in_progress`, `completed` o `cancelled`, nome dell'allenamento salvato al momento della sessione, data programmata opzionale e riferimento all'ultimo esercizio visitato. `workoutId` è opzionale per conservare lo storico. | `workoutId`, `status`, `startedAt`, `scheduledDate` |
-| `sessionExercises` | Copia dei dati dell'esercizio per la sessione, con serie effettive e flag `completed` per serie. | `sessionId`, `[sessionId+order]` |
+| `exercises` | Catalogo `builtin` o `custom`, con tipo `strength`, `mobility`, `stretching` o `breathing`, default di tracking e lateralità, muscoli, attrezzatura, media e override builtin. | `name`, `muscleGroup`, `equipment`, `imageId`, `type` |
+| `exerciseConfigurations` | Associazione tra allenamento ed esercizio, con ordine, profilo di misurazione, lati richiesti, recupero, note e serie pianificate con ID stabili. | `workoutId`, `exerciseId`, `[workoutId+order]` |
+| `workoutSessions` | Sessione con stato `in_progress`, `completed` o `cancelled`, nome salvato, data programmata opzionale, ultimo esercizio visitato e timer con revisione. `workoutId` è opzionale per conservare lo storico. | `workoutId`, `status`, `startedAt`, `scheduledDate` |
+| `sessionExercises` | Snapshot dell'esercizio, programmazione, target scelti e risultati effettivi confermati per lato. Il modello rappresenta i target legacy indisponibili con `legacy_unknown`. | `sessionId`, `[sessionId+order]` |
 | `appSettings` | Record singleton `app` con valori predefiniti, incrementi e versione del catalogo. | |
 | `exerciseImages` | Immagini locali come `Uint8Array` e MIME type, collegate agli esercizi tramite `imageId`. | |
 
 - Le API gestiscono le relazioni con ID e applicano le regole di dominio. L'attivazione di una scheda disattiva le altre nella stessa transazione, richiede almeno un allenamento programmato, impedisce sovrapposizioni dei giorni e richiede esercizi per ciascun allenamento programmato. La rimozione di una scheda elimina allenamenti e configurazioni, scollega le sessioni storiche e si ferma se trova una sessione in corso.
-- Le serie memorizzano il peso in chilogrammi, con `null` per un peso non specificato. I recuperi sono in secondi. I timestamp sono stringhe ISO e `scheduledDate` usa una data di calendario `YYYY-MM-DD`.
-- `initializeDatabase` apre il DB e delega a `src/db/catalog-migrations.ts`. Il catalogo ufficiale parte dalla v1 con 99 esercizi. Le migrazioni incrementali in `src/data/exercises/versions/` aggiornano dati e versione nella stessa transazione. Il bootstrap attende il completamento prima di montare il router. I builtin sono di sola lettura e si possono duplicare come custom. Gli archiviati restano disponibili tramite i riferimenti esistenti.
+- Le serie usano chilogrammi, secondi per target e recuperi e millisecondi per durate effettive e timer. `null` indica un carico non specificato. Una serie logica è completa quando sono confermati tutti i lati richiesti. I timestamp delle entità sono stringhe ISO e `scheduledDate` usa `YYYY-MM-DD`.
+- `initializeDatabase` apre il DB e delega a `src/db/catalog-migrations.ts`. Il catalogo ufficiale parte dalla v1 con 99 esercizi e la v4 introduce i default multitype. Le migrazioni incrementali aggiornano dati e versione nella stessa transazione. Il bootstrap attende il completamento prima di montare il router. La personalizzazione dei builtin usa override separati dai valori originali. I builtin si possono duplicare come custom e gli archiviati restano disponibili tramite i riferimenti esistenti.
+- `src/features/session-timer/` collega il motore deterministico alle API e fornisce una sottoscrizione per sessione. L'ora di scadenza assoluta permette di ricostruire il residuo dopo sospensione. Le transizioni persistono tramite revisione e la scadenza lascia la prestazione in attesa di conferma.
 
 ## Convenzioni di sviluppo
 
@@ -93,7 +94,7 @@ Riusare `AppHeader`, `AppLogo` e `Breadcrumbs` per gli elementi di layout. Per i
 ## Backup e ripristino
 
 - `BackupSettings` gestisce il download ZIP e la selezione del file da ripristinare nella rotta `/settings/backup`. Dopo un ripristino riuscito chiede di ricaricare l'app per aggiornare le altre schermate. Le preferenze salvate vengono rilette tornando a Impostazioni.
-- `src/apis/backup.ts` espone `createBackupApi(database)` e `backupApi`. `exportAll` legge le tabelle in una transazione e genera un archivio ZIP v5 con `manifest.json`, `data.json` e immagini in `images/<id>`. `restoreAll` valida il contenuto prima di sostituire integralmente le tabelle e applicare le migrazioni mancanti nella stessa transazione. Gli archivi sperimentali o più recenti vengono rifiutati prima delle scritture. I test verificano anche la conservazione dei dati in caso di backup non valido.
+- `src/apis/backup.ts` espone `createBackupApi(database)` e `backupApi`. `exportAll` legge le tabelle in una transazione e genera uno ZIP v7 con `manifest.json`, `data.json` e immagini in `images/<id>`. `restoreAll` legge ZIP v5, v6 e v7 e valida record, riferimenti, timer e immagini prima di sostituire le tabelle e applicare le migrazioni mancanti nella stessa transazione. Le build precedenti al refactoring con supporto fino a ZIP v6 rifiutano v7.
 - Gli schemi Zod verificano manifest e dati. Gli helper in `src/utils/backup.ts` applicano limiti di dimensione, controlli sui nomi e sulle voci ZIP e validazione dei contenuti delle immagini. Tenere allineati entità, schema ZIP, fixture e compatibilità del formato quando si interviene su dati persistiti.
 
 ## PWA, offline e iOS

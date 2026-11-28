@@ -6,6 +6,7 @@ import { createSessionSnapshot } from "./session-snapshot";
 import { changeExecution, updateSetExecution, validateLegacySessionSets, type SessionExecutionChange } from "./session-performance";
 import {
   activeCountdown, getCountdownDuration, getMeasuredPerformance, isTimerAttached, timedDraft, timerExecution, timerSet, timerSurvivesEdit,
+  validateSessionTimerReference,
   type ExerciseTimerAddress, type TimedConfirmationResult, type TimerCommandResult,
 } from "./session-timing";
 import {
@@ -16,7 +17,7 @@ import {
   sameTimerAddress, startCountdown, transitionTimer,
   type SessionTimerState, type SessionTimerUpdate, type TimerAddress, type TimerCommand,
 } from "../domain/session-timer";
-import { sessionExerciseRecordSchema, sessionTimerSchema, validateSessionTimerReference } from "../schemas/session";
+import { sessionExerciseRecordSchema, sessionTimerSchema } from "../schemas/session";
 import type {
   AppDatabase,
   Workout,

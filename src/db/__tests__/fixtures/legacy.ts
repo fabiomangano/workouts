@@ -45,7 +45,7 @@ export async function createLegacyFixture() {
     {
       id: "history-row", sessionId: workoutSessions[0].id, exerciseId: "deleted-exercise",
       exerciseName: "Storico indipendente", order: 0, restSeconds: 90, sessionNotes: "Prestazioni salvate",
-      sets: [{ id: "history1", reps: 9, weightKg: 1.5, completed: true }],
+      sets: [{ id: "history1", reps: 9, weightKg: 1.5, completed: true }, { id: "history2", reps: 7, weightKg: null, completed: false }],
     },
     {
       id: "active-row", sessionId: workoutSessions[1].id, exerciseId: exercises[1].id,
@@ -59,6 +59,8 @@ export async function createLegacyFixture() {
   ];
   return {
     ...base, exercises, exerciseConfigurations, workoutSessions, sessionExercises,
+    workoutPlans: [...base.workoutPlans, { ...base.workoutPlans[0], id: "zz-inactive-plan", name: "Scheda archiviata", isActive: false }],
+    workouts: [...base.workouts, { ...base.workouts[0], id: "zz-inactive-workout", planId: "zz-inactive-plan", weekdays: [] }],
     exerciseImages: [image, { ...image, id: "override-image" }],
     appSettings: [{ ...base.appSettings[0], builtinCatalogVersion: 3 }],
   };

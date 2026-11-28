@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { SessionExerciseRecord, SessionTimer, WorkoutSession } from "../db/entities";
 import {
   actualPerformanceByMode, draftPerformanceByMode, exerciseSides, exerciseTypes,
   executionScopeSchema, requiredExecutionSides, setTargetsByMode, type TrackingMode,
@@ -120,8 +119,8 @@ function timerForKind<Kind extends "exercise" | "rest">(
 export const sessionTimerSchema = z.union([timerForKind("exercise", { side: executionSide }), timerForKind("rest", {})])
   .refine((timer) => timer.kind === "rest" || timer.adjustedDurationMs === undefined, "Only rest timers can be adjusted")
   .refine((timer) => timer.adjustedDurationMs !== 0 || timer.status === "finished", "An active timer must have a positive duration")
-  .refine((timer) => timer.status !== "paused" || timer.adjustedDurationMs === undefined
-    || timer.remainingMs <= timer.adjustedDurationMs, "Remaining time exceeds adjusted duration")
+  .refine((timer) => timer.status !== "paused"
+    || timer.remainingMs <= (timer.adjustedDurationMs ?? timer.initialDurationMs), "Remaining time exceeds timer duration")
   .refine((timer) => {
     if (timer.status !== "finished" || !timer.finish) return true;
     const { finish } = timer;
@@ -130,20 +129,3 @@ export const sessionTimerSchema = z.union([timerForKind("exercise", { side: exec
       ? finish.remainingMs <= (timer.adjustedDurationMs ?? timer.initialDurationMs)
       : timer.adjustedDurationMs !== undefined;
   }, "Invalid timer finish reason or remaining time");
-
-export function validateSessionTimerReference(
-  session: Pick<WorkoutSession, "id" | "status">,
-  exercise: SessionExerciseRecord | undefined,
-  timer: SessionTimer,
-): void {
-  const set = exercise?.sets.find(({ id }) => id === timer.setId);
-  if (session.status !== "in_progress" || exercise?.id !== timer.sessionExerciseId || exercise.sessionId !== session.id || !set) {
-    throw new Error(`Invalid timer reference in session ${session.id}`);
-  }
-  if (timer.kind === "exercise" && (
-    (exercise.trackingMode !== "duration" && exercise.trackingMode !== "duration_weight")
-    || !set.executions.some(({ side }) => side === timer.side)
-  )) {
-    throw new Error(`Invalid exercise timer in session ${session.id}`);
-  }
-}

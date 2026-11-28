@@ -1,4 +1,4 @@
-import type { SessionExerciseRecord } from "../db/entities";
+import type { SessionExerciseRecord, WorkoutSession } from "../db/entities";
 import { isLogicalSetComplete, sameSetTarget, type ActualPerformance } from "../domain/exercises";
 import {
   getTimerReading, sameTimerAddress, type SessionTimer, type SessionTimerState, type TimerAddress, type TimerEvent,
@@ -51,6 +51,15 @@ export function isTimerAttached(exercise: SessionExerciseRecord | undefined, tim
   if (timer.kind === "exercise") return getCountdownDuration(exercise, timer) === timer.initialDurationMs;
   const set = timerSet(exercise, timer);
   return !!set && isLogicalSetComplete(exercise.scope, set);
+}
+
+export function validateSessionTimerReference(
+  session: Pick<WorkoutSession, "id" | "status">, exercise: SessionExerciseRecord | undefined, timer: SessionTimer,
+): void {
+  if (session.status !== "in_progress" || exercise?.sessionId !== session.id || !timerSet(exercise, timer)) {
+    throw new Error(`Invalid timer reference in session ${session.id}`);
+  }
+  if (!isTimerAttached(exercise, timer)) throw new Error(`Invalid ${timer.kind} timer in session ${session.id}`);
 }
 
 export function timerSurvivesEdit(timer: SessionTimer, before: SessionExerciseRecord, after: SessionExerciseRecord): boolean {

@@ -2,6 +2,7 @@ import Dexie from "dexie";
 import JSZip from "jszip";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createBackupApi } from "../../apis/backup";
+import { createWorkoutSessionApi } from "../../apis/workout-session";
 import { backupDataSchema } from "../../schemas/backup";
 import { createDatabase, type AppDatabase, v1Stores } from "../database";
 import type { SessionTimer } from "../entities";
@@ -101,6 +102,30 @@ describe("Dexie v2 and ZIP v7", () => {
     expect(await database.appSettings.get("app")).toMatchObject({ builtinCatalogVersion: 4 });
   });
 
+  it("round-trips an initialized backup without user data and rejects empty or unsupported archives without writing", async () => {
+    await initializeDatabase(database);
+    const api = createBackupApi(database);
+    const empty = await api.exportAll();
+    const before = await snapshot(database);
+    expect(before.workoutPlans).toEqual([]);
+    expect(before.workoutSessions).toEqual([]);
+    expect(before.exercises.length).toBeGreaterThan(0);
+    await api.restoreAll(new File([empty], "clean-v7.zip"));
+    expect(await snapshot(database)).toEqual(before);
+
+    const zip = await JSZip.loadAsync(empty);
+    for (const version of [4, 8]) {
+      zip.file("manifest.json", JSON.stringify({ type: "gym-tracker-backup", formatVersion: version, exportedAt: "2026-11-28T17:00:00Z" }));
+      await expect(api.restoreAll(new File([await zip.generateAsync({ type: "blob" })], `unsupported-v${version}.zip`)))
+        .rejects.toThrow(version < 5 ? "non è compatibile" : "richiede una versione più recente");
+      expect(await snapshot(database)).toEqual(before);
+    }
+    for (const archive of [new JSZip(), zip.remove("data.json")]) {
+      await expect(api.restoreAll(new File([await archive.generateAsync({ type: "blob" })], "incomplete.zip"))).rejects.toThrow();
+      expect(await snapshot(database)).toEqual(before);
+    }
+  });
+
   it("upgrades a real v1 database without changing relationships, media or timestamps", async () => {
     const fixture = await createLegacyFixture();
     await seedV1(v1, fixture);
@@ -156,6 +181,33 @@ describe("Dexie v2 and ZIP v7", () => {
     } finally {
       database.sessionExercises.hook("creating").unsubscribe(fail);
     }
+  });
+
+  it("resumes a migrated active session, then starts from the program until a compatible snapshot exists", async () => {
+    const fixture = await createLegacyFixture();
+    await seedV1(v1, fixture);
+    v1.close();
+    await initializeDatabase(database);
+    const sessions = createWorkoutSessionApi(database);
+    expect(await sessions.getProgress("session-1")).toMatchObject({ ended: true, completedSets: 1, totalSets: 2, fullyCompleted: false });
+    const [migrated] = await sessions.getExerciseRecords("active");
+    expect(migrated.programmed.source).toBe("legacy_unknown");
+    await sessions.complete("active");
+    await database.workoutSessions.update("active", { endedAt: "2026-11-14T12:00:00.000Z" });
+    const fresh = await sessions.start({ workoutId: fixture.workouts[0].id });
+    const [, current] = await sessions.getExerciseRecords(fresh.id);
+    expect(current.sets[0].executions[0].sessionTarget).toEqual({ source: "selected", target: { mode: "reps_weight", reps: 12, weightKg: 0 } });
+    await sessions.updateExecution(fresh.id, current.id, current.sets[0].id, "single", {
+      kind: "complete", actual: { mode: "reps_weight", reps: 14, weightKg: 2 },
+    });
+    await sessions.complete(fresh.id);
+    const next = await sessions.start({ workoutId: fixture.workouts[0].id });
+    const [, carried] = await sessions.getExerciseRecords(next.id);
+    expect(carried.sets.map(({ executions }) => executions[0].sessionTarget)).toEqual([
+      { source: "selected", target: { mode: "reps_weight", reps: 14, weightKg: 2 } },
+      { source: "selected", target: { mode: "reps_weight", reps: 10, weightKg: null } },
+    ]);
+    expect(await database.sessionExercises.get(migrated.id)).toEqual(migrated);
   });
 
   it("keeps targets and planned links when the current editor rewrites session sets", () => {
@@ -217,7 +269,9 @@ describe("Dexie v2 and ZIP v7", () => {
         id: "timed", plannedSetId: "p1", executions: [
           { side: "left", sessionTarget: { source: "selected", target: { ...target, durationSeconds: 45 } },
             result: { status: "completed", actual: { mode: "duration_weight", durationMs: 17_000, weightKg: 0 } } },
-          { side: "right", sessionTarget: { source: "selected", target }, result: { status: "pending", draft: null } },
+          { side: "right", sessionTarget: { source: "selected", target: { ...target, durationSeconds: 45 } },
+            result: state.kind === "rest" ? { status: "completed", actual: { mode: "duration_weight", durationMs: 23_000, weightKg: null } }
+              : { status: "pending", draft: null } },
         ],
       }],
     });
@@ -246,7 +300,15 @@ describe("Dexie v2 and ZIP v7", () => {
     active.sets[0].plannedSetId = "missing-set";
     expect(backupDataSchema.safeParse(data).success).toBe(false);
     active.sets[0].plannedSetId = "p1";
-    data.workoutSessions.find(({ id }: { id: string }) => id === "active").timer.setId = "missing-set";
+    const archiveTimer = data.workoutSessions.find(({ id }: { id: string }) => id === "active").timer;
+    if (state.kind === "exercise") archiveTimer.initialDurationMs += 1000;
+    else executions[1].result = { status: "pending", draft: null };
+    importedZip.file("data.json", JSON.stringify(data));
+    await expect(api.restoreAll(new File([await importedZip.generateAsync({ type: "blob" })], "incompatible-timer.zip")))
+      .rejects.toThrow(`Invalid ${state.kind} timer`);
+    expect(await snapshot(database)).toEqual(before);
+
+    archiveTimer.setId = "missing-set";
     importedZip.file("data.json", JSON.stringify(data));
     await expect(api.restoreAll(new File([await importedZip.generateAsync({ type: "blob" })], "invalid.zip")))
       .rejects.toThrow("Invalid timer reference");

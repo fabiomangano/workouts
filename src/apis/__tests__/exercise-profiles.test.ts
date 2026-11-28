@@ -263,6 +263,25 @@ describe("exercise profiles and session APIs", () => {
     ]);
   });
 
+  it("keeps a programmed and selected 45-second target after a confirmed 17-second execution", async () => {
+    const exercise = await catalog.create({ name: "Respirazione", type: "breathing", equipment: "", muscleGroup: "" });
+    const target = { mode: "duration", durationSeconds: 45 } as const;
+    const plan = await configuration.createRecord({ ...draft(exercise.id, target), workoutId });
+    const first = await sessions.start({ workoutId });
+    const [row] = await sessions.getExerciseRecords(first.id);
+    expect(row.sets[0].executions[0].sessionTarget).toEqual({ source: "selected", target });
+    const actual = { mode: "duration", durationMs: 17_000 } as const;
+    await sessions.updateExecution(first.id, row.id, row.sets[0].id, "single", { kind: "complete", actual });
+    await sessions.complete(first.id);
+
+    const second = await sessions.start({ workoutId });
+    const [next] = await sessions.getExerciseRecords(second.id);
+    expect(next.programmed).toMatchObject({ configurationId: plan.id, sets: plan.sets });
+    expect(next.sets[0].executions[0]).toEqual({ side: "single", sessionTarget: { source: "selected", target },
+      result: { status: "pending", draft: null } });
+    expect((await sessions.getExerciseRecords(first.id))[0].sets[0].executions[0].result).toEqual({ status: "completed", actual });
+  });
+
   it("falls back for ambiguous, legacy, other configuration, side and mode matches", async () => {
     const exercise = await catalog.create({ name: "Press", type: "strength", equipment: "", muscleGroup: "" });
     const target = { mode: "reps_weight", reps: 8, weightKg: null } as const;
@@ -293,12 +312,13 @@ describe("exercise profiles and session APIs", () => {
     });
     const session = await sessions.start({ workoutId });
     const [row] = await sessions.getExerciseRecords(session.id);
-    const timer: SessionTimerUpdate = {
-      kind: "exercise", side: "right", sessionExerciseId: row.id, setId: row.sets[0].id,
-      initialDurationMs: 30_000, status: "running", endsAt: Date.now() + 30_000,
-    };
+    const address = { kind: "exercise", side: "right", sessionExerciseId: row.id, setId: row.sets[0].id, initialDurationMs: 30_000 } as const;
+    const timer: SessionTimerUpdate = { ...address, status: "running", endsAt: Date.now() + 30_000 };
     expect(await sessions.getTimerState(session.id)).toEqual({ timer: null, revision: 0 });
     await expect(sessions.setTimer(session.id, 0, { ...timer, side: "left" })).rejects.toThrow("Invalid exercise timer");
+    await expect(sessions.setTimer(session.id, 0, { ...timer, initialDurationMs: 10_000 })).rejects.toThrow("Invalid exercise timer");
+    await expect(sessions.setTimer(session.id, 0, { ...address, status: "paused", remainingMs: 31_000 }))
+      .rejects.toThrow("Remaining time exceeds timer duration");
     expect((await sessions.setTimer(session.id, 0, timer)).revision).toBe(1);
     expect((await sessions.getExerciseRecords(session.id))[0].sets[0].executions[0].result.status).toBe("pending");
     await expect(sessions.setTimer(session.id, 1, { ...timer, setId: row.sets[1].id })).rejects.toThrow("sostituzione");
