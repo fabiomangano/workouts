@@ -1264,6 +1264,7 @@ for (const engine of [chromium, webkit]) {
       const animationName = (locator) => locator.evaluate((element) => getComputedStyle(element).animationName);
 
       async function expectResult({ name, completed, total, duration, status }) {
+        await summaryLink.waitFor();
         await main.getByText(status, { exact: true }).waitFor();
         await main.getByRole("heading", { name: completed === total ? "Ottimo lavoro!" : "Risultati salvati" }).waitFor();
         await main.getByText(name, { exact: true }).waitFor();
@@ -1289,6 +1290,7 @@ for (const engine of [chromium, webkit]) {
       await page.waitForURL(summaryUrl);
       const back = page.getByRole("link", { name: "Torna indietro" });
       await back.click();
+      await page.waitForURL(base);
       await expectResult(full);
       await expectHomeGhostLink(summaryLink);
       assert.equal(await animationName(arc), "home-completion-ring");

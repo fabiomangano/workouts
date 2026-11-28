@@ -1,155 +1,128 @@
-
 import { useEffect, useState } from "react";
-import { Check, CheckCircle2, ChevronDown, Clock3, Dumbbell, Layers3, Weight } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
-
-import type {
-  SessionExerciseRecord,
-  WorkoutSession,
-} from "../../db";
+import { Check, ChevronDown, Circle, Dumbbell, Minus, Timer, Weight } from "lucide-react";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { workoutSessionApi } from "../../apis/workout-session";
 import { Button } from "../../components/shared/Button";
+import { ExerciseTypeIcon } from "../../components/shared/ExerciseTypeIcon";
+import { WorkoutIndicator } from "../../components/shared/WorkoutIndicator";
 import { workoutRowClass } from "../../components/shared/workout-plan-styles";
-import { countCompletedSets, getSessionProgress } from "../../domain/exercises";
-import { fieldsByTrackingMode, formatExerciseDuration, formatWorkoutDuration } from "../../utils/format-exercise-sets";
-import { sideLabels } from "../WorkoutSession/session-controls";
+import { countCompletedSets, getExerciseCompletion } from "../../domain/exercises";
+import { getSessionResultMetrics } from "../../domain/session-metrics";
+import { formatExerciseDuration, formatLoad, formatSessionDuration, formatSessionPerformance } from "../../utils/format-exercise-sets";
+import { SessionExerciseResults } from "./SessionExerciseResults";
 
-type SummaryData = {
-  session: WorkoutSession;
-  exercises: SessionExerciseRecord[];
-  progress: ReturnType<typeof getSessionProgress>;
+type SummaryData = NonNullable<Awaited<ReturnType<typeof workoutSessionApi.getSessionDetails>>> & {
+  metrics: ReturnType<typeof getSessionResultMetrics>;
 };
-
-function formatWeight(weightKg: number | null, equipment?: string): string {
-  if (weightKg !== null) return `${weightKg.toLocaleString("it-IT")} kg`;
-  return equipment === "bodyweight" ? "Corpo libero" : "—";
-}
+const sessionDate = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const sessionTime = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" });
 
 export function SessionSummary() {
   const { sessionId } = useParams();
-  return <LoadedSummary key={sessionId} sessionId={sessionId} />;
+  const { state } = useLocation();
+  const returnTo = (state as { returnTo?: unknown } | null)?.returnTo;
+  const historyPath = returnTo === "/sessions" || returnTo === "/sessions?vista=calendario" ? returnTo : undefined;
+  return <LoadedSummary key={sessionId} sessionId={sessionId} historyPath={historyPath} />;
 }
 
-function LoadedSummary({ sessionId }: { sessionId?: string }) {
-
-  const [data, setData] = useState<SummaryData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+function LoadedSummary({ sessionId, historyPath }: { sessionId?: string; historyPath?: string }) {
+  const [data, setData] = useState<SummaryData>();
+  const [error, setError] = useState<string>();
   const [expanded, setExpanded] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-
-    async function loadSummary() {
-      if (!sessionId) {
-        setError("Sessione non valida.");
-        setLoading(false);
-        return;
-      }
-
+    async function load() {
       try {
-        const [session, exercises] = await Promise.all([
-          workoutSessionApi.getById(sessionId),
-          workoutSessionApi.getExerciseRecords(sessionId),
-        ]);
-
-        if (cancelled) return;
-
-        if (!session) {
-          setError("Sessione non trovata.");
-          return;
-        }
-
-        if (session.status !== "completed") {
-          setError("Questa sessione non è stata completata.");
-          return;
-        }
-
-        setData({ session, exercises, progress: getSessionProgress(exercises, true) });
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Impossibile caricare il riepilogo.",
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!sessionId) throw new Error("Sessione non valida.");
+        const detail = await workoutSessionApi.getSessionDetails(sessionId);
+        if (!detail) throw new Error("Sessione non trovata.");
+        if (detail.session.status !== "completed") throw new Error("Questa sessione non è stata completata.");
+        if (!cancelled) setData({ ...detail, metrics: getSessionResultMetrics(detail.session, detail.exercises) });
+      } catch (reason) {
+        if (!cancelled) setError(reason instanceof Error ? reason.message : "Impossibile caricare il riepilogo.");
       }
     }
-
-    void loadSummary();
-
-    return () => {
-      cancelled = true;
-    };
+    void load();
+    return () => { cancelled = true; };
   }, [sessionId]);
 
-  if (loading) {
-    return (
-      <div className="flex flex-1 items-center justify-center bg-app-bg">
-        <p className="text-sm text-text-secondary">Caricamento...</p>
-      </div>
-    );
-  }
-
-  if (error || !data) {
+  if (error) {
     return (
       <section className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
-        <p role="alert" className="text-sm text-danger">
-          {error ?? "Riepilogo non disponibile."}
-        </p>
-
-        <Link to="/" className="text-sm font-medium text-primary">
-          Torna alla Home
-        </Link>
+        <p role="alert" className="text-sm text-danger">{error}</p>
+        <Link to={historyPath ?? "/"} className="text-sm font-medium text-primary">{historyPath ? "Torna alle sessioni" : "Torna alla Home"}</Link>
       </section>
     );
   }
+  if (!data) return <p role="status" className="m-auto text-sm text-text-secondary">Caricamento…</p>;
 
-  const { session, exercises, progress } = data;
-
-  const totalVolume = exercises.reduce((sum, exercise) => {
-    if (exercise.trackingMode !== "reps_weight") return sum;
-    return exercise.sets.reduce((total, set) => set.executions.reduce((volume, { result }) =>
-      volume + (result.status === "completed" ? (result.actual.weightKg ?? 0) * result.actual.reps : 0), total), sum);
-  }, 0);
-  const completedExercises = progress.completedExercises;
+  const { session, exercises, metrics: { durationMs, progress, loadVolume, timedExecutionMs } } = data;
+  const { fullyCompleted, completedExercises, totalExercises, completedSets, totalSets } = progress;
   const allExpanded = exercises.length > 0 && expanded.length === exercises.length;
-  const allCompleted = progress.fullyCompleted;
-
-  const stats = [
-    { label: "Durata", value: formatWorkoutDuration(session.startedAt, session.endedAt), icon: Clock3 },
-    { label: "Esercizi completati", value: `${completedExercises}/${exercises.length}`, icon: Dumbbell },
-    { label: "Serie completate", value: `${progress.completedSets}/${progress.totalSets}`, icon: Layers3 },
-    ...(exercises.some(({ trackingMode }) => trackingMode === "reps_weight")
-      ? [{ label: "Volume registrato", value: `${totalVolume.toLocaleString("it-IT", { maximumFractionDigits: 2 })} kg`, icon: Weight }] : []),
-  ];
+  const status = fullyCompleted ? "Allenamento completato" : "Sessione terminata";
+  const startedAt = Date.parse(session.startedAt);
+  const date = Number.isFinite(startedAt) ? `${sessionDate.format(startedAt)} · ${sessionTime.format(startedAt)}` : undefined;
 
   return (
-    <section className="flex flex-1 flex-col gap-4 px-4 pt-2 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
-      <div className="space-y-1 text-center">
-        <div className="mx-auto mb-2 grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
-          <CheckCircle2 size={28} aria-hidden="true" />
+    <section className="flex flex-1 flex-col gap-4 px-4 pt-2">
+      {historyPath ? (
+        <div className="min-w-0 space-y-1">
+          <h2 className="wrap-anywhere text-xl font-bold tracking-tight">{session.workoutName}</h2>
+          {date && <p className="text-xs capitalize text-text-secondary">{date}</p>}
+          <p className={`text-xs font-medium ${fullyCompleted ? "text-primary" : "text-text-secondary"}`}>{status}</p>
         </div>
-        <p className="text-xs font-medium text-primary">{allCompleted ? "Allenamento completato" : "Sessione terminata"}</p>
-        <h2 className="break-words text-xl font-bold tracking-tight">{session.workoutName}</h2>
-        <p className="text-sm text-text-secondary">
-          {new Date(session.startedAt).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" })}
-        </p>
-      </div>
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border-subtle bg-border-subtle">
-        {stats.map(({ label, value, icon: Icon }) => (
-          <div key={label} className="flex min-w-0 flex-col gap-1 bg-surface p-3">
-            <Icon size={17} className="text-primary" aria-hidden="true" />
+      ) : (
+        <div className="flex min-w-0 flex-col items-center gap-2 pt-2 text-center">
+          <WorkoutIndicator finished progress={totalExercises > 0 ? completedExercises / totalExercises : 0} />
+          <p className={`text-xs leading-tight font-medium tracking-wide uppercase ${fullyCompleted ? "text-primary" : "text-text-secondary"}`}>{status}</p>
+          <h2 className="text-xl font-bold tracking-tight">{fullyCompleted ? "Ottimo lavoro!" : "Risultati salvati"}</h2>
+          <p className="max-w-full wrap-anywhere text-sm text-text-secondary">{session.workoutName}</p>
+          {date && <p className="text-xs capitalize text-text-secondary">{date}</p>}
+        </div>
+      )}
+
+      <dl aria-label="Risultati della sessione" className="grid grid-cols-3 divide-x divide-border-subtle border-b border-border-subtle pb-4 text-center">
+        {[
+          ["Durata", formatSessionDuration(durationMs)],
+          ["Esercizi", `${completedExercises}/${totalExercises}`],
+          ["Serie", `${completedSets}/${totalSets}`],
+        ].map(([label, value]) => (
+          <div key={label} className="flex min-w-0 flex-col gap-1 px-1">
             <dt className="order-last text-xs text-text-secondary">{label}</dt>
-            <dd className="break-words text-lg font-semibold tabular-nums">{value}</dd>
+            <dd className="text-base font-semibold wrap-anywhere tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
+
+      {(loadVolume !== null || timedExecutionMs !== null) && (
+        <section aria-labelledby="session-performance-heading" className="space-y-2">
+          <h2 id="session-performance-heading" className="text-sm font-semibold">Prestazioni</h2>
+          <dl className={`grid gap-2 ${loadVolume !== null && timedExecutionMs !== null ? "grid-cols-2" : "grid-cols-1"}`}>
+            {loadVolume !== null && (
+              <div className="flex min-w-0 flex-col gap-1 rounded-control bg-surface p-3">
+                <Weight size={16} className="text-text-secondary" aria-hidden="true" />
+                <dt className="order-1 text-xs text-text-secondary">Volume di carico</dt>
+                <dd className="font-semibold wrap-anywhere tabular-nums">{formatLoad(loadVolume.kg)}</dd>
+                {loadVolume.specifiedLoad < loadVolume.eligibleLoad && <dd className="order-2 text-xs text-text-secondary">
+                  {loadVolume.specifiedLoad}/{loadVolume.eligibleLoad} esecuzioni confermate con carico
+                </dd>}
+                {loadVolume.specifiedLoad === loadVolume.eligibleLoad && !fullyCompleted && <dd className="order-2 text-xs text-text-secondary">
+                  Prestazioni confermate
+                </dd>}
+              </div>
+            )}
+            {timedExecutionMs !== null && (
+              <div className="flex min-w-0 flex-col gap-1 rounded-control bg-surface p-3">
+                <Timer size={16} className="text-text-secondary" aria-hidden="true" />
+                <dt className="order-1 text-xs text-text-secondary">Esecuzione a tempo</dt>
+                <dd className="font-semibold wrap-anywhere tabular-nums">{formatExerciseDuration(timedExecutionMs / 1000)}</dd>
+              </div>
+            )}
+          </dl>
+        </section>
+      )}
+
       <section aria-labelledby="session-exercises-heading">
         <div className="mb-1 flex items-center justify-between gap-2">
           <h2 id="session-exercises-heading" className="text-base font-semibold">Esercizi</h2>
@@ -161,59 +134,38 @@ function LoadedSummary({ sessionId }: { sessionId?: string }) {
           {exercises.map((exercise) => {
             const open = expanded.includes(exercise.id);
             const detailsId = `summary-${exercise.id}`;
-            const timed = exercise.trackingMode === "duration" || exercise.trackingMode === "duration_weight";
-            const weighted = fieldsByTrackingMode[exercise.trackingMode].some((field) => field === "weightKg");
+            const completion = getExerciseCompletion(exercise, true);
+            const StatusIcon = completion === "completed" ? Check : completion === "partial" ? Minus : Circle;
             return (
               <li key={exercise.id} className="rounded-card border border-border-subtle bg-surface">
                 <button type="button" aria-expanded={open} aria-controls={detailsId}
-                  onClick={() => setExpanded((items) => open ? items.filter((id) => id !== exercise.id) : [...items, exercise.id])}
+                  onClick={() => setExpanded((items) => items.includes(exercise.id) ? items.filter((id) => id !== exercise.id) : [...items, exercise.id])}
                   className={`${workoutRowClass} w-full`}>
-                  <span className="grid size-11 shrink-0 place-items-center rounded-control bg-surface-elevated"><Dumbbell size={19} aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words font-semibold">{exercise.exerciseName}</span>
-                    <span className="block text-sm text-text-secondary">{countCompletedSets(exercise)}/{exercise.sets.length} serie completate</span>
+                  <span className="grid size-10 shrink-0 place-items-center rounded-control bg-surface-elevated">
+                    {exercise.exerciseType ? <ExerciseTypeIcon type={exercise.exerciseType} /> : <Dumbbell size={18} aria-hidden="true" />}
                   </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold wrap-anywhere">{exercise.exerciseName}</span>
+                    <span className="block text-sm wrap-anywhere text-text-secondary">{formatSessionPerformance(exercise)}</span>
+                    {completion !== "completed" && <span className="block text-xs text-text-secondary">
+                      {countCompletedSets(exercise)}/{exercise.sets.length} serie · {completion === "partial" ? "Parziale" : "Saltato"}
+                    </span>}
+                    {completion === "completed" && <span className="sr-only">Completato</span>}
+                  </span>
+                  <StatusIcon size={16} aria-hidden="true" className={`shrink-0 ${completion === "completed" ? "text-primary" : "text-text-secondary"}`} />
                   <ChevronDown size={18} aria-hidden="true" className={`shrink-0 text-text-secondary ${open ? "rotate-180" : ""}`} />
                 </button>
-                <div id={detailsId} hidden={!open} className="space-y-2 border-t border-border-subtle px-3 py-2">
-                  <table className="w-full text-left text-sm">
-                    <thead className="text-xs text-text-secondary">
-                      <tr><th scope="col">Serie</th><th scope="col">{timed ? "Durata" : "Ripetizioni"}</th>
-                        {weighted && <th scope="col">Carico</th>}<th scope="col" className="text-right">Stato</th></tr>
-                    </thead>
-                    <tbody className="divide-y divide-border-subtle">
-                      {exercise.sets.flatMap((set, index) => set.executions.map((execution) => {
-                        const { result, side } = execution;
-                        const completed = result.status === "completed";
-                        const values = result.status === "completed" ? result.actual
-                          : execution.sessionTarget.source === "legacy_unknown" ? result.draft : null;
-                        const amount = values && ("reps" in values ? values.reps
-                          : values.durationMs === null ? null : formatExerciseDuration(values.durationMs / 1000));
-                        return (
-                          <tr key={`${set.id}/${side}`}>
-                            <th scope="row" className="py-2 pr-2 font-normal">{index + 1}{side !== "single" && ` · ${sideLabels[side]}`}</th>
-                            <td>{amount ?? "—"}</td>
-                            {weighted && <td>{values && "weightKg" in values ? formatWeight(values.weightKg, exercise.equipment) : "—"}</td>}
-                            <td className="text-right">
-                              <span className="sr-only">{completed ? "Completata" : "Non completata"}</span>
-                              {completed ? <Check size={16} aria-hidden="true" className="ml-auto text-primary" /> : <span aria-hidden="true" className="text-text-secondary">—</span>}
-                            </td>
-                          </tr>
-                        );
-                      }))}
-                    </tbody>
-                  </table>
-                  {exercise.sessionNotes && <div className="border-t border-border-subtle pt-2 text-sm">
-                    <p className="font-medium">Nota della sessione</p>
-                    <p className="whitespace-pre-wrap break-words text-text-secondary">{exercise.sessionNotes}</p>
-                  </div>}
-                </div>
+                <SessionExerciseResults id={detailsId} open={open} exercise={exercise} />
               </li>
             );
           })}
         </ul>
       </section>
-      <Button variant="primary" to="/" replace className="mt-auto min-h-13 w-full">Torna alla Home</Button>
+      <footer className={`mt-auto -mx-4 px-4 pt-2 pb-[max(--spacing(4),env(safe-area-inset-bottom))] ${historyPath ? "" : "sticky bottom-0 bg-app-bg"}`}>
+        <Button variant="primary" to={historyPath ?? "/"} replace className="min-h-13 w-full">
+          {historyPath ? "Torna alle sessioni" : "Torna alla Home"}
+        </Button>
+      </footer>
     </section>
   );
 }

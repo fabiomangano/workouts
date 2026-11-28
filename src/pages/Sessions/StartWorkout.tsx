@@ -46,7 +46,7 @@ export function StartWorkout() {
         if (plan && !activeSession) {
           workouts = await workoutApi.getByPlanId(plan.id);
           if (freeSessionOnly) {
-            const configurations = await Promise.all(workouts.map(({ id }) => exerciseConfigurationApi.getByWorkoutId(id)));
+            const configurations = await Promise.all(workouts.map(({ id }) => exerciseConfigurationApi.getRecordsForWorkout(id)));
             workouts = workouts.filter((_, index) => configurations[index].length > 0);
           }
         }

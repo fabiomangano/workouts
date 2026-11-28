@@ -46,6 +46,8 @@ export interface ScheduledOccurrence {
   sessionId?: string;
 }
 
+export type SessionHistoryEntry = WorkoutSession & { progress: ReturnType<typeof getSessionProgress> };
+
 export type { SessionTimerState, SessionTimerUpdate } from "../domain/session-timer";
 
 function timerState(session: WorkoutSession): SessionTimerState {
@@ -316,6 +318,29 @@ export function createWorkoutSessionApi(database: AppDatabase) {
         });
       }
       return counts;
+    },
+
+    getCompletedHistory(): Promise<SessionHistoryEntry[]> {
+      return database.transaction("r", database.workoutSessions, database.sessionExercises, async () => {
+        const sessions = await database.workoutSessions.where("status").equals("completed").toArray();
+        if (!sessions.length) return [];
+        const exercises = new Map<string, SessionExerciseRecord[]>();
+        await database.sessionExercises.where("sessionId").anyOf(sessions.map(({ id }) => id)).each((record) => {
+          const rows = exercises.get(record.sessionId);
+          if (rows) rows.push(record);
+          else exercises.set(record.sessionId, [record]);
+        });
+        return sessions.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt)).map((session) => ({
+          ...session, progress: getSessionProgress(exercises.get(session.id) ?? [], true),
+        }));
+      });
+    },
+
+    getSessionDetails(id: string) {
+      return database.transaction("r", database.workoutSessions, database.sessionExercises, async () => {
+        const session = await database.workoutSessions.get(id);
+        return session ? { session, exercises: await getExerciseRecords(id) } : undefined;
+      });
     },
 
     getExerciseRecord,

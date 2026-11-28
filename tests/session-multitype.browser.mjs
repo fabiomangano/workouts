@@ -420,7 +420,10 @@ for (const engine of [chromium, webkit]) {
       await ending.getByRole("button", { name: "Termina comunque" }).click();
       await page.getByText("Sessione terminata", { exact: true }).waitFor();
       await button(page, "Espandi tutti").click();
-      await page.locator("#summary-stretch").getByRole("rowheader", { name: "2 · Destra", exact: true }).waitFor();
+      const stretchResults = page.locator("#summary-stretch");
+      await stretchResults.getByRole("columnheader", { name: "Destra", exact: true }).waitFor();
+      const secondSet = stretchResults.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "2", exact: true }) });
+      await secondSet.getByRole("cell").nth(1).getByText("Non confermata", { exact: true }).waitFor();
       assert.equal((await stored(page, "workoutSessions", sessionId)).timer, undefined);
       assert.equal((await stored(page, "sessionExercises", "stretch")).sets[1].executions[1].result.status, "pending");
     } finally {

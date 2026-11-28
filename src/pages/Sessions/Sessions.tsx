@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, Trash2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { workoutSessionApi } from "../../apis/workout-session";
+import { workoutSessionApi, type SessionHistoryEntry } from "../../apis/workout-session";
 import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { EmptyState } from "../../components/shared/EmptyState";
 import { WeekdayChips } from "../../components/shared/WeekdayChips";
 import { workoutRowClass } from "../../components/shared/workout-plan-styles";
 import type { WorkoutSession } from "../../db";
+import { formatWorkoutDuration } from "../../utils/format-exercise-sets";
 import { SessionCalendar } from "./SessionCalendar";
 import { getDateKey, getWeekStart } from "./session-dates";
 
@@ -15,27 +16,25 @@ const dayFormatter = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "n
 const shortDayFormatter = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short" });
 const rangeFormatter = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" });
 
-interface SessionHistory {
-  sessions: WorkoutSession[];
-  exerciseCounts: Map<string, number>;
-}
-
 const countLabel = (count: number) => `${count} ${count === 1 ? "sessione" : "sessioni"}`;
 
 function sessionDay(session: WorkoutSession) {
-  return getDateKey(new Date(session.startedAt));
+  const date = new Date(session.startedAt);
+  return Number.isFinite(date.getTime()) ? getDateKey(date) : undefined;
 }
 
-function SessionCard({ session, exerciseCount, todayKey, returnTo, onDeleted }: { session: WorkoutSession; exerciseCount?: number; todayKey: string; returnTo: string; onDeleted: (id: string) => void }) {
+function SessionCard({ session, todayKey, returnTo, onDeleted }: { session: SessionHistoryEntry; todayKey: string; returnTo: string; onDeleted: (id: string) => void }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string>();
-  const elapsed = session.endedAt ? Date.parse(session.endedAt) - Date.parse(session.startedAt) : 0;
   const date = new Date(session.startedAt);
-  const dateLabel = sessionDay(session) === todayKey ? `Oggi, ${rangeFormatter.format(date)}` : shortDayFormatter.format(date);
+  const day = sessionDay(session);
+  const dateLabel = !day ? "Data non disponibile"
+    : day === todayKey ? `Oggi, ${rangeFormatter.format(date)}` : shortDayFormatter.format(date);
+  const { completedExercises, totalExercises, fullyCompleted } = session.progress;
   const stats = [
-    exerciseCount ? `${exerciseCount} ${exerciseCount === 1 ? "esercizio" : "esercizi"}` : undefined,
-    elapsed > 0 ? `${Math.ceil(elapsed / 60_000)} min` : undefined,
+    formatWorkoutDuration(session.startedAt, session.endedAt),
+    totalExercises > 0 ? `${completedExercises}/${totalExercises} esercizi completati` : undefined,
   ].filter(Boolean).join(" · ");
 
   async function remove() {
@@ -58,9 +57,10 @@ function SessionCard({ session, exerciseCount, todayKey, returnTo, onDeleted }: 
       <Link to={`/sessions/${session.id}/summary`} state={{ returnTo }} className={`${workoutRowClass} min-w-0 flex-1 hover:bg-surface-elevated`}>
         <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-surface-elevated"><CalendarDays size={18} aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-base font-semibold">{session.workoutName}</span>
+          <span className="block wrap-anywhere text-base font-semibold">{session.workoutName}</span>
           <span className="block text-sm capitalize text-text-secondary">{dateLabel}</span>
-          {stats && <span className="block text-xs text-text-secondary">{stats}</span>}
+          <span className="block text-xs text-text-secondary">{stats}</span>
+          <span className="block text-xs text-text-secondary">{fullyCompleted ? "Allenamento completato" : "Sessione conclusa"}</span>
         </span>
       </Link>
       <button type="button" aria-label={`Elimina sessione ${session.workoutName}`} aria-haspopup="dialog" disabled={deleting}
@@ -80,7 +80,7 @@ function SessionCard({ session, exerciseCount, todayKey, returnTo, onDeleted }: 
 export function Sessions() {
   const [search] = useSearchParams();
   const calendar = search.get("vista") === "calendario";
-  const [history, setHistory] = useState<SessionHistory>();
+  const [history, setHistory] = useState<SessionHistoryEntry[]>();
   const [error, setError] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
 
@@ -88,10 +88,8 @@ export function Sessions() {
     let disposed = false;
     async function load() {
       try {
-        const sessions = await workoutSessionApi.getByStatus("completed");
-        sessions.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
-        const exerciseCounts = await workoutSessionApi.countExercisesForSessions(sessions.map((session) => session.id));
-        if (!disposed) setHistory({ sessions, exerciseCounts });
+        const sessions = await workoutSessionApi.getCompletedHistory();
+        if (!disposed) setHistory(sessions);
       } catch {
         if (!disposed) setError(true);
       }
@@ -103,24 +101,21 @@ export function Sessions() {
   if (error) return <p role="alert" className="px-4 py-6 text-sm text-danger">Impossibile caricare lo storico delle sessioni.</p>;
   if (!history) return null;
 
-  if (history.sessions.length === 0) {
+  if (history.length === 0) {
     return <EmptyState icon={<CalendarDays size={44} aria-hidden="true" />} title="Nessuna sessione"
       description="I tuoi allenamenti completati appariranno qui." />;
   }
 
   const today = new Date();
   const todayKey = getDateKey(today);
-  const completedDays = new Set(history.sessions.map(sessionDay));
-  const onSessionDeleted = (id: string) => setHistory((current) => current && ({
-    sessions: current.sessions.filter((session) => session.id !== id),
-    exerciseCounts: new Map([...current.exerciseCounts].filter(([sessionId]) => sessionId !== id)),
-  }));
-  const returnTo = `/sessions${search.size ? `?${search.toString()}` : ""}`;
-  const renderCard = (session: WorkoutSession) => <SessionCard key={session.id} session={session} exerciseCount={history.exerciseCounts.get(session.id)} todayKey={todayKey} returnTo={returnTo} onDeleted={onSessionDeleted} />;
+  const completedDays = new Set(history.map(sessionDay).filter((day) => day !== undefined));
+  const onSessionDeleted = (id: string) => setHistory((current) => current?.filter((session) => session.id !== id));
+  const returnTo = calendar ? "/sessions?vista=calendario" : "/sessions";
+  const renderCard = (session: SessionHistoryEntry) => <SessionCard key={session.id} session={session} todayKey={todayKey} returnTo={returnTo} onDeleted={onSessionDeleted} />;
 
   if (calendar) {
     const dayKey = getDateKey(selectedDate);
-    const sessions = history.sessions.filter((session) => sessionDay(session) === dayKey);
+    const sessions = history.filter((session) => sessionDay(session) === dayKey);
     return (
       <div className="space-y-4 px-4 pt-2 pb-4">
         <SessionCalendar completedDays={completedDays} selectedDate={selectedDate} onSelect={setSelectedDate} />
@@ -143,11 +138,11 @@ export function Sessions() {
     return day;
   });
   const weekKeys = week.map(getDateKey);
-  const completedThisWeek = history.sessions.filter((session) => weekKeys.includes(sessionDay(session))).length;
+  const completedThisWeek = history.filter((session) => weekKeys.some((key) => key === sessionDay(session))).length;
   const days = weekKeys.flatMap((key, index) => completedDays.has(key) ? [index + 1] : []);
-  const months = new Map<string, WorkoutSession[]>();
-  for (const session of history.sessions) {
-    const month = sessionDay(session).slice(0, 7);
+  const months = new Map<string, SessionHistoryEntry[]>();
+  for (const session of history) {
+    const month = sessionDay(session)?.slice(0, 7) ?? "";
     const items = months.get(month);
     if (items) items.push(session);
     else months.set(month, [session]);
@@ -168,7 +163,7 @@ export function Sessions() {
         {[...months].map(([month, sessions]) => (
           <section key={month} className="space-y-3">
             <div className="flex items-center justify-between gap-2 text-sm text-text-secondary">
-              <h3 className="capitalize">{monthFormatter.format(new Date(sessions[0].startedAt))}</h3>
+              <h3 className="capitalize">{month ? monthFormatter.format(new Date(sessions[0].startedAt)) : "Data non disponibile"}</h3>
               <span>{countLabel(sessions.length)}</span>
             </div>
             {sessions.map(renderCard)}

@@ -1,6 +1,8 @@
-import { ChartNoAxesColumn, Dumbbell, List, Play } from "lucide-react";
-import { useEffect, useState, type CSSProperties } from "react";
+import { ChartNoAxesColumn, Dumbbell, List } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { WorkoutSession } from "../../db";
+import { WorkoutIndicator } from "../../components/shared/WorkoutIndicator";
+import { formatSessionDuration, formatWorkoutDuration } from "../../utils/format-exercise-sets";
 import { HomeActionLink } from "./HomeActionLink";
 
 interface ActiveWorkoutProps {
@@ -22,49 +24,6 @@ const EXECUTION_DATE_FORMATTER = new Intl.DateTimeFormat("it-IT", {
   month: "long",
 });
 
-function formatElapsedMinutes(minutes: number, suffix = "") {
-  if (minutes < 1) return "Meno di 1 min";
-  if (minutes < 60) return `${minutes} min${suffix}`;
-
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  return `${hours} h${remainingMinutes ? ` ${remainingMinutes} min` : ""}${suffix}`;
-}
-
-function SessionProgressRing({ progress, animate }: { progress: number; animate: boolean }) {
-  const circumference = 2 * Math.PI * 41.5;
-  const draw = animate && progress > 0;
-
-  return (
-    <svg viewBox="0 0 86 86" fill="none" strokeWidth={3} aria-hidden="true" focusable="false"
-      className="pointer-events-none col-start-1 row-start-1 size-21.5">
-      <circle cx={43} cy={43} r={41.5} className="stroke-text-secondary/60" />
-      <circle cx={43} cy={43} r={41.5} transform="rotate(-90 43 43)" strokeLinecap="round"
-        strokeDasharray={circumference} strokeDashoffset={circumference * (1 - progress)} opacity={progress > 0 ? 1 : 0}
-        style={draw ? { "--home-ring-length": `${circumference}px` } as CSSProperties : undefined}
-        className={`stroke-primary motion-safe:transition-[stroke-dashoffset,opacity] motion-safe:duration-300${draw ? " home-completion-ring" : ""}`} />
-    </svg>
-  );
-}
-
-function WorkoutIndicator({ progress, finished = false, animate = false }: { progress?: number; finished?: boolean; animate?: boolean }) {
-  return (
-    <span className="grid place-items-center" aria-hidden="true">
-      {progress !== undefined && <SessionProgressRing progress={progress} animate={animate} />}
-      <span className="col-start-1 row-start-1 flex size-16 items-center justify-center rounded-full bg-primary text-app-bg group-active:brightness-90 motion-safe:transition-transform motion-safe:group-active:scale-95">
-        {finished ? (
-          <svg viewBox="0 0 40 40" fill="none" aria-hidden="true" focusable="false"
-            className={animate ? "home-completion-check size-10" : "size-10"}>
-            <path d="M5 21 L15 31 L36 10" stroke="currentColor" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        ) : (
-          <Play size={27} fill="currentColor" strokeWidth={2.5} aria-hidden="true" className="translate-x-0.5" />
-        )}
-      </span>
-    </span>
-  );
-}
-
 export function ActiveWorkout({
   workoutName,
   exerciseCount,
@@ -82,7 +41,7 @@ export function ActiveWorkout({
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(timer);
   }, [startedAt]);
-  const elapsedMinutes = startedAt ? Math.floor((now - Date.parse(startedAt)) / 60_000) : NaN;
+  const elapsedMs = startedAt ? now - Date.parse(startedAt) : null;
   const completed = Math.max(0, Math.min(completedExerciseCount, exerciseCount));
   const progress = exerciseCount > 0 ? completed / exerciseCount : 0;
   const exerciseLabel = `${exerciseCount} ${exerciseCount === 1 ? "esercizio" : "esercizi"}`;
@@ -98,7 +57,7 @@ export function ActiveWorkout({
             {workoutName}
           </h2>
           <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-sm leading-5 text-text-secondary">
-            {inProgress ? Number.isFinite(elapsedMinutes) && formatElapsedMinutes(elapsedMinutes, " di allenamento") : (
+            {inProgress ? formatSessionDuration(elapsedMs, " di allenamento") : (
               <span className="inline-flex items-center gap-1.5">
                 <Dumbbell className="size-3.25 shrink-0 text-primary" aria-hidden="true" />
                 {exerciseLabel}
@@ -141,8 +100,7 @@ export function CompletedWorkout({ session, exerciseCount, anticipated }: {
   const progress = exerciseCount > 0 ? completedExerciseCount / exerciseCount : 0;
   const full = progress === 1;
   const status = full ? anticipated ? "Allenamento già anticipato" : "Allenamento completato" : "Sessione conclusa";
-  const minutes = endedAt ? Math.floor((Date.parse(endedAt) - Date.parse(startedAt)) / 60_000) : NaN;
-  const duration = Number.isFinite(minutes) ? formatElapsedMinutes(minutes) : "—";
+  const duration = formatWorkoutDuration(startedAt, endedAt);
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-(--home-action-gap)">

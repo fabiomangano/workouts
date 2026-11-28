@@ -12,7 +12,6 @@ import { preloadHomeImage } from "./home-image-cache";
 import { NoWorkoutPlan } from "./NoWorkoutPlan";
 import { RestDay } from "./RestDay";
 import { startupFirstMark, startupMark, startupMeasure } from "../../utils/startup-performance";
-import { getSessionProgress } from "../../domain/exercises";
 import { consumeSessionCompletion } from "../WorkoutSession/session-completion";
 import { ActiveWorkout, CompletedWorkout } from "./ActiveWorkout";
 import "./home.css";
@@ -104,16 +103,15 @@ export function Home() {
         const activePlan = await workoutPlanApi.getActive();
         // Una sessione in corso ha sempre la priorità.
         if (activeSession) {
-          const exercises = await workoutSessionApi.getExerciseRecords(activeSession.id);
-          if (!cancelled) {
-            const { completedExercises } = getSessionProgress(exercises);
+          const progress = await workoutSessionApi.getProgress(activeSession.id);
+          if (!cancelled && progress && !progress.ended) {
             setData({
               plan: activePlan,
-              session: { ...activeSession, completedExerciseCount: completedExercises },
-              exerciseCount: exercises.length,
+              session: { ...activeSession, completedExerciseCount: progress.completedExercises },
+              exerciseCount: progress.totalExercises,
             });
+            return;
           }
-          return;
         }
         if (!activePlan) {
           if (!cancelled) setData({ exerciseCount: 0 });
@@ -137,23 +135,23 @@ export function Home() {
           .filter((session) => session.workoutId === todayWorkout.id && session.status === "completed")
           .sort((a, b) => (b.endedAt ?? b.startedAt).localeCompare(a.endedAt ?? a.startedAt))[0];
         if (completedSession) {
-          const exercises = await workoutSessionApi.getExerciseRecords(completedSession.id);
-          if (!cancelled) {
+          const progress = await workoutSessionApi.getProgress(completedSession.id);
+          if (!cancelled && progress) {
             setData({
               plan: activePlan,
               workout: todayWorkout,
-              exerciseCount: exercises.length,
+              exerciseCount: progress.totalExercises,
               completedSession: {
                 ...completedSession,
-                completedExerciseCount: getSessionProgress(exercises).completedExercises,
+                completedExerciseCount: progress.completedExercises,
                 animateCompletion: consumeSessionCompletion(completedSession.id),
               },
             });
+            return;
           }
-          return;
         }
 
-        const configurations = await exerciseConfigurationApi.getByWorkoutId(todayWorkout.id);
+        const configurations = await exerciseConfigurationApi.getRecordsForWorkout(todayWorkout.id);
         if (!cancelled) {
           setData({ plan: activePlan, workout: todayWorkout, exerciseCount: configurations.length });
         }

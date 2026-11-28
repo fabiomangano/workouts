@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlannedSet, SessionExerciseProfile, SetTarget } from "../../domain/exercises";
 import {
-  fieldsByTrackingMode, formatExerciseDuration, formatExerciseSets, formatExecutionScope, formatPlannedSets,
+  fieldsByTrackingMode, formatExerciseDuration, formatExerciseSets, formatExecutionScope, formatLoad, formatPlannedSets,
   formatSessionPerformance, formatSessionTarget, formatSessionTargets, formatWorkoutDuration, getTrackingFieldStep,
 } from "../format-exercise-sets";
 
@@ -70,6 +70,7 @@ describe("typed exercise summaries", () => {
     expect(formatExerciseDuration(45)).toBe("45 s");
     expect(formatExerciseDuration(61)).toBe("1 min 1 s");
     expect(formatExerciseDuration(4500)).toBe("1 h 15 min");
+    expect(formatLoad(2840)).toBe("2.840 kg");
     expect(formatWorkoutDuration("2026-11-27T12:00:00Z", "2026-11-27T13:15:00Z")).toBe("1 h 15 min");
     expect(formatWorkoutDuration("2026-11-27T12:00:00Z")).toBe("—");
     expect(fieldsByTrackingMode.duration_weight).toEqual(["durationSeconds", "weightKg"]);

@@ -1,10 +1,12 @@
 import type { AppSettings } from "../db/entities";
 import {
   DURATION_STEP_SECONDS,
+  requiredExecutionSides,
   sameSetTarget,
   type ActualPerformance, type ExecutionScope, type Laterality, type PlannedSet, type SessionExerciseProfile,
   type SessionSetExecution, type SetTarget, type TrackingMode,
 } from "../domain/exercises";
+import { getSessionDurationMs } from "../domain/session-metrics";
 
 type SetSummaryValue = {
   reps?: number | null;
@@ -12,6 +14,12 @@ type SetSummaryValue = {
 };
 
 const numberFormatter = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 });
+const loadFormatter = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2, useGrouping: "always" });
+const durationNumberFormatter = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 });
+
+export function formatLoad(kg: number): string {
+  return `${loadFormatter.format(kg)} kg`;
+}
 
 type TrackingField = "reps" | "weightKg" | "durationSeconds" | "restSeconds";
 
@@ -65,23 +73,24 @@ export function formatExerciseDuration(seconds: number): string {
   return [
     hours > 0 ? `${hours} h` : "",
     minutes > 0 ? `${minutes} min` : "",
-    remainder > 0 || seconds === 0 ? `${numberFormatter.format(remainder)} s` : "",
+    remainder > 0 || seconds === 0 ? `${durationNumberFormatter.format(remainder)} s` : "",
   ].filter(Boolean).join(" ");
 }
 
 export function formatWorkoutDuration(startedAt: string, endedAt?: string): string {
-  if (!endedAt) return "—";
-  const elapsed = Date.parse(endedAt) - Date.parse(startedAt);
-  if (!Number.isFinite(elapsed)) return "—";
-  const minutes = Math.max(0, Math.floor(elapsed / 60_000));
-  const hours = Math.floor(minutes / 60);
-  return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+  return formatSessionDuration(getSessionDurationMs(startedAt, endedAt));
 }
 
-function range(values: readonly number[]) {
+export function formatSessionDuration(elapsedMs: number | null, suffix = ""): string {
+  if (elapsedMs === null || !Number.isFinite(elapsedMs) || elapsedMs < 0) return "—";
+  const minutes = Math.floor(elapsedMs / 60_000);
+  return minutes < 1 ? "Meno di 1 min" : `${formatExerciseDuration(minutes * 60)}${suffix}`;
+}
+
+function range(values: readonly number[], formatter = numberFormatter) {
   const min = Math.min(...values);
   const max = Math.max(...values);
-  return { min, max, label: min === max ? numberFormatter.format(min) : `${numberFormatter.format(min)}–${numberFormatter.format(max)}` };
+  return { min, max, label: min === max ? formatter.format(min) : `${formatter.format(min)}–${formatter.format(max)}` };
 }
 
 function summarize(values: readonly (SetTarget | ActualPerformance)[], planned = false): string {
@@ -91,13 +100,14 @@ function summarize(values: readonly (SetTarget | ActualPerformance)[], planned =
   const timed = mode === "duration" || mode === "duration_weight";
   const { min, max, label } = range(values.map((value) =>
     "reps" in value ? value.reps : "durationMs" in value ? value.durationMs / 1000 : value.durationSeconds,
-  ));
+  ), timed ? durationNumberFormatter : numberFormatter);
   const weights = new Set(values.map((value) => "weightKg" in value ? value.weightKg : null));
   const [weight] = weights;
-  const load = weights.size > 1 ? " · Carico variabile" : weight === null ? "" : ` · ${numberFormatter.format(weight)} kg`;
+  const load = weights.size > 1 ? !planned && weights.has(null) ? " · Carico parziale" : " · Carico variabile"
+    : weight === null ? "" : ` · ${formatLoad(weight)}`;
   const amount = timed
-    ? planned && min === max ? formatExerciseDuration(min) : `${label} s`
-    : `${label}${min !== max || (planned && mode === "reps") ? " rip." : ""}`;
+    ? min === max ? formatExerciseDuration(min) : `${label} s`
+    : `${label}${min !== max || mode === "reps" ? " rip." : ""}`;
   return `${values.length} × ${amount}${load}`;
 }
 
@@ -138,14 +148,23 @@ export function formatSessionTarget(execution: Pick<SessionSetExecution, "sessio
 
 export function formatSetTarget(target: SetTarget): string {
   const main = "reps" in target ? `${numberFormatter.format(target.reps)} rip.` : formatExerciseDuration(target.durationSeconds);
-  return "weightKg" in target && target.weightKg !== null ? `${main} · ${numberFormatter.format(target.weightKg)} kg` : main;
+  return "weightKg" in target && target.weightKg !== null ? `${main} · ${formatLoad(target.weightKg)}` : main;
+}
+
+function samePerformance(left: ActualPerformance, right: ActualPerformance): boolean {
+  if (left.mode !== right.mode) return false;
+  if ("weightKg" in left && (!("weightKg" in right) || left.weightKg !== right.weightKg)) return false;
+  return "reps" in left ? "reps" in right && left.reps === right.reps
+    : "durationMs" in right && left.durationMs === right.durationMs;
 }
 
 export function formatSessionPerformance(exercise: Pick<SessionExerciseProfile, "scope" | "sets">): string {
   const groups = new Map<SessionSetExecution["side"], ActualPerformance[]>();
+  const sides = requiredExecutionSides(exercise.scope);
   for (const set of exercise.sets) {
-    for (const { side, result } of set.executions) {
-      if (result.status !== "completed") continue;
+    for (const side of sides) {
+      const result = set.executions.find((execution) => execution.side === side)?.result;
+      if (result?.status !== "completed") continue;
       const values = groups.get(side);
       if (values) values.push(result.actual);
       else groups.set(side, [result.actual]);
@@ -153,6 +172,13 @@ export function formatSessionPerformance(exercise: Pick<SessionExerciseProfile, 
   }
   if (groups.size === 0) return "Nessuna prestazione confermata";
   if (exercise.scope.laterality !== "unilateral") return summarize(groups.get("single") ?? []);
+  if (exercise.scope.sides !== "both") {
+    return `${summarize(groups.get(exercise.scope.sides) ?? [])} · ${formatExecutionScope(exercise.scope)}`;
+  }
+  const left = groups.get("left");
+  const right = groups.get("right");
+  if (left?.length === exercise.sets.length && right?.length === exercise.sets.length
+    && left.every((result, index) => samePerformance(result, right[index]))) return `${summarize(left)} per lato`;
   const labels = { left: "Sinistra", right: "Destra" } as const;
   return (["left", "right"] as const).flatMap((side) => {
     const values = groups.get(side);

@@ -76,4 +76,4 @@ Acquisiti sulla build di produzione a 390 × 844, in standalone simulato, usando
 
 I test mobile usano anche un viewport 320 × 568, controllano la geometria del footer, i target da almeno 44 px del pannello di recupero, il gesto orizzontale e il posizionamento del campo con tastiera simulata. I test originali conservano le verifiche su video, immagine offline, note, indicatori Home e layout a 320, 375, 390 e 430 px.
 
-Restano aperti il test di aggiornamento PWA e la verifica su iPhone fisico. La fase 9 è in attesa di approvazione.
+Restano aperti il test di aggiornamento PWA e la verifica su iPhone fisico. La fase 8 è stata approvata. [Storico, riepiloghi e Home nella fase 9](multi-type-exercises-phase-9.md)
