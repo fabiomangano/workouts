@@ -8,6 +8,7 @@ import { planFieldClass } from "../../components/shared/workout-plan-styles";
 import { EQUIPMENT_LABELS, EXERCISE_TYPE_OPTIONS, MUSCLE_GROUP_LABELS } from "../../constants";
 import type { Exercise } from "../../db";
 import { sameExerciseField } from "../../db/exercise-resolution";
+import { exerciseTypeDefaults, type ExerciseDefaults } from "../../domain/exercises";
 import { useCreateExercise } from "../../hooks/useCreateExercise";
 import { useUpdateExercise } from "../../hooks/useUpdateExercise";
 import { getTikTokVideoId, getYouTubeVideoId, isShortTikTokUrl, isYouTubeShort } from "../../utils/video";
@@ -16,9 +17,10 @@ import {
 } from "./ExerciseFieldSheets";
 import { ExerciseChoices, ExerciseFormRow } from "./ExerciseFormSheet";
 import { ExerciseOverviewEditor, ExerciseTextListEditor } from "./ExerciseFullscreenEditor";
+import { ExerciseExecutionFields } from "./ExerciseExecutionFields";
 import { useExerciseFormNavigation, type ExercisePanel } from "./useExerciseFormNavigation";
 
-interface ExerciseDraft {
+interface ExerciseDraft extends ExerciseDefaults {
   name: string;
   type: Exercise["type"];
   muscleGroup: string;
@@ -39,6 +41,8 @@ interface LoadedForm {
   original?: ExerciseDraft;
   hasOverrides?: boolean;
   restoreOriginal?: boolean;
+  isConfigured?: boolean;
+  trackingModeChosen?: boolean;
 }
 
 const muscleOptions = Object.entries(MUSCLE_GROUP_LABELS).map(([value, label]) => ({ value, label }));
@@ -46,9 +50,13 @@ const equipmentOptions = [{ value: "", label: "Nessuna" }, ...Object.entries(EQU
 const fieldGroupClass = "divide-y divide-border-subtle rounded-card border border-border-subtle bg-surface px-3";
 
 function draftFor(name: string, exercise?: Exercise, image: DraftImage = null): ExerciseDraft {
+  const type = exercise?.type ?? "strength";
+  const defaults = exerciseTypeDefaults[type];
   return {
     name, image,
-    type: exercise?.type ?? "strength",
+    type,
+    defaultTrackingMode: exercise?.defaultTrackingMode ?? defaults.defaultTrackingMode,
+    defaultLaterality: exercise?.defaultLaterality ?? defaults.defaultLaterality,
     muscleGroup: exercise?.muscleGroup ?? "chest",
     secondaryMuscles: exercise?.secondaryMuscles ?? [],
     equipment: exercise?.equipment ?? "",
@@ -86,6 +94,7 @@ function draftFromExercise(exercise: Exercise): ExerciseDraft {
 function editableFields(draft: ExerciseDraft) {
   return {
     name: draft.name.trim(), type: draft.type, muscleGroup: draft.muscleGroup, equipment: draft.equipment,
+    defaultTrackingMode: draft.defaultTrackingMode, defaultLaterality: draft.defaultLaterality,
     secondaryMuscles: draft.secondaryMuscles.length ? draft.secondaryMuscles : undefined,
     description: draft.description.trim() || undefined,
     instructions: draft.instructions.length ? draft.instructions : undefined,
@@ -117,6 +126,7 @@ async function loadDraft(id?: string, duplicateFrom?: string): Promise<Omit<Load
       draft: draftFromExercise(result.exercise),
       original: result.original ? draftFromExercise(result.original) : undefined,
       hasOverrides: result.hasOverrides,
+      isConfigured: result.isConfigured,
     };
   }
 
@@ -170,6 +180,27 @@ function ExerciseForm({ id, duplicateFrom }: { id?: string; duplicateFrom?: stri
 
   function change<Key extends keyof ExerciseDraft>(key: Key, value: ExerciseDraft[Key]) {
     setLoaded((current) => current && { ...current, draft: { ...current.draft, [key]: value } });
+  }
+
+  function changeType(type: ExerciseDraft["type"]) {
+    setLoaded((current) => {
+      if (!current) return current;
+      const suggestTracking = !id && !duplicateFrom && !current.trackingModeChosen;
+      return {
+        ...current,
+        draft: {
+          ...current.draft,
+          type,
+          defaultTrackingMode: suggestTracking ? exerciseTypeDefaults[type].defaultTrackingMode : current.draft.defaultTrackingMode,
+        },
+      };
+    });
+  }
+
+  function changeTrackingMode(defaultTrackingMode: ExerciseDraft["defaultTrackingMode"]) {
+    setLoaded((current) => current && {
+      ...current, trackingModeChosen: true, draft: { ...current.draft, defaultTrackingMode },
+    });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -274,53 +305,60 @@ function ExerciseForm({ id, duplicateFrom }: { id?: string; duplicateFrom?: stri
     <>
       <form ref={formRef} onSubmit={handleSubmit} noValidate data-form-footer-space
         className="flex w-full min-w-0 flex-1 flex-col gap-4 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] text-text-primary">
-        {/** Non serve !!! */}
-        {/* {loaded?.original && (
-          <div className="flex items-start gap-2 rounded-control border border-border-subtle bg-surface px-3 py-2">
-            <Info size={16} className="mt-0.5 shrink-0 text-text-secondary" aria-hidden="true" />
-            <div className="space-y-0.5">
-              <p className="text-sm font-medium">Esercizio del catalogo</p>
-              <p className="text-xs text-text-secondary">Le tue modifiche vengono conservate anche dopo gli aggiornamenti dell’applicazione.</p>
-            </div>
+        <section className="space-y-3" aria-labelledby="exercise-general-heading">
+          <h2 id="exercise-general-heading" className="text-base font-semibold">Informazioni generali</h2>
+          <div className="space-y-2">
+            <label htmlFor="exercise-name" className="block text-sm font-medium">Nome esercizio</label>
+            <input id="exercise-name" type="text" value={draft.name} onChange={(event) => change("name", event.currentTarget.value)}
+              placeholder={loaded?.suggestedName || "Nome dell’esercizio"} autoComplete="off" required
+              className={`${planFieldClass} placeholder:text-text-secondary`} />
           </div>
-        )} */}
-        <div className="space-y-2">
-          <label htmlFor="exercise-name" className="block text-sm font-medium">Nome esercizio</label>
-          <input id="exercise-name" type="text" value={draft.name} onChange={(event) => change("name", event.currentTarget.value)}
-            placeholder={loaded?.suggestedName || "Nome dell’esercizio"} autoComplete="off" required
-            className={`${planFieldClass} placeholder:text-text-secondary`} />
-        </div>
 
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">Tipologia</legend>
-          <ExerciseChoices label="Tipologie di esercizio" options={EXERCISE_TYPE_OPTIONS}
-            isSelected={(value) => value === draft.type} onSelect={(value) => change("type", value)} />
-        </fieldset>
+          <fieldset disabled={saving} className="min-w-0">
+            <legend className="mb-2 text-sm font-medium">Tipologia</legend>
+            <ExerciseChoices label="Tipologie di esercizio" options={EXERCISE_TYPE_OPTIONS}
+              className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4 [&>button]:justify-center [&>button]:px-1! [&>button]:text-xs"
+              isSelected={(value) => value === draft.type} onSelect={changeType} />
+          </fieldset>
 
-        <div className={fieldGroupClass}>
-          <ExerciseFormRow ref={muscleRow} label="Gruppo muscolare" summary={MUSCLE_GROUP_LABELS[draft.muscleGroup] ?? (draft.muscleGroup || "Seleziona")}
-            {...rowAction("muscleGroup")} />
-          <ExerciseFormRow label="Muscoli secondari" summary={countLabel(draft.secondaryMuscles.length, "gruppo", "gruppi")}
-            {...rowAction("secondaryMuscles")} />
-          <ExerciseFormRow label="Attrezzatura" summary={EQUIPMENT_LABELS[draft.equipment] ?? (draft.equipment || "Nessuna")}
-            {...rowAction("equipment")} />
-          <ExerciseFormRow label="Nomi alternativi" summary={countLabel(draft.aliases.length, "nome", "nomi")} {...rowAction("aliases")} />
-        </div>
+          <div className={fieldGroupClass}>
+            <ExerciseFormRow ref={muscleRow} label="Gruppo muscolare" summary={MUSCLE_GROUP_LABELS[draft.muscleGroup] ?? (draft.muscleGroup || "Seleziona")}
+              {...rowAction("muscleGroup")} />
+            <ExerciseFormRow label="Muscoli secondari" summary={countLabel(draft.secondaryMuscles.length, "gruppo", "gruppi")}
+              {...rowAction("secondaryMuscles")} />
+            <ExerciseFormRow label="Attrezzatura" summary={EQUIPMENT_LABELS[draft.equipment] ?? (draft.equipment || "Nessuna")}
+              {...rowAction("equipment")} />
+            <ExerciseFormRow label="Nomi alternativi" summary={countLabel(draft.aliases.length, "nome", "nomi")} {...rowAction("aliases")} />
+          </div>
+        </section>
 
-        <section className="space-y-2" aria-labelledby="exercise-form-media-heading">
+        <ExerciseExecutionFields trackingMode={draft.defaultTrackingMode} laterality={draft.defaultLaterality} disabled={saving}
+          onTrackingMode={changeTrackingMode} onLaterality={(value) => change("defaultLaterality", value)}
+          configured={Boolean(loaded?.isConfigured && (
+            draft.type !== loaded.initial.type || draft.defaultTrackingMode !== loaded.initial.defaultTrackingMode
+            || draft.defaultLaterality !== loaded.initial.defaultLaterality
+          ))} />
+
+        <section className="space-y-3 border-t border-border-subtle pt-4" aria-labelledby="exercise-form-media-heading">
           <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-            <h2 id="exercise-form-media-heading" className="text-base font-semibold">Contenuti multimediali</h2>
+            <h2 id="exercise-form-media-heading" className="text-base font-semibold">Descrizione e media</h2>
             <span className="text-xs text-text-secondary">Opzionale</span>
           </div>
           <div className={fieldGroupClass}>
-            <ExerciseFormRow ref={videoRow} label="Video dimostrativo" subtitle={videoLabel(draft.videoUrl) ?? "YouTube o TikTok"}
-              summary={draft.videoUrl ? undefined : "Aggiungi"} icon={<Video size={17} />} {...rowAction("videoUrl")} />
+            <ExerciseFormRow label="Panoramica" subtitle={draft.description.trim().replace(/\s+/g, " ") || undefined}
+              summary={draft.description.trim() ? undefined : "Aggiungi"} icon={<FileText size={17} />} {...rowAction("description")} />
+            <ExerciseFormRow label="Istruzioni" summary={countLabel(draft.instructions.length, "passaggio", "passaggi")}
+              icon={<ListOrdered size={17} />} {...rowAction("instructions")} />
+            <ExerciseFormRow label="Errori comuni" summary={countLabel(draft.commonMistakes.length, "errore", "errori")}
+              icon={<TriangleAlert size={17} />} {...rowAction("commonMistakes")} />
             <ExerciseFormRow ref={imageRow} label="Immagine" summary={draft.image ? "Immagine caricata" : "Carica"}
               icon={<ImageIcon size={17} />} aria-haspopup={draft.image ? "dialog" : undefined} disabled={saving} onClick={(event) => {
                 setValidationError(undefined);
                 if (draft.image) openPanel("image", event.currentTarget);
                 else imagePicker.current?.click();
               }} />
+            <ExerciseFormRow ref={videoRow} label="Video dimostrativo" subtitle={videoLabel(draft.videoUrl) ?? "YouTube o TikTok"}
+              summary={draft.videoUrl ? undefined : "Aggiungi"} icon={<Video size={17} />} {...rowAction("videoUrl")} />
           </div>
           <input ref={imagePicker} type="file" accept="image/*" hidden aria-label="Seleziona immagine esercizio" onChange={(event) => {
             const file = event.currentTarget.files?.[0];
@@ -332,21 +370,6 @@ function ExerciseForm({ id, duplicateFrom }: { id?: string; duplicateFrom?: stri
             }
             openPanel("image", imageRow.current, file);
           }} />
-        </section>
-
-        <section className="space-y-2" aria-labelledby="exercise-form-technique-heading">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-            <h2 id="exercise-form-technique-heading" className="text-base font-semibold">Tecnica di esecuzione</h2>
-            <span className="text-xs text-text-secondary">Opzionale</span>
-          </div>
-          <div className={fieldGroupClass}>
-            <ExerciseFormRow label="Panoramica" subtitle={draft.description.trim().replace(/\s+/g, " ") || undefined}
-              summary={draft.description.trim() ? undefined : "Aggiungi"} icon={<FileText size={17} />} {...rowAction("description")} />
-            <ExerciseFormRow label="Istruzioni" summary={countLabel(draft.instructions.length, "passaggio", "passaggi")}
-              icon={<ListOrdered size={17} />} {...rowAction("instructions")} />
-            <ExerciseFormRow label="Errori comuni" summary={countLabel(draft.commonMistakes.length, "errore", "errori")}
-              icon={<TriangleAlert size={17} />} {...rowAction("commonMistakes")} />
-          </div>
         </section>
 
         {(validationError || error || updateError) && (

@@ -6,6 +6,7 @@ import { BUILTIN_CATALOG_VERSION, catalogMigrations } from "../../data/exercises
 import { v1 } from "../../data/exercises/versions/v1";
 import { migrateCatalog } from "../../db/catalog-migrations";
 import { createBackupFixture as createBaseFixture } from "../../db/__tests__/fixtures/backup";
+import { createLegacyFixture, legacyArchive } from "../../db/__tests__/fixtures/legacy";
 import {
   createTestDatabase,
   deleteTestDatabase,
@@ -52,7 +53,7 @@ describe("backupApi", () => {
 
     expect(manifest).toMatchObject({
       type: "gym-tracker-backup",
-      formatVersion: 6,
+      formatVersion: 7,
     });
 
     expect(typeof manifest.exportedAt).toBe("string");
@@ -132,9 +133,7 @@ describe("backupApi", () => {
     const fixture = await createBackupFixture();
     await seedDatabase(database, fixture);
     const api = createBackupApi(database);
-    const legacyZip = await JSZip.loadAsync(await api.exportAll());
-    const manifest = JSON.parse(await legacyZip.file("manifest.json")!.async("string"));
-    legacyZip.file("manifest.json", JSON.stringify({ ...manifest, formatVersion: 5 }));
+    const legacyZip = await legacyArchive(5, await createLegacyFixture());
     const legacy = await legacyZip.generateAsync({ type: "blob" });
     const plan = fixture.workoutPlans[0];
 
@@ -143,13 +142,13 @@ describe("backupApi", () => {
 
     await api.restoreAll(new File([legacy], "legacy.zip"));
     expect(await database.workoutPlans.get(plan.id)).not.toHaveProperty("goal");
-    expect(await database.exercises.get(fixture.exercises[0].id)).not.toHaveProperty("overrides");
+    expect(await database.exercises.get("builtin-plank")).not.toHaveProperty("overrides");
 
     await api.restoreAll(new File([withGoal], "goal.zip"));
     expect(await database.workoutPlans.get(plan.id)).toMatchObject({ goal: "recomposition" });
   });
 
-  it.each([4, 7])("rejects format %s before replacing local data", async (formatVersion) => {
+  it.each([4, 8])("rejects format %s before replacing local data", async (formatVersion) => {
     const fixture = await createBackupFixture();
     await seedDatabase(database, fixture);
     const api = createBackupApi(database);
@@ -161,7 +160,7 @@ describe("backupApi", () => {
     expect(await database.workoutPlans.toArray()).toEqual(fixture.workoutPlans);
   });
 
-  it("restores v6 overrides and both images while advancing the original catalog version", async () => {
+  it("restores overrides and both images while advancing the original catalog version", async () => {
     const fixture = await createBackupFixture();
     await migrateCatalog(database, catalogMigrations.slice(0, 2));
     const id = "builtin-pull-up";
@@ -171,6 +170,8 @@ describe("backupApi", () => {
       imageId: "catalog-image",
       overrides: { name: "Trazioni locali", aliases: [], videoUrl: null, imageId: "personal-image" },
     });
+    const catalogBefore = await database.exercises.get(id);
+    const settingsBefore = await database.appSettings.get("app");
 
     const api = createBackupApi(database);
     const backup = await api.exportAll();
@@ -179,9 +180,12 @@ describe("backupApi", () => {
     expect(zip.file("images/personal-image")).not.toBeNull();
     await database.exercises.update(id, { name: "Da sostituire" });
     await api.restoreAll(new File([backup], "overrides.zip"));
-    expect(await database.appSettings.get("app")).toMatchObject({ builtinCatalogVersion: BUILTIN_CATALOG_VERSION });
+    expect(await database.appSettings.get("app")).toMatchObject({
+      builtinCatalogVersion: BUILTIN_CATALOG_VERSION, updatedAt: settingsBefore?.updatedAt,
+    });
     expect(await database.exercises.get(id)).toMatchObject({
       name: "Trazioni alla sbarra", imageId: "catalog-image", videoUrl: "https://www.youtube.com/shorts/9rckBLbVe8c",
+      updatedAt: catalogBefore?.updatedAt,
       overrides: { name: "Trazioni locali", aliases: [], videoUrl: null, imageId: "personal-image" },
     });
     expect(await createExerciseApi(database).getById(id)).toMatchObject({
@@ -194,15 +198,13 @@ describe("backupApi", () => {
     const fixture = await createBackupFixture();
     await seedDatabase(database, fixture);
     const api = createBackupApi(database);
-    const zip = await JSZip.loadAsync(await api.exportAll());
+    const zip = scenario === "legacy-overrides"
+      ? await legacyArchive(5, await createLegacyFixture())
+      : await JSZip.loadAsync(await api.exportAll());
     const data = JSON.parse(await zip.file("data.json")!.async("string"));
     data.workoutPlans[0].name = "Da rifiutare";
     data.exercises[0].overrides = scenario === "forbidden-field" ? { id: "other" } : { imageId: "missing" };
     zip.file("data.json", JSON.stringify(data));
-    if (scenario === "legacy-overrides") {
-      const manifest = JSON.parse(await zip.file("manifest.json")!.async("string"));
-      zip.file("manifest.json", JSON.stringify({ ...manifest, formatVersion: 5 }));
-    }
     await expect(api.restoreAll(new File([await zip.generateAsync({ type: "blob" })], "invalid.zip"))).rejects.toThrow();
     expect(await database.exercises.toArray()).toEqual(fixture.exercises);
     expect(await database.workoutPlans.toArray()).toEqual(fixture.workoutPlans);

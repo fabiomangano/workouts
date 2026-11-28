@@ -11,10 +11,11 @@ import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { ExerciseTechnique } from "../../components/shared/ExerciseTechnique";
 import { ExerciseMedia } from "../../components/shared/ExerciseMedia";
 import { ExerciseVideoSheet } from "../CreateEditExercise/ExerciseFieldSheets";
+import { lateralityLabels, trackingModeLabels } from "../../utils/format-exercise-sets";
 
 import {
   EQUIPMENT_LABELS,
-  EXERCISE_TYPE_OPTIONS,
+  EXERCISE_TYPE_LABELS,
   MUSCLE_GROUP_LABELS,
 } from "../../constants";
 
@@ -116,7 +117,6 @@ export function Exercise() {
   }
 
   const aliases = exercise.aliases?.map((alias) => alias.trim()).filter(Boolean).join(" · ");
-  const type = EXERCISE_TYPE_OPTIONS.find(({ value }) => value === exercise.type)?.label;
   const primaryMuscle = muscleLabel(exercise.muscleGroup);
   const equipment = EQUIPMENT_LABELS[exercise.equipment] ?? exercise.equipment.trim();
   const muscleGroups = [
@@ -173,14 +173,26 @@ export function Exercise() {
             <Pencil aria-hidden="true" /> Modifica
           </Button>
         </div>
-        {(type || primaryMuscle || equipment) && (
+        {(primaryMuscle || equipment) && (
           <div className="flex flex-wrap gap-1.5">
-            {type && <span className={`${chipClass} bg-primary/12 text-primary`}>{type}</span>}
             {primaryMuscle && <span className={`${chipClass} bg-surface-elevated text-text-secondary`}>{primaryMuscle}</span>}
             {equipment && <span className={`${chipClass} bg-surface-elevated text-text-secondary`}>{equipment}</span>}
           </div>
         )}
       </section>
+
+      <dl className="grid grid-cols-3 gap-3 border-y border-border-subtle py-3" aria-label="Default di esecuzione">
+        {[
+          { label: "Tipologia", value: EXERCISE_TYPE_LABELS[exercise.type] },
+          { label: "Misurazione", value: trackingModeLabels[exercise.defaultTrackingMode] },
+          { label: "Lateralità", value: lateralityLabels[exercise.defaultLaterality] },
+        ].map(({ label, value }) => (
+          <div key={label} className="min-w-0 space-y-1">
+            <dt className="text-xs text-text-secondary">{label}</dt>
+            <dd className="wrap-anywhere text-sm font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
 
       {(exercise.videoUrl?.trim() || exercise.imageId) && <ExerciseMedia exercise={exercise} />}
       {!exercise.videoUrl?.trim() && (

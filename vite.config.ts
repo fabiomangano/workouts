@@ -41,7 +41,7 @@ export default defineConfig({
       },
     }),
   ],
-  optimizeDeps: { include: ["dexie", "jszip", "zod"] },
+  optimizeDeps: { include: ["dexie", "jszip", "react-dom/client", "zod"] },
   test: {
     include: ["src/**/*.test.ts"],
     browser: {

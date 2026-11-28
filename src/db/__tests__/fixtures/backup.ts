@@ -2,7 +2,7 @@ import type {
   WorkoutPlan,
   Workout,
   ExerciseRecord,
-  ExerciseConfiguration,
+  ExerciseConfigurationRecord,
   WorkoutSession,
   AppSettings,
   ExerciseImage,
@@ -12,7 +12,7 @@ export interface BackupFixture {
   workoutPlans: WorkoutPlan[];
   workouts: Workout[];
   exercises: ExerciseRecord[];
-  exerciseConfigurations: ExerciseConfiguration[];
+  exerciseConfigurations: ExerciseConfigurationRecord[];
   workoutSessions: WorkoutSession[];
   appSettings: AppSettings[];
   exerciseImages: ExerciseImage[];
@@ -88,6 +88,8 @@ export async function createBackupFixture(): Promise<BackupFixture> {
         id: "exercise-1",
         name: "Squat",
         type: "strength",
+        defaultTrackingMode: "reps_weight",
+        defaultLaterality: "none",
         source: "builtin",
         muscleGroup: "legs",
         equipment: "barbell",
@@ -104,16 +106,16 @@ export async function createBackupFixture(): Promise<BackupFixture> {
         exerciseId: "exercise-1",
         order: 0,
         restSeconds: 90,
+        trackingMode: "reps_weight",
+        scope: { laterality: "none" },
         sets: [
           {
             id: "set-1",
-            reps: 10,
-            weightKg: 40,
+            target: { mode: "reps_weight", reps: 10, weightKg: 40 },
           },
           {
             id: "set-2",
-            reps: 10,
-            weightKg: 40,
+            target: { mode: "reps_weight", reps: 10, weightKg: 40 },
           },
         ],
         createdAt: timestamp,

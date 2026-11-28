@@ -13,17 +13,15 @@ function ExerciseThumbnail({ exercise }: { exercise: Exercise }) {
     : <ExerciseTypeIcon type={exercise.type} />;
 }
 
-export function ExerciseCard({ exercise, selected, onSelect }: { exercise: Exercise } & (
+export function ExerciseCard({ exercise, selected, onSelect, showType = true }: { exercise: Exercise; showType?: boolean } & (
   | { selected: boolean; onSelect: () => void }
   | { selected?: never; onSelect?: never }
 )) {
   const muscle = MUSCLE_GROUP_LABELS[exercise.muscleGroup] ?? exercise.muscleGroup;
-  const type = EXERCISE_TYPE_LABELS[exercise.type];
-  const typeLabel = type ? type.charAt(0) + type.slice(1).toLocaleLowerCase("it") : "";
   const content = {
     icon: <ExerciseThumbnail exercise={exercise} />,
     title: exercise.name,
-    subtitle: `${muscle}${typeLabel ? ` · ${typeLabel}` : ""}`,
+    subtitle: [muscle, showType && EXERCISE_TYPE_LABELS[exercise.type]].filter(Boolean).join(" · "),
   };
 
   return onSelect

@@ -105,6 +105,8 @@ describe("initializeDatabase", () => {
     await database.open();
     const original = {
       ...builtinExercises[0],
+      defaultTrackingMode: "reps_weight" as const,
+      defaultLaterality: "none" as const,
       source: "builtin" as const,
       name: "Previously Modified Exercise",
       createdAt: new Date().toISOString(),

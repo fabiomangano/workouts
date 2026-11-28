@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { workoutPlanGoals } from "../constants/workout-plan";
+import {
+  exerciseTypes, executionScopeSchema, lateralities, trackingModes, type TrackingMode,
+} from "../domain/exercises";
+import { plannedSetSchema, sessionExerciseRecordBase, sessionExerciseRecordSchema, sessionTimerSchema } from "./session";
 
 const idSchema = z.string().min(1);
 const timestampSchema = z.iso.datetime({ offset: true });
@@ -89,18 +93,7 @@ const sessionSetSchema = exerciseSetSchema.extend({
   completed: z.boolean(),
 });
 
-const sessionExerciseSchema = z.strictObject({
-  id: idSchema,
-  sessionId: idSchema,
-  exerciseId: idSchema,
-  exerciseName: z.string(),
-  order: z.number().int().nonnegative(),
-  restSeconds: z.number().int().nonnegative(),
-  notes: z.string().optional(),
-  sessionNotes: z.string().optional(),
-  equipment: z.string().optional(),
-  sets: z.array(sessionSetSchema),
-});
+const sessionExerciseSchema = sessionExerciseRecordBase.extend({ sets: z.array(sessionSetSchema) });
 
 const appSettingsSchema = z.strictObject({
   id: z.literal("app"),
@@ -136,8 +129,42 @@ export const backupDataV5Schema = z.strictObject({
   exerciseImages: z.array(exerciseImageMetadataSchema),
 });
 
-export const backupDataSchema = backupDataV5Schema.extend({
+export const backupDataV6Schema = backupDataV5Schema.extend({
   exercises: z.array(exerciseSchema.extend({ overrides: exerciseOverridesSchema.optional() })),
+});
+
+const currentExerciseSchema = exerciseSchema.extend({
+  type: z.enum(exerciseTypes),
+  defaultTrackingMode: z.enum(trackingModes),
+  defaultLaterality: z.enum(lateralities),
+  overrides: exerciseOverridesSchema.extend({
+    type: z.enum(exerciseTypes).optional(),
+    defaultTrackingMode: z.enum(trackingModes).optional(),
+    defaultLaterality: z.enum(lateralities).optional(),
+  }).optional(),
+});
+
+function configuration<Mode extends TrackingMode>(mode: Mode) {
+  return exerciseConfigurationSchema.extend({
+    trackingMode: z.literal(mode),
+    scope: executionScopeSchema,
+    sets: z.array(plannedSetSchema(mode)),
+  });
+}
+
+const currentConfigurationSchema = z.discriminatedUnion("trackingMode", [
+  configuration("reps_weight"), configuration("reps"), configuration("duration"), configuration("duration_weight"),
+]);
+
+export const backupDataSchema = backupDataV6Schema.extend({
+  exercises: z.array(currentExerciseSchema),
+  exerciseConfigurations: z.array(currentConfigurationSchema),
+  workoutSessions: z.array(workoutSessionSchema.extend({
+    timer: sessionTimerSchema.optional(),
+    timerRevision: z.int().nonnegative().optional(),
+  }).refine(({ timer, timerRevision }) => !timer || timerRevision === undefined, "Conflicting timer revisions")),
+  sessionExercises: z.array(sessionExerciseRecordSchema),
+  appSettings: z.array(appSettingsSchema).length(1),
 });
 
 export type BackupData = z.infer<typeof backupDataSchema>;

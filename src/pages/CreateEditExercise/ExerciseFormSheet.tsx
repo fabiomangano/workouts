@@ -84,20 +84,21 @@ export function ExerciseFormSheet({
   );
 }
 
-export function ExerciseChoices<Value extends string>({ label, options, isSelected, onSelect, multiple = false }: {
+export function ExerciseChoices<Value extends string>({ label, options, isSelected, onSelect, multiple = false, className = "flex flex-wrap gap-2" }: {
   label: string;
   options: readonly { value: Value; label: string }[];
   isSelected: (value: Value) => boolean;
   onSelect: (value: Value) => void;
   multiple?: boolean;
+  className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={label} className={className}>
       {options.map(({ value, label }) => {
         const selected = isSelected(value);
         return (
           <ExerciseFilterChip key={value} aria-pressed={selected} onClick={() => onSelect(value)}
-            className="min-h-11 max-w-full text-left wrap-anywhere">
+            className="min-h-11! max-w-full text-left wrap-anywhere">
             {multiple && selected && <Check size={14} aria-hidden="true" />}
             {label}
           </ExerciseFilterChip>

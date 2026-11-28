@@ -11,6 +11,7 @@ interface UseExercisesResult {
   isLoading: boolean;
   isLoadingMore: boolean;
   hasMore: boolean;
+  hasExercises: boolean;
   error: Error | null;
   loadMore: () => Promise<void>;
   refresh: () => void;
@@ -80,6 +81,7 @@ export function useExercises(
     isLoading: page === undefined,
     isLoadingMore: false,
     hasMore: page?.hasMore ?? false,
+    hasExercises: page?.hasExercises ?? false,
     error: null,
     loadMore,
     refresh,

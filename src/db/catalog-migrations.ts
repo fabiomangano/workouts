@@ -28,17 +28,24 @@ export async function migrateCatalog(database: AppDatabase, migrations: readonly
         if (await database.exercises.get(exercise.id)) {
           throw new Error(`ID già presente nel catalogo: ${exercise.id}.`);
         }
-        await database.exercises.add({ ...exercise, source: "builtin", createdAt: now, updatedAt: now });
+        await database.exercises.add({
+          defaultTrackingMode: "reps_weight", defaultLaterality: "none",
+          ...exercise, source: "builtin", createdAt: now, updatedAt: now,
+        });
       }
       for (const { id, changes } of migration.update ?? []) {
         const exercise = await database.exercises.get(id);
         if (exercise?.source !== "builtin") throw new Error(`Esercizio predefinito non trovato: ${id}.`);
-        await database.exercises.update(id, { ...changes, updatedAt: now });
+        await database.exercises.update(id, { ...changes });
       }
       for (const id of migration.archive ?? []) {
         const exercise = await database.exercises.get(id);
         if (exercise?.source !== "builtin") throw new Error(`Esercizio predefinito non trovato: ${id}.`);
-        await database.exercises.update(id, { isArchived: true, updatedAt: now });
+        await database.exercises.update(id, { isArchived: true });
+      }
+      for (const { id, values } of migration.defaults ?? []) {
+        const exercise = await database.exercises.get(id);
+        if (exercise?.source === "builtin") await database.exercises.update(id, { ...values });
       }
 
       startupMeasure(`catalog-v${migration.version}-exercise-writes`, writesStarted);
@@ -46,7 +53,7 @@ export async function migrateCatalog(database: AppDatabase, migrations: readonly
       await database.appSettings.put({
         ...(settings ?? DEFAULT_SETTINGS),
         builtinCatalogVersion: migration.version,
-        updatedAt: now,
+        updatedAt: settings?.updatedAt ?? now,
       });
       startupMeasure(settings ? `settings-v${migration.version}-update` : "settings-initialize", settingsStarted);
     });

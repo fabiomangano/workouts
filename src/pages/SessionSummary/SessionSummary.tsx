@@ -10,28 +10,16 @@ import type {
 import { workoutSessionApi } from "../../apis/workout-session";
 import { Button } from "../../components/shared/Button";
 import { workoutRowClass } from "../../components/shared/workout-plan-styles";
-import { completedCount, isExerciseComplete } from "../WorkoutSession/session-progress";
+import { readLegacySessionExercise } from "../../db/legacy-records";
+import { getSessionProgress } from "../../domain/exercises";
+import { formatWorkoutDuration } from "../../utils/format-exercise-sets";
+import { completedCount } from "../WorkoutSession/session-progress";
 
 type SummaryData = {
   session: WorkoutSession;
   exercises: SessionExercise[];
+  progress: ReturnType<typeof getSessionProgress>;
 };
-
-function formatDuration(startedAt: string, endedAt?: string): string {
-  if (!endedAt) return "—";
-
-  const durationMs =
-    new Date(endedAt).getTime() -
-    new Date(startedAt).getTime();
-
-  const minutes = Math.max(0, Math.floor(durationMs / 60000));
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-
-  if (hours === 0) return `${minutes} min`;
-
-  return `${hours} h ${remainingMinutes} min`;
-}
 
 function formatWeight(weightKg: number | null, equipment?: string): string {
   if (weightKg !== null) return `${weightKg.toLocaleString("it-IT")} kg`;
@@ -63,7 +51,7 @@ function LoadedSummary({ sessionId }: { sessionId?: string }) {
       try {
         const [session, exercises] = await Promise.all([
           workoutSessionApi.getById(sessionId),
-          workoutSessionApi.getExercises(sessionId),
+          workoutSessionApi.getExerciseRecords(sessionId),
         ]);
 
         if (cancelled) return;
@@ -78,7 +66,7 @@ function LoadedSummary({ sessionId }: { sessionId?: string }) {
           return;
         }
 
-        setData({ session, exercises });
+        setData({ session, exercises: exercises.map(readLegacySessionExercise), progress: getSessionProgress(exercises, true) });
       } catch (err) {
         if (!cancelled) {
           setError(
@@ -123,21 +111,21 @@ function LoadedSummary({ sessionId }: { sessionId?: string }) {
     );
   }
 
-  const { session, exercises } = data;
+  const { session, exercises, progress } = data;
 
   const allSets = exercises.flatMap((exercise) => exercise.sets);
   const completedSets = allSets.filter((set) => set.completed);
 
   const totalVolume = completedSets.reduce((total, set) =>
     total + (set.weightKg !== null && Number.isFinite(set.weightKg) ? set.weightKg * set.reps : 0), 0);
-  const completedExercises = exercises.filter(isExerciseComplete).length;
+  const completedExercises = progress.completedExercises;
   const allExpanded = exercises.length > 0 && expanded.length === exercises.length;
-  const allCompleted = allSets.length > 0 && completedSets.length === allSets.length;
+  const allCompleted = progress.fullyCompleted;
 
   const stats = [
-    { label: "Durata", value: formatDuration(session.startedAt, session.endedAt), icon: Clock3 },
+    { label: "Durata", value: formatWorkoutDuration(session.startedAt, session.endedAt), icon: Clock3 },
     { label: "Esercizi completati", value: `${completedExercises}/${exercises.length}`, icon: Dumbbell },
-    { label: "Serie completate", value: `${completedSets.length}/${allSets.length}`, icon: Layers3 },
+    { label: "Serie completate", value: `${progress.completedSets}/${progress.totalSets}`, icon: Layers3 },
     { label: "Volume registrato", value: `${totalVolume.toLocaleString("it-IT", { maximumFractionDigits: 2 })} kg`, icon: Weight },
   ];
 

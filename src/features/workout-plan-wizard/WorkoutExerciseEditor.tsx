@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pencil, TriangleAlert } from "lucide-react";
+import { Copy, Pencil, TriangleAlert } from "lucide-react";
 import { useBlocker, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AppHeader } from "../../components/layout/AppHeader";
 import { FormViewport } from "../../components/layout/FormViewport";
@@ -10,16 +10,16 @@ import { exerciseApi } from "../../apis/exercise";
 import { exerciseConfigurationApi } from "../../apis/exercise-configuration";
 import { DEFAULT_SETTINGS, settingsApi } from "../../apis/settings";
 import { workoutApi } from "../../apis/workout";
-import type { AppSettings, Exercise, ExerciseConfiguration, Workout } from "../../db";
+import type { AppSettings, Exercise, ExerciseConfigurationRecord, Workout } from "../../db";
 import { ExerciseConfigurationStep } from "./ExerciseConfigurationStep";
 import { ExerciseEditorHeading, ExerciseRemovalNotice } from "./ExerciseEditorControls";
 import { ExerciseSelectionStep } from "./ExerciseSelectionStep";
-import { toggleExercise, type DraftExercise } from "./draft";
+import { configurationDraft, draftExercise, toggleExercise, type DraftExercise } from "./draft";
 
 interface LoadedWorkout {
   workout: Workout;
   settings: AppSettings;
-  baseline: ExerciseConfiguration[];
+  baseline: ExerciseConfigurationRecord[];
   exercises: DraftExercise[];
 }
 
@@ -42,6 +42,7 @@ function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workout
   const [selecting, setSelecting] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [copying, setCopying] = useState(false);
   const [error, setError] = useState<string>();
   const cache = useRef(new Map<string, DraftExercise>());
   const pendingSave = useRef(false);
@@ -65,15 +66,15 @@ function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workout
         if (!workoutId || !planId) throw new Error("Allenamento non valido.");
         const [workout, baseline, settings] = await Promise.all([
           workoutApi.getById(workoutId),
-          exerciseConfigurationApi.getByWorkoutId(workoutId),
+          exerciseConfigurationApi.getRecordsForWorkout(workoutId),
           settingsApi.get(),
         ]);
         if (!workout || workout.planId !== planId) throw new Error("Allenamento non trovato.");
         const catalog = await exerciseApi.getByIds(baseline.map((item) => item.exerciseId));
-        const exercises = baseline.map(({ restSeconds, notes, sets }, index) => {
+        const exercises = baseline.map((record, index) => {
           const exercise = catalog[index];
           if (!exercise) throw new Error("Un esercizio dell’allenamento non è più disponibile.");
-          return { exercise, restSeconds, notes: notes ?? "", sets };
+          return draftExercise(exercise, settings ?? DEFAULT_SETTINGS, record);
         });
         if (!cancelled) setLoaded({ workout, settings: settings ?? DEFAULT_SETTINGS, baseline, exercises });
       } catch (reason) {
@@ -118,9 +119,7 @@ function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workout
     setError(undefined);
     try {
       if (draft) {
-        await exerciseConfigurationApi.saveWorkoutConfiguration(loaded.workout.id, draft.map(({ exercise, sets, notes, restSeconds }) => ({
-          exerciseId: exercise.id, sets, notes: notes.trim() || undefined, restSeconds,
-        })), loaded.baseline);
+        await exerciseConfigurationApi.saveWorkoutConfiguration(loaded.workout.id, draft.map(configurationDraft), loaded.baseline);
       }
       saved.current = true;
       await navigate(destination, { replace: true });
@@ -132,14 +131,28 @@ function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workout
     }
   }
 
+  async function copyWorkout() {
+    if (!loaded || draft || copying) return;
+    setCopying(true);
+    setError(undefined);
+    try {
+      const copy = await workoutApi.duplicate(loaded.workout.id);
+      await navigate(`${planPath}/workouts/${copy.id}/configure`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossibile duplicare l’allenamento.");
+    } finally {
+      setCopying(false);
+    }
+  }
+
   const title = selecting ? "Seleziona esercizi" : "Configura esercizi";
   return (
     <FormViewport className="mx-auto flex h-(--app-viewport-height) w-full max-w-107.5 flex-col bg-app-bg text-text-primary">
       <AppHeader title={title} closeTo={destination} onBack={() => {
         if (selecting) setSelecting(false);
         else void navigate(destination, { replace: true });
-      }} navigationDisabled={saving} />
-      <main ref={main} tabIndex={-1} data-form-scroll={selecting ? undefined : ""} inert={saving} aria-label={title}
+      }} navigationDisabled={saving || copying} />
+      <main ref={main} tabIndex={-1} data-form-scroll={selecting ? undefined : ""} inert={saving || copying} aria-label={title}
         className={`min-h-0 flex-1 space-y-3 px-4 pt-2 outline-none ${selecting ? "flex flex-col" : "overflow-y-auto overscroll-contain pb-4"}`}>
         {loaded ? (
           <>
@@ -152,13 +165,16 @@ function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workout
                 </Button>
               )}
               onReorder={!selecting && (exercises.length > 1 || reordering) ? () => setReordering(!reordering) : undefined} />
-            {selecting ? <ExerciseSelectionStep selected={exercises.map(({ exercise }) => exercise)} onSelect={selectExercise} /> : (
+            {selecting ? <ExerciseSelectionStep selected={exercises.map(({ exercise }) => exercise)} onSelect={selectExercise} /> : <>
               <ExerciseConfigurationStep exercises={exercises} settings={loaded.settings} reordering={reordering}
                 onChange={changeExercises} onRemove={removeExercise} onAdd={() => {
                   setRemoved(undefined);
                   setSelecting(true);
                 }} />
-            )}
+              {!reordering && !draft && <Button variant="header-action" className="mx-auto min-h-11" onClick={() => void copyWorkout()}>
+                <Copy aria-hidden="true" />{copying ? "Duplicazione…" : "Duplica allenamento"}
+              </Button>}
+            </>}
           </>
         ) : !error && <p role="status" className="text-sm text-text-secondary">Caricamento…</p>}
       </main>
@@ -166,7 +182,7 @@ function WorkoutExerciseEditor({ planId, workoutId }: { planId?: string; workout
         {error && <p role="alert" className="mb-2 text-sm text-danger">{error}</p>}
         {removed && !selecting && !reordering && <ExerciseRemovalNotice onUndo={undoRemoval} />}
         {selecting && <p aria-live="polite" className="mb-2 text-center text-xs text-text-secondary">{exercises.length === 1 ? "1 esercizio selezionato" : `${exercises.length} esercizi selezionati`}</p>}
-        <button type="button" className={planPrimaryClass} disabled={!loaded || saving || reordering}
+        <button type="button" className={planPrimaryClass} disabled={!loaded || saving || copying || reordering}
           onPointerDown={() => {
             if (!selecting && document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
           }}

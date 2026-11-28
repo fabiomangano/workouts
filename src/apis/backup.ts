@@ -3,9 +3,12 @@ import { BUILTIN_CATALOG_VERSION } from "../data/exercises";
 import { migrateCatalog } from "../db/catalog-migrations";
 import { db, type AppDatabase, type ExerciseImage } from "../db";
 import { exerciseImageReferences } from "../db/exercise-resolution";
+import { validateSessionTimerReference } from "../schemas/session";
+import { normalizeLegacyConfiguration, normalizeLegacyExercise, normalizeLegacySessionExercise } from "../db/legacy-records";
 import {
   backupDataSchema,
   backupDataV5Schema,
+  backupDataV6Schema,
   backupManifestSchema,
   type BackupData,
 } from "../schemas/backup";
@@ -18,8 +21,7 @@ import {
 } from "../utils/backup";
 
 const BACKUP_TYPE = "gym-tracker-backup";
-const LEGACY_BACKUP_VERSION = 5;
-const BACKUP_VERSION = 6;
+const BACKUP_VERSION = 7;
 
 async function readBackup(file: File) {
   if (file.size > backupLimits.archive) {
@@ -40,14 +42,23 @@ async function readBackup(file: File) {
   );
 
   const manifest = backupManifestSchema.parse(manifestJson);
-  if (manifest.formatVersion !== BACKUP_VERSION && manifest.formatVersion !== LEGACY_BACKUP_VERSION) {
-    throw new Error(manifest.formatVersion < LEGACY_BACKUP_VERSION
+  const version = manifest.formatVersion;
+  if (version < 5 || version > BACKUP_VERSION) {
+    throw new Error(version < 5
       ? "Questo backup precede la prima versione ufficiale del catalogo e non è compatibile."
       : "Questo backup richiede una versione più recente di Workouts.");
   }
-  const data: BackupData = manifest.formatVersion === LEGACY_BACKUP_VERSION
-    ? backupDataV5Schema.parse(dataJson)
-    : backupDataSchema.parse(dataJson);
+  let payload = dataJson;
+  if (version < BACKUP_VERSION) {
+    const legacy = (version === 5 ? backupDataV5Schema : backupDataV6Schema).parse(dataJson);
+    payload = {
+      ...legacy,
+      exercises: legacy.exercises.map(normalizeLegacyExercise),
+      exerciseConfigurations: legacy.exerciseConfigurations.map(normalizeLegacyConfiguration),
+      sessionExercises: legacy.sessionExercises.map(normalizeLegacySessionExercise),
+    };
+  }
+  const data = backupDataSchema.parse(payload);
   validateZipEntries(zip, data);
 
   return { data, reader };
@@ -84,6 +95,7 @@ function validateBackupIntegrity(data: BackupData): void {
   const imageIds = new Set(data.exerciseImages.map((image) => image.id));
   const sessionIds = new Set(data.workoutSessions.map((session) => session.id));
   const sessionExerciseIds = new Map<string, Set<string>>();
+  const sessionExercisesById = new Map(data.sessionExercises.map((exercise) => [exercise.id, exercise]));
 
   for (const workout of data.workouts) {
     if (!planIds.has(workout.planId)) {
@@ -143,6 +155,8 @@ function validateBackupIntegrity(data: BackupData): void {
         `Session ${session.id} references a missing last session exercise`,
       );
     }
+    const timer = session.timer;
+    if (timer) validateSessionTimerReference(session, sessionExercisesById.get(timer.sessionExerciseId), timer);
   }
 
   // Historical sessions and session exercises may reference deleted workouts/exercises.

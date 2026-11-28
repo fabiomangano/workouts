@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../components/shared/Button";
 import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 import { WorkoutPlanOverview, type WorkoutOverviewItem } from "../../components/shared/WorkoutPlanOverview";
@@ -39,6 +39,7 @@ export function WorkoutPlan() {
   const [pendingDelete, setPendingDelete] = useState<Pick<Workout, "id" | "name"> | null>(null);
   const [confirmPlanDelete, setConfirmPlanDelete] = useState(false);
   const [deletingPlan, setDeletingPlan] = useState(false);
+  const [copyingPlan, setCopyingPlan] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
 
@@ -57,7 +58,7 @@ export function WorkoutPlan() {
     }
 
     const configurationsByWorkout = await Promise.all(
-      workoutData.map((workout) => exerciseConfigurationApi.getByWorkoutId(workout.id)),
+      workoutData.map((workout) => exerciseConfigurationApi.getRecordsForWorkout(workout.id)),
     );
     const exerciseIds = [...new Set(configurationsByWorkout.flatMap((items) => items.map((item) => item.exerciseId)))];
     const catalog = await exerciseApi.getByIds(exerciseIds);
@@ -106,6 +107,20 @@ export function WorkoutPlan() {
       cancelled = true;
     };
   }, [id, loadPlan]);
+
+  async function copyPlan() {
+    if (!plan || copyingPlan) return;
+    setCopyingPlan(true);
+    setError(null);
+    try {
+      const copy = await workoutPlanApi.duplicate(plan.id);
+      await navigate(`/workout-plans/${copy.id}`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossibile duplicare la scheda.");
+    } finally {
+      setCopyingPlan(false);
+    }
+  }
 
   const handleActivate = async () => {
     if (!id || isActivating) return;
@@ -208,7 +223,10 @@ export function WorkoutPlan() {
           {workouts.length === 0 && <p className="text-center text-xs text-text-secondary">Aggiungi almeno un allenamento con esercizi e giorni programmati per attivare la scheda.</p>}
         </section>
       )}
-      <Button variant="outline" className="w-full gap-2 text-danger!" onClick={() => { setError(null); setConfirmPlanDelete(true); }}>
+      <Button variant="outline" className="min-h-11 w-full gap-2" disabled={copyingPlan || deletingPlan} onClick={() => void copyPlan()}>
+        <Copy size={16} aria-hidden="true" />{copyingPlan ? "Duplicazione…" : "Duplica scheda"}
+      </Button>
+      <Button variant="outline" className="w-full gap-2 text-danger!" disabled={copyingPlan} onClick={() => { setError(null); setConfirmPlanDelete(true); }}>
         <Trash2 size={16} aria-hidden="true" /> Elimina scheda
       </Button>
       {error && <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}

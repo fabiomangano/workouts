@@ -1,5 +1,11 @@
 import type { WorkoutPlanGoal } from "../constants/workout-plan";
+import type {
+  ExerciseConfigurationProfile, ExerciseDefaults, ExerciseType, SessionExerciseProfile,
+} from "../domain/exercises";
+import type { SessionTimer } from "../domain/session-timer";
 export type { WorkoutPlanGoal } from "../constants/workout-plan";
+export type { ExerciseType } from "../domain/exercises";
+export type { SessionTimer } from "../domain/session-timer";
 
 /**
  * Represents a workout plan containing one or more workouts.
@@ -31,7 +37,7 @@ export interface Workout {
   updatedAt: string;
 }
 
-export type ExerciseType = "strength" | "mobility" | "stretching";
+export type LegacyExerciseType = Extract<ExerciseType, "strength" | "mobility" | "stretching">;
 
 export type ExerciseSource = "builtin" | "custom";
 
@@ -58,7 +64,7 @@ interface ExerciseFields {
   updatedAt: string;
 }
 
-export type ExerciseOverrides = Partial<
+export type ExerciseOverrides = Partial<ExerciseDefaults &
   Pick<ExerciseFields, "name" | "type" | "muscleGroup" | "equipment"> & {
     secondaryMuscles: string[];
     description: string | null;
@@ -72,14 +78,19 @@ export type ExerciseOverrides = Partial<
 
 export const effectiveExercise = Symbol("effective exercise");
 
-export interface ExerciseRecord extends ExerciseFields {
+export interface ExerciseRecord extends ExerciseFields, ExerciseDefaults {
   overrides?: ExerciseOverrides;
   readonly [effectiveExercise]?: never;
 }
 
-export interface Exercise extends ExerciseFields {
+export interface Exercise extends ExerciseFields, ExerciseDefaults {
   readonly [effectiveExercise]: true;
 }
+
+export type LegacyExerciseRecord = Omit<ExerciseRecord, keyof ExerciseDefaults | "type" | "overrides"> & {
+  type: LegacyExerciseType;
+  overrides?: Omit<ExerciseOverrides, keyof ExerciseDefaults | "type"> & { type?: LegacyExerciseType };
+};
 
 /**
  * Represents a single set within an exercise configuration.
@@ -108,6 +119,8 @@ export interface ExerciseConfiguration {
   updatedAt: string;
 }
 
+export type ExerciseConfigurationRecord = Omit<ExerciseConfiguration, "restSeconds" | "sets"> & ExerciseConfigurationProfile;
+
 /**
  * Represents an exercise performed during a workout session.
  * Stores a snapshot independent of the original workout configuration.
@@ -124,6 +137,8 @@ export interface SessionExercise {
   equipment?: string;
   sets: SessionSet[];
 }
+
+export type SessionExerciseRecord = Omit<SessionExercise, "restSeconds" | "sets"> & SessionExerciseProfile;
 
 /**
  * Represents an individual workout session.
@@ -143,6 +158,10 @@ export interface WorkoutSession {
   status: "in_progress" | "completed" | "cancelled";
   /** Last visited session exercise, used to resume a session. */
   lastSessionExerciseId?: string;
+  /** A single countdown owned by this session. Its absence represents an idle timer. */
+  timer?: SessionTimer;
+  /** Last revision when idle, so clearing and restarting a timer cannot reuse a revision. */
+  timerRevision?: number;
   createdAt: string;
   updatedAt: string;
 }

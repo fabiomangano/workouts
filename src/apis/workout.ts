@@ -1,7 +1,8 @@
 import { v4 as uuidv4 } from "uuid";
 
 import { db } from "../db";
-import type { Workout } from "../db";
+import type { AppDatabase, Workout } from "../db";
+import { copyWorkoutConfigurations } from "./exercise-configuration";
 
 type WorkoutInput = Pick<Workout, "planId" | "name" | "weekdays">;
 
@@ -40,6 +41,23 @@ export function validateWorkoutName(name: string): string {
   return normalized;
 }
 
+export function duplicateWorkout(id: string, database: AppDatabase = db): Promise<Workout> {
+  const { workouts, exerciseConfigurations } = database;
+  return database.transaction("rw", workouts, exerciseConfigurations, async () => {
+    const source = await workouts.get(id);
+    if (!source) throw new Error("Allenamento non trovato.");
+    const siblings = await workouts.where("planId").equals(source.planId).toArray();
+    const now = new Date().toISOString();
+    const copy: Workout = {
+      ...source, id: uuidv4(), name: `${source.name} (copia)`, weekdays: [],
+      order: Math.max(...siblings.map(({ order }) => order)) + 1, createdAt: now, updatedAt: now,
+    };
+    await workouts.add(copy);
+    await copyWorkoutConfigurations(database, id, copy.id, now);
+    return copy;
+  });
+}
+
 function validateOrder(order: number): void {
   if (!Number.isInteger(order) || order < 0) {
     throw new Error("Workout order must be a non-negative integer");
@@ -48,6 +66,7 @@ function validateOrder(order: number): void {
 
 export const workoutApi = {
   suggestName: suggestWorkoutName,
+  duplicate: duplicateWorkout,
 
   getAll(): Promise<Workout[]> {
     return db.workouts.toArray();

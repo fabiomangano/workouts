@@ -1,19 +1,25 @@
 import type { SessionExercise } from "../../db";
+import { countCompletedSets, getSessionProgress as getProgress, isExerciseComplete as isComplete } from "../../domain/exercises";
+
+function project(exercise: SessionExercise) {
+  return {
+    scope: { laterality: "none" } as const,
+    sets: exercise.sets.map(({ id, completed }) => ({
+      id, executions: [{ side: "single", result: { status: completed ? "completed" : "pending" } }] as const,
+    })),
+  };
+}
 
 export function completedCount(exercise: SessionExercise) {
-  return exercise.sets.filter(({ completed }) => completed).length;
+  return countCompletedSets(project(exercise));
 }
 
 export function isExerciseComplete(exercise: SessionExercise) {
-  return exercise.sets.length > 0 && completedCount(exercise) === exercise.sets.length;
+  return isComplete(project(exercise));
 }
 
 export function getSessionProgress(exercises: readonly SessionExercise[]) {
-  return {
-    completedExercises: exercises.filter(isExerciseComplete).length,
-    completedSets: exercises.reduce((count, exercise) => count + completedCount(exercise), 0),
-    totalSets: exercises.reduce((count, exercise) => count + exercise.sets.length, 0),
-  };
+  return getProgress(exercises.map(project));
 }
 
 export type SessionProgress = ReturnType<typeof getSessionProgress>;

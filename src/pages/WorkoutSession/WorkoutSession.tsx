@@ -215,7 +215,7 @@ function SessionExecution({ sessionId }: { sessionId?: string }) {
                   onMinus={() => updateExercise((exercise) => ({ restSeconds: Math.max(0, exercise.restSeconds - settings.restIncrementSeconds) }))}
                   onPlus={() => updateExercise((exercise) => ({ restSeconds: exercise.restSeconds + settings.restIncrementSeconds }))} />
               </div>
-              <SessionExerciseSets sets={current.sets} disabled={!editable || ending}
+              <SessionExerciseSets sets={current.sets} disabled={!editable || ending || current.sets.length === 0}
                 repsIncrement={settings.repsIncrement} weightIncrement={settings.weightIncrementKg}
                 onChange={(id, change) => updateExercise((exercise) => ({ sets: exercise.sets.map((set) => set.id === id ? { ...set, ...change(set) } : set) }))}
                 onAdd={() => updateExercise((exercise) => {

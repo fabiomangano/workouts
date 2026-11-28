@@ -134,6 +134,30 @@ async function savedSessionState(page) {
   });
 }
 
+async function installDatabaseFixtureWriters(page) {
+  await page.addInitScript(() => {
+    const scope = { laterality: "none" };
+    const target = ({ reps, weightKg }) => ({ mode: "reps_weight", reps, weightKg });
+    window.workoutFixture = {
+      exercise: (record) => ({ defaultTrackingMode: "reps_weight", defaultLaterality: "none", ...record }),
+      configuration: (record) => ({
+        ...record, trackingMode: "reps_weight", scope,
+        sets: record.sets.map((set) => ({ id: set.id, target: target(set) })),
+      }),
+      sessionExercise: (record) => ({
+        ...record, trackingMode: "reps_weight", scope, exerciseType: null, programmed: { source: "legacy_unknown" },
+        sets: record.sets.map((set) => ({
+          id: set.id,
+          executions: [{
+            side: "single", sessionTarget: { source: "legacy_unknown" },
+            result: set.completed ? { status: "completed", actual: target(set) } : { status: "pending", draft: target(set) },
+          }],
+        })),
+      }),
+    };
+  });
+}
+
 async function dragBottomSheet(page, sheet, distance) {
   const handle = sheet.locator("[data-sheet-drag-handle]");
   const grip = await handle.boundingBox();
@@ -210,6 +234,7 @@ for (const engine of [chromium, webkit]) {
     try {
       const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
       const page = await context.newPage();
+      await installDatabaseFixtureWriters(page);
       await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
       const id = "builtin-bench-press";
       const detail = new URL(`/exercise/${id}`, base).href;
@@ -241,10 +266,10 @@ for (const engine of [chromium, webkit]) {
             tx.onabort = () => reject(tx.error);
             tx.objectStore("workoutPlans").add({ id: "customized-plan", name: "Scheda esistente", durationWeeks: null, isActive: true, ...stamps });
             tx.objectStore("workouts").add({ id: "customized-workout", name: "Allenamento esistente", planId: "customized-plan", weekdays: [today.getDay() || 7], order: 0, ...stamps });
-            tx.objectStore("exerciseConfigurations").add({ id: "existing-config", workoutId: "customized-workout", exerciseId, order: 0, restSeconds: 75, notes: "Nota originale", sets, ...stamps });
+            tx.objectStore("exerciseConfigurations").add(window.workoutFixture.configuration({ id: "existing-config", workoutId: "customized-workout", exerciseId, order: 0, restSeconds: 75, notes: "Nota originale", sets, ...stamps }));
             tx.objectStore("workoutSessions").add({ id: "existing-session", workoutId: "customized-workout", workoutName: "Allenamento esistente", startedAt: previous, endedAt: previous, status: "completed", ...stamps });
-            tx.objectStore("sessionExercises").add({ id: "existing-exercise", sessionId: "existing-session", exerciseId, exerciseName: "Nome nello storico", equipment: "barbell", order: 0,
-              restSeconds: 75, notes: "Nota originale", sets: sets.map((set) => ({ ...set, completed: true })) });
+            tx.objectStore("sessionExercises").add(window.workoutFixture.sessionExercise({ id: "existing-exercise", sessionId: "existing-session", exerciseId, exerciseName: "Nome nello storico", equipment: "barbell", order: 0,
+              restSeconds: 75, notes: "Nota originale", sets: sets.map((set) => ({ ...set, completed: true })) }));
           });
         } finally {
           database.close();
@@ -255,7 +280,8 @@ for (const engine of [chromium, webkit]) {
       await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
       await context.setOffline(true);
       await edit.click();
-      await page.getByText("Esercizio del catalogo", { exact: true }).waitFor();
+      await name.waitFor();
+      assert.equal(await name.inputValue(), original.name);
       await save.click();
       await page.waitForURL(detail);
       assert.deepEqual(await databaseSnapshot(page), snapshot);
@@ -330,21 +356,21 @@ for (const engine of [chromium, webkit]) {
       await page.goto(detail);
 
       const reset = page.getByRole("button", { name: "Ripristina dati originali", exact: true });
-      const confirmReset = page.getByRole("dialog", { name: "Ripristinare l’esercizio?", exact: true });
+      const confirmReset = page.getByRole("dialog", { name: "Ripristinare i dati originali?", exact: true });
       await edit.click();
       await reset.click();
-      await confirmReset.getByRole("button", { name: "Ripristina", exact: true }).click();
+      await confirmReset.getByRole("button", { name: "Ripristina dati", exact: true }).click();
       assert.equal(await name.inputValue(), original.name);
       assert.deepEqual(await databaseSnapshot(page), session);
-      page.once("dialog", (confirmation) => confirmation.accept());
       await page.getByRole("link", { name: "Chiudi", exact: true }).click();
+      await page.getByRole("dialog", { name: "Abbandonare l’esercizio?" }).getByRole("button", { name: "Abbandona esercizio" }).click();
       await page.waitForURL(detail);
       await page.getByRole("heading", { name: "Panca personalizzata", exact: true }).waitFor();
       assert.deepEqual(await databaseSnapshot(page), session);
 
       await edit.click();
       await reset.click();
-      await confirmReset.getByRole("button", { name: "Ripristina", exact: true }).click();
+      await confirmReset.getByRole("button", { name: "Ripristina dati", exact: true }).click();
       await save.click();
       await page.waitForURL(detail);
       await page.getByRole("heading", { name: original.name, exact: true }).waitFor();
@@ -482,11 +508,12 @@ for (const engine of [chromium, webkit]) {
       const overview = dialog("Panoramica");
       const description = overview.getByLabel("Testo della panoramica");
       await description.fill("Modifica da scartare");
-      page.once("dialog", (confirmation) => confirmation.dismiss());
+      const discard = dialog("Annullare le modifiche dell’editor?");
       await overview.getByRole("button", { name: "Torna indietro" }).click();
+      await discard.getByRole("button", { name: "Continua a modificare" }).click();
       assert.equal(await description.inputValue(), "Modifica da scartare");
-      page.once("dialog", (confirmation) => confirmation.accept());
       await page.evaluate(() => history.back());
+      await discard.getByRole("button", { name: "Scarta modifiche" }).click();
       await overview.waitFor({ state: "hidden" });
       await overviewRow.click();
       assert.equal(await description.inputValue(), "");
@@ -620,8 +647,8 @@ for (const engine of [chromium, webkit]) {
       await page.getByRole("button", { name: /Nomi alternativi 1 nome/ }).waitFor();
       assert.deepEqual(await databaseSnapshot(page), baseline);
       await name.fill("Copia annullata");
-      page.once("dialog", (confirmation) => confirmation.accept());
       await page.getByRole("link", { name: "Chiudi", exact: true }).click();
+      await page.getByRole("dialog", { name: "Abbandonare l’esercizio?" }).getByRole("button", { name: "Abbandona esercizio" }).click();
       await page.waitForURL(detail);
       assert.deepEqual(await databaseSnapshot(page), baseline);
 
@@ -871,6 +898,7 @@ for (const engine of [chromium, webkit]) {
     try {
       const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
       const page = await context.newPage();
+      await installDatabaseFixtureWriters(page);
       await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
       await page.goto(new URL("/settings", base).href);
       await page.getByRole("heading", { name: "Impostazioni" }).waitFor();
@@ -895,10 +923,10 @@ for (const engine of [chromium, webkit]) {
           transaction.objectStore("workoutPlans").put({ id: "reset-plan", name: "Scheda da eliminare", isActive: true, durationWeeks: null, ...timestamp });
           transaction.objectStore("workouts").put({ id: "reset-workout", planId: "reset-plan", name: "Allenamento da eliminare", weekdays: [1], order: 0, ...timestamp });
           transaction.objectStore("exercises").delete(builtinId);
-          transaction.objectStore("exercises").put({ id: "reset-exercise", name: "Esercizio da eliminare", source: "custom", type: "strength", equipment: "bodyweight", muscleGroup: "quadriceps", imageId: "reset-image", ...timestamp });
-          transaction.objectStore("exerciseConfigurations").put({ id: "reset-config", workoutId: "reset-workout", exerciseId: "reset-exercise", restSeconds: 60, order: 0, sets, ...timestamp });
+          transaction.objectStore("exercises").put(window.workoutFixture.exercise({ id: "reset-exercise", name: "Esercizio da eliminare", source: "custom", type: "strength", equipment: "bodyweight", muscleGroup: "quadriceps", imageId: "reset-image", ...timestamp }));
+          transaction.objectStore("exerciseConfigurations").put(window.workoutFixture.configuration({ id: "reset-config", workoutId: "reset-workout", exerciseId: "reset-exercise", restSeconds: 60, order: 0, sets, ...timestamp }));
           transaction.objectStore("workoutSessions").put({ id: "reset-session", workoutId: "reset-workout", workoutName: "Allenamento da eliminare", status: "in_progress", startedAt: now, ...timestamp });
-          transaction.objectStore("sessionExercises").put({ id: "reset-session-exercise", sessionId: "reset-session", exerciseId: "reset-exercise", exerciseName: "Esercizio da eliminare", restSeconds: 60, order: 0, sets: [{ ...sets[0], completed: false }] });
+          transaction.objectStore("sessionExercises").put(window.workoutFixture.sessionExercise({ id: "reset-session-exercise", sessionId: "reset-session", exerciseId: "reset-exercise", exerciseName: "Esercizio da eliminare", restSeconds: 60, order: 0, sets: [{ ...sets[0], completed: false }] }));
           const pixel = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfR8AAAAASUVORK5CYII="), (character) => character.charCodeAt(0));
           transaction.objectStore("exerciseImages").put({ id: "reset-image", mimeType: "image/png", data: pixel });
         });
@@ -918,14 +946,17 @@ for (const engine of [chromium, webkit]) {
       await about.getByText("Diagnostica viewport attiva").waitFor();
       assert.ok((await reset.boundingBox()).y > (await about.getByRole("button", { name: "Disattiva" }).boundingBox()).y);
 
-      page.once("dialog", (dialog) => dialog.dismiss());
+      const confirm = page.getByRole("dialog", { name: "Ripristinare il database iniziale?" });
       await reset.click();
+      await confirm.getByRole("button", { name: "Annulla" }).click();
       assert.deepEqual(await databaseSnapshot(page), modified);
 
-      const reloaded = page.waitForEvent("domcontentloaded");
-      page.once("dialog", (dialog) => dialog.accept());
+      await page.getByRole("button", { name: /^Informazioni/ }).click();
       await reset.click();
-      await reloaded;
+      await Promise.all([
+        page.waitForEvent("domcontentloaded"),
+        confirm.getByRole("button", { name: "Ripristina database" }).click(),
+      ]);
       await page.getByRole("heading", { name: "Impostazioni" }).waitFor();
       assert.deepEqual(await databaseSnapshot(page), initial);
     } finally {
@@ -1005,6 +1036,7 @@ for (const engine of [chromium, webkit]) {
     try {
       const viewport = homeViewports[2];
       const page = await browser.newPage({ viewport, isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
+      await installDatabaseFixtureWriters(page);
       await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
       await page.goto(base);
       await page.getByRole("heading", { name: "Inizia qui" }).waitFor();
@@ -1028,8 +1060,8 @@ for (const engine of [chromium, webkit]) {
           transaction.objectStore("workouts").add({ id: "home-workout", planId: "home-plan", name: "Allenamento A", weekdays: [date.getDay() || 7], order: 0, ...timestamps });
           for (const [order, name] of ["Affondi prova", "Plank prova"].entries()) {
             const exerciseId = `home-exercise-${order}`;
-            transaction.objectStore("exercises").add({ id: exerciseId, name, type: "strength", source: "custom", muscleGroup: "quadriceps", equipment: "bodyweight", ...timestamps });
-            transaction.objectStore("exerciseConfigurations").add({ id: `home-config-${order}`, workoutId: "home-workout", exerciseId, order, restSeconds: 60, sets: [{ id: `home-set-${order}`, reps: 10, weightKg: null }], ...timestamps });
+            transaction.objectStore("exercises").add(window.workoutFixture.exercise({ id: exerciseId, name, type: "strength", source: "custom", muscleGroup: "quadriceps", equipment: "bodyweight", ...timestamps }));
+            transaction.objectStore("exerciseConfigurations").add(window.workoutFixture.configuration({ id: `home-config-${order}`, workoutId: "home-workout", exerciseId, order, restSeconds: 60, sets: [{ id: `home-set-${order}`, reps: 10, weightKg: null }], ...timestamps }));
           }
         });
         db.close();
@@ -1183,6 +1215,7 @@ for (const engine of [chromium, webkit]) {
     const browser = await engine.launch();
     try {
       const page = await browser.newPage({ viewport: homeViewports[2], isMobile: true, hasTouch: true, timezoneId: "Europe/Rome", reducedMotion: "no-preference" });
+      await installDatabaseFixtureWriters(page);
       await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
       await page.clock.setFixedTime(new Date("2026-11-25T12:00:00+01:00"));
       await page.goto(base);
@@ -1207,15 +1240,15 @@ for (const engine of [chromium, webkit]) {
             table("workoutPlans").put({ ...dates, id: "completed-plan", name: "Scheda", durationWeeks: null, isActive: true });
             table("workouts").put({ ...dates, id: "completed-workout", name: "Nome in scheda", planId: "completed-plan", order: 0, weekdays: [3] });
             for (const [order, exerciseId] of ["builtin-pull-up", "builtin-bench-press"].entries()) {
-              table("exerciseConfigurations").put({ ...dates, id: `config-${order}`, workoutId: "completed-workout", exerciseId, order, restSeconds: 60, sets: [{ id: `set-${order}`, reps: 10, weightKg: null }] });
+              table("exerciseConfigurations").put(window.workoutFixture.configuration({ ...dates, id: `config-${order}`, workoutId: "completed-workout", exerciseId, order, restSeconds: 60, sets: [{ id: `set-${order}`, reps: 10, weightKg: null }] }));
             }
             table("workoutSessions").put({ ...dates, id: "completed-check", workoutId: "completed-workout", workoutName: name, startedAt,
               scheduledDate: "2026-11-25", ...(saved ? { status: "completed", endedAt } : { status: "in_progress" }) });
             table("sessionExercises").clear();
             for (let order = 0; order < total; order++) {
-              table("sessionExercises").put({ id: `completed-exercise-${order}`, sessionId: "completed-check", exerciseId: "builtin-pull-up",
+              table("sessionExercises").put(window.workoutFixture.sessionExercise({ id: `completed-exercise-${order}`, sessionId: "completed-check", exerciseId: "builtin-pull-up",
                 exerciseName: `Esercizio prova ${order + 1}`, order, restSeconds: 60,
-                sets: [{ id: `result-set-${order}`, reps: 10, weightKg: null, completed: order < completed }] });
+                sets: [{ id: `result-set-${order}`, reps: 10, weightKg: null, completed: order < completed }] }));
             }
           });
           db.close();
@@ -1309,6 +1342,7 @@ for (const engine of [chromium, webkit]) {
     const browser = await engine.launch();
     try {
       const page = await browser.newPage({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, timezoneId: "Europe/Rome" });
+      await installDatabaseFixtureWriters(page);
       await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
       await page.clock.setFixedTime(new Date("2026-11-25T12:00:00+01:00"));
       await page.goto(base);
@@ -1328,8 +1362,8 @@ for (const engine of [chromium, webkit]) {
           transaction.objectStore("workoutPlans").add({ id: "rest-plan", name: "Scheda riposo", durationWeeks: 1, startDate: "2026-11-23", isActive: true, ...dates });
           transaction.objectStore("workouts").add({ id: "rest-workout", name: "Allenamento A", planId: "rest-plan", weekdays: [1, 2, 4], order: 0, ...dates });
           transaction.objectStore("workouts").add({ id: "empty-workout", name: "Senza esercizi", planId: "rest-plan", weekdays: [5], order: 1, ...dates });
-          transaction.objectStore("exercises").add({ id: "rest-exercise", name: "Affondi prova", type: "strength", source: "custom", muscleGroup: "quadriceps", equipment: "bodyweight", ...dates });
-          transaction.objectStore("exerciseConfigurations").add({ id: "rest-configuration", workoutId: "rest-workout", exerciseId: "rest-exercise", order: 0, restSeconds: 60, sets: [{ id: "rest-set", reps: 10, weightKg: null }], ...dates });
+          transaction.objectStore("exercises").add(window.workoutFixture.exercise({ id: "rest-exercise", name: "Affondi prova", type: "strength", source: "custom", muscleGroup: "quadriceps", equipment: "bodyweight", ...dates }));
+          transaction.objectStore("exerciseConfigurations").add(window.workoutFixture.configuration({ id: "rest-configuration", workoutId: "rest-workout", exerciseId: "rest-exercise", order: 0, restSeconds: 60, sets: [{ id: "rest-set", reps: 10, weightKg: null }], ...dates }));
           transaction.objectStore("workoutSessions").add({ id: "assigned-day", workoutId: "rest-workout", workoutName: "Allenamento A", scheduledDate: "2026-11-24", startedAt: "2026-11-24T08:00:00.000Z", endedAt: "2026-11-24T08:30:00.000Z", status: "completed", ...dates });
         });
         db.close();
@@ -1420,6 +1454,7 @@ for (const engine of [chromium, webkit]) {
     try {
       const context = await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true });
       const page = await context.newPage();
+      await installDatabaseFixtureWriters(page);
       await page.route("https://i.ytimg.com/**", (route) => route.abort());
       await page.goto(base);
       await page.getByRole("heading", { name: "Inizia qui" }).waitFor();
@@ -1440,10 +1475,10 @@ for (const engine of [chromium, webkit]) {
         const sets = [{ id: "set-1", reps: 10, weightKg: null, completed: false }];
         tx.objectStore("workoutSessions").put({ id: row.sessionId, workoutName: "Allenamento prova", status: "in_progress", startedAt: now, updatedAt: now });
         tx.objectStore("workoutSessions").put({ id: "session-cancel", workoutName: "Allenamento da annullare", status: "in_progress", startedAt: now, updatedAt: now });
-        tx.objectStore("sessionExercises").put({ ...row, id: "row-1", exerciseId: "catalog-1", exerciseName: "Affondi prova", order: 0, notes: "Nota originale", sets });
-        tx.objectStore("sessionExercises").put({ ...row, id: "row-2", exerciseId: "catalog-2", exerciseName: "Plank prova", order: 1, equipment: "bodyweight", sets });
-        tx.objectStore("sessionExercises").put({ ...row, id: "row-cancel", sessionId: "session-cancel", exerciseId: "catalog-2", exerciseName: "Plank prova", order: 0, sets });
-        tx.objectStore("exercises").put({ id: "catalog-1", name: "Affondi prova", type: "strength", source: "custom", muscleGroup: "quadriceps", equipment: "dumbbell", description: "Tecnica di prova", videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", imageId: "session-image", createdAt: now, updatedAt: now });
+        tx.objectStore("sessionExercises").put(window.workoutFixture.sessionExercise({ ...row, id: "row-1", exerciseId: "catalog-1", exerciseName: "Affondi prova", order: 0, notes: "Nota originale", sets }));
+        tx.objectStore("sessionExercises").put(window.workoutFixture.sessionExercise({ ...row, id: "row-2", exerciseId: "catalog-2", exerciseName: "Plank prova", order: 1, equipment: "bodyweight", sets }));
+        tx.objectStore("sessionExercises").put(window.workoutFixture.sessionExercise({ ...row, id: "row-cancel", sessionId: "session-cancel", exerciseId: "catalog-2", exerciseName: "Plank prova", order: 0, sets }));
+        tx.objectStore("exercises").put(window.workoutFixture.exercise({ id: "catalog-1", name: "Affondi prova", type: "strength", source: "custom", muscleGroup: "quadriceps", equipment: "dumbbell", description: "Tecnica di prova", videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", imageId: "session-image", createdAt: now, updatedAt: now }));
         tx.objectStore("exerciseImages").put({ id: "session-image", mimeType: "image/png", data: Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=="), (char) => char.charCodeAt(0)) });
         await completed;
         db.close();
@@ -1503,8 +1538,9 @@ for (const engine of [chromium, webkit]) {
       assert.deepEqual([afterEdit.width, afterEdit.height], [beforeEdit.width, beforeEdit.height]);
       const removeTarget = await remove.boundingBox();
       assert.ok(removeTarget.width >= 44 && removeTarget.height >= 44);
-      page.once("dialog", (dialog) => dialog.dismiss());
       await remove.click();
+      const removeCompleted = page.getByRole("dialog", { name: "Eliminare la serie 1 completata?" });
+      await removeCompleted.getByRole("button", { name: "Annulla" }).click();
       await page.getByText("1/3 serie", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Rimuovi serie 2" }).click();
       await page.getByText("1/2 serie", { exact: true }).waitFor();

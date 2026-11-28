@@ -10,8 +10,8 @@ export function DraftWorkoutDetailStep({ workout, readOnly = false, onEditWorkou
   onEditExercises?: () => void;
 }) {
   return <WorkoutDetailContent name={workout.name.trim() || workout.suggestedName} weekdays={workout.weekdays}
-    exercises={workout.exercises.map(({ exercise, sets, restSeconds, notes }) => ({
-      id: exercise.id, name: exercise.name, isArchived: exercise.isArchived, sets, restSeconds, notes,
+    exercises={workout.exercises.map(({ exercise, profile, notes }) => ({
+      id: exercise.id, name: exercise.name, isArchived: exercise.isArchived, profile, notes,
     }))}
     workoutAction={!readOnly && onEditWorkout && <Button variant="header-action" onClick={onEditWorkout} aria-label="Modifica nome e giorni dell'allenamento">
       <Pencil aria-hidden="true" />Modifica

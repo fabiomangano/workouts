@@ -2,7 +2,9 @@ import { effectiveExercise, type Exercise, type ExerciseOverrides, type Exercise
 
 const listFields = ["secondaryMuscles", "instructions", "commonMistakes", "aliases"] as const;
 const optionalFields = ["description", "videoUrl", "imageId"] as const;
-const overrideFields = ["name", "type", "muscleGroup", "equipment", ...listFields, ...optionalFields] as const;
+const overrideFields = [
+  "name", "type", "muscleGroup", "equipment", "defaultTrackingMode", "defaultLaterality", ...listFields, ...optionalFields,
+] as const;
 
 export type ExerciseFieldChanges = Partial<Pick<ExerciseRecord, (typeof overrideFields)[number]>>;
 

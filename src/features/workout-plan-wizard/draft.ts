@@ -1,11 +1,12 @@
-import { v4 as uuidv4 } from "uuid";
-import type { AppSettings, Exercise, ExerciseSet } from "../../db";
+import type { AppSettings, Exercise, ExerciseConfigurationRecord } from "../../db";
+import type { ConfigurationDraft } from "../../apis/exercise-configuration";
+import type { ExerciseConfigurationProfile } from "../../domain/exercises";
+import { createDefaultConfiguration } from "../../domain/exercise-series";
 
 export interface DraftExercise {
   exercise: Exercise;
-  restSeconds: number;
   notes: string;
-  sets: ExerciseSet[];
+  profile: ExerciseConfigurationProfile;
 }
 
 export interface DraftWorkout {
@@ -20,8 +21,18 @@ export function workoutName(workout: DraftWorkout): string {
   return workout.name.trim() || workout.suggestedName;
 }
 
-export function newSet(reps: number, weightKg: number | null = null): ExerciseSet {
-  return { id: uuidv4(), reps, weightKg };
+export function draftExercise(exercise: Exercise, settings: AppSettings, record?: ExerciseConfigurationRecord): DraftExercise {
+  return {
+    exercise,
+    notes: record?.notes ?? "",
+    profile: record
+      ? { trackingMode: record.trackingMode, scope: record.scope, sets: record.sets, restSeconds: record.restSeconds } as ExerciseConfigurationProfile
+      : createDefaultConfiguration(exercise, settings),
+  };
+}
+
+export function configurationDraft({ exercise, notes, profile }: DraftExercise): ConfigurationDraft {
+  return { ...profile, exerciseId: exercise.id, notes: notes.trim() || undefined };
 }
 
 export function toggleExercise(
@@ -33,10 +44,5 @@ export function toggleExercise(
   if (selected.some((item) => item.exercise.id === exercise.id)) {
     return selected.filter((item) => item.exercise.id !== exercise.id);
   }
-  return [...selected, previous.find((item) => item.exercise.id === exercise.id) ?? {
-    exercise,
-    restSeconds: settings.defaultRestSeconds,
-    notes: "",
-    sets: Array.from({ length: settings.defaultSets }, () => newSet(settings.defaultReps)),
-  }];
+  return [...selected, previous.find((item) => item.exercise.id === exercise.id) ?? draftExercise(exercise, settings)];
 }

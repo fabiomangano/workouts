@@ -1,9 +1,11 @@
+import { exerciseTypes, type ExerciseType } from "../domain/exercises";
 
-export const EXERCISE_TYPE_LABELS: Record<string, string> = {
-  strength: "FORZA",
-  mobility: "MOBILITÀ",
-  stretching: "STRETCHING",
-};
+export const EXERCISE_TYPE_LABELS = {
+  strength: "Forza",
+  mobility: "Mobilità",
+  stretching: "Stretching",
+  breathing: "Respirazione",
+} satisfies Record<ExerciseType, string>;
 
 export const MUSCLE_GROUP_LABELS: Record<string, string> = {
   chest: "Petto",
@@ -29,9 +31,4 @@ export const EQUIPMENT_LABELS: Record<string, string> = {
   foam_roller: "Foam roller",
 };
 
-
-export const EXERCISE_TYPE_OPTIONS = [
-  { label: "Forza", value: "strength" },
-  { label: "Mobilità", value: "mobility" },
-  { label: "Stretching", value: "stretching" },
-] as const;
+export const EXERCISE_TYPE_OPTIONS = exerciseTypes.map((value) => ({ value, label: EXERCISE_TYPE_LABELS[value] }));

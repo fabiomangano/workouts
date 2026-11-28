@@ -10,12 +10,12 @@ import { Button } from "../../components/shared/Button";
 import { WorkoutDetailContent } from "../../components/shared/WorkoutDetailContent";
 import type {
   Exercise,
-  ExerciseConfiguration,
+  ExerciseConfigurationRecord,
   Workout as WorkoutEntity,
 } from "../../db";
 
 interface ConfiguredExercise {
-  configuration: ExerciseConfiguration;
+  configuration: ExerciseConfigurationRecord;
   exercise: Exercise;
 }
 
@@ -25,6 +25,10 @@ export function Workout() {
     workoutId: string;
   }>();
 
+  return <WorkoutDetail key={`${planId}/${workoutId}`} planId={planId} workoutId={workoutId} />;
+}
+
+function WorkoutDetail({ planId, workoutId }: { planId?: string; workoutId?: string }) {
   const [workout, setWorkout] = useState<WorkoutEntity | null>(null);
   const [exercises, setExercises] = useState<ConfiguredExercise[]>([]);
 
@@ -47,13 +51,9 @@ export function Workout() {
       }
 
       const configurations =
-        await exerciseConfigurationApi.getByWorkoutId(workoutId);
+        await exerciseConfigurationApi.getRecordsForWorkout(workoutId);
 
-      const exerciseData = await Promise.all(
-        configurations.map((configuration) =>
-          exerciseApi.getById(configuration.exerciseId),
-        ),
-      );
+      const exerciseData = await exerciseApi.getByIds(configurations.map(({ exerciseId }) => exerciseId));
 
       const configuredExercises: ConfiguredExercise[] =
         configurations.flatMap((configuration, index) => {
@@ -69,9 +69,6 @@ export function Workout() {
         configuredExercises,
       };
     }
-
-    setIsLoading(true);
-    setError(null);
 
     loadWorkout()
       .then(({ workoutData, configuredExercises }) => {
@@ -183,8 +180,7 @@ export function Workout() {
           id: configuration.id,
           name: exercise.name,
           isArchived: exercise.isArchived,
-          sets: configuration.sets,
-          restSeconds: configuration.restSeconds,
+          profile: configuration,
           notes: configuration.notes ?? "",
         }))}
         workoutAction={<Button variant="header-action" to={`${workoutBaseUrl}/edit`} aria-label="Modifica allenamento">
@@ -193,7 +189,7 @@ export function Workout() {
         exerciseAction={<Button variant="header-action" to={`${workoutBaseUrl}/exercises/new`}>
           <Plus aria-hidden="true" />Aggiungi
         </Button>}
-        emptyDescription="Aggiungi gli esercizi dal catalogo per configurare serie, ripetizioni, carichi e recuperi."
+        emptyDescription="Aggiungi gli esercizi dal catalogo per configurare serie, target e recuperi."
         exerciseHref={(exercise) => `${workoutBaseUrl}/exercises/${exercise.id}/edit`}
         onMoveExercise={(configurationId, direction) => void moveExercise(configurationId, direction)}
         reordering={isReordering} />

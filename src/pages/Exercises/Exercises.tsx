@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
-import { RotateCcw, Search, X } from "lucide-react";
+import { Dumbbell, Plus, RotateCcw, Search, X } from "lucide-react";
 
 import type { ExerciseFilters } from "../../apis/exercise";
 import {
@@ -15,6 +15,7 @@ import { ExerciseSearchBar } from "../../components/shared/ExerciseSearchBar";
 import { EmptyState } from "../../components/shared/EmptyState";
 
 const quickTypes = [{ label: "Tutti", value: undefined }, ...EXERCISE_TYPE_OPTIONS];
+const filterChipClass = "min-h-11! px-2.5! whitespace-nowrap focus-visible:-outline-offset-2 focus-visible:outline-current!";
 
 export function Exercises() {
   const [search, setSearch] = useState("");
@@ -44,6 +45,7 @@ export function Exercises() {
     isLoading,
     isLoadingMore,
     hasMore,
+    hasExercises,
     error,
     loadMore,
     refresh,
@@ -54,10 +56,15 @@ export function Exercises() {
     equipment,
   });
 
-  const hasFilters = Boolean(search || type || muscleGroup || equipment);
+  const hasFilters = Boolean(type || muscleGroup || equipment);
+
+  function clearSearch() {
+    setSearch("");
+    setDebouncedSearch("");
+  }
 
   function resetFilters() {
-    setSearch("");
+    clearSearch();
     setType(undefined);
     setMuscleGroup(undefined);
     setEquipment(undefined);
@@ -105,12 +112,12 @@ export function Exercises() {
 
         {/* Exercise type quick filters */}
         <div
-          className="scrollbar-hide flex min-w-0 items-center gap-2 overflow-x-auto py-1"
+          className="scrollbar-hide flex min-w-0 items-center gap-1.5 overflow-x-auto overscroll-x-contain py-1"
           role="group"
           aria-label="Filtra per tipologia"
         >
           {quickTypes.map((option) => (
-            <ExerciseFilterChip key={option.label} onClick={() => setType(option.value)} aria-pressed={type === option.value}>
+            <ExerciseFilterChip key={option.label} className={filterChipClass} onClick={() => setType(option.value)} aria-pressed={type === option.value}>
               {option.label}
             </ExerciseFilterChip>
           ))}
@@ -124,6 +131,7 @@ export function Exercises() {
           >
             {muscleGroup && (
               <ExerciseFilterChip
+                className={filterChipClass}
                 onClick={() => setMuscleGroup(undefined)}
                 aria-label={`Rimuovi filtro ${MUSCLE_GROUP_LABELS[muscleGroup] ?? muscleGroup
                   }`}
@@ -135,6 +143,7 @@ export function Exercises() {
 
             {equipment && (
               <ExerciseFilterChip
+                className={filterChipClass}
                 onClick={() => setEquipment(undefined)}
                 aria-label={`Rimuovi filtro ${EQUIPMENT_LABELS[equipment] ?? equipment
                   }`}
@@ -165,14 +174,20 @@ export function Exercises() {
             </button>
           </div>
         ) : exercises.length === 0 ? (
-          <EmptyState layout="inline" className="min-h-full justify-center" icon={<Search aria-hidden="true" />}
-            title="Nessun risultato" description="Prova a modificare la ricerca o i filtri."
-            action={hasFilters ? { label: "Azzera filtri", icon: <RotateCcw size={16} aria-hidden="true" />, onClick: resetFilters } : undefined} />
+          <EmptyState layout="inline" className="min-h-full justify-center"
+            icon={hasExercises ? <Search aria-hidden="true" /> : <Dumbbell aria-hidden="true" />}
+            title={!hasExercises ? "Catalogo vuoto" : hasFilters ? "Nessun esercizio per i filtri" : "Nessun risultato per la ricerca"}
+            description={!hasExercises ? "Aggiungi il primo esercizio al tuo catalogo."
+              : hasFilters ? "Modifica i filtri per ampliare i risultati." : "Prova un altro nome."}
+            action={!hasExercises
+              ? { label: "Nuovo esercizio", to: "/exercises/new", state: { returnTo: "/exercises" }, icon: <Plus size={16} aria-hidden="true" /> }
+              : hasFilters ? { label: "Azzera filtri", icon: <RotateCcw size={16} aria-hidden="true" />, onClick: resetFilters }
+                : { label: "Cancella ricerca", onClick: clearSearch }} />
         ) : (
           <ul className="min-w-0 space-y-3">
             {exercises.map((exercise) => (
               <li key={exercise.id} className="min-w-0">
-                <ExerciseCard exercise={exercise} />
+                <ExerciseCard exercise={exercise} showType={!type} />
               </li>
             ))}
           </ul>

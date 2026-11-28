@@ -1,5 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
+import { z } from "zod";
 import { db, type AppDatabase, type Exercise, type ExerciseOverrides, type ExerciseRecord } from "../db";
+import { exerciseTypeDefaults, exerciseTypes, lateralities, trackingModes } from "../domain/exercises";
 import {
   applyExerciseOverrides, exerciseImageReferences, resolveExercise, sameExerciseField, type ExerciseFieldChanges,
 } from "../db/exercise-resolution";
@@ -30,11 +32,26 @@ export interface ExercisePageParams {
 export interface ExercisePage {
   items: Exercise[];
   hasMore: boolean;
+  hasExercises: boolean;
 }
 
-type ExerciseInput = Omit<
-  Pick<ExerciseRecord, keyof ExerciseOverrides>, "imageId"
-> & { image?: Blob };
+const exerciseFieldsSchema = z.strictObject({
+  name: z.string().trim().min(1, "Exercise name is required"),
+  type: z.enum(exerciseTypes),
+  muscleGroup: z.string(),
+  equipment: z.string(),
+  description: z.string().optional(),
+  videoUrl: z.string().optional(),
+  secondaryMuscles: z.array(z.string()).optional(),
+  aliases: z.array(z.string()).optional(),
+  instructions: z.array(z.string()).optional(),
+  commonMistakes: z.array(z.string()).optional(),
+  defaultTrackingMode: z.enum(trackingModes).optional(),
+  defaultLaterality: z.enum(lateralities).optional(),
+});
+const exerciseChangesSchema = exerciseFieldsSchema.partial();
+
+export type ExerciseInput = z.infer<typeof exerciseFieldsSchema> & { image?: Blob };
 export type ExerciseChanges = Partial<ExerciseInput> & {
   removeImage?: boolean;
   restoreOriginal?: boolean;
@@ -86,13 +103,16 @@ export function createExerciseApi(database: AppDatabase) {
     getByEquipment: async (equipment: string) => (await getAll()).filter((exercise) => exercise.equipment === equipment),
 
     async getForEdit(id: string) {
-      const record = await exercises.get(id);
-      if (!record) return;
-      return {
-        exercise: resolveExercise(record),
-        original: record.source === "builtin" ? resolveExercise(record, { original: true }) : undefined,
-        hasOverrides: Boolean(record.overrides && Object.keys(record.overrides).length),
-      };
+      return database.transaction("r", exercises, exerciseConfigurations, async () => {
+        const record = await exercises.get(id);
+        if (!record) return;
+        return {
+          exercise: resolveExercise(record),
+          original: record.source === "builtin" ? resolveExercise(record, { original: true }) : undefined,
+          hasOverrides: Boolean(record.overrides && Object.keys(record.overrides).length),
+          isConfigured: (await exerciseConfigurations.where("exerciseId").equals(id).first()) !== undefined,
+        };
+      });
     },
 
     async getPage({ filters = {}, offset = 0, limit = 20 }: ExercisePageParams = {}): Promise<ExercisePage> {
@@ -100,20 +120,23 @@ export function createExerciseApi(database: AppDatabase) {
         throw new Error("Invalid pagination parameters");
       }
       const matches = matchesExerciseFilters(filters);
-      const results = (await getAll()).filter((exercise) => !exercise.isArchived && matches(exercise)).sort(compareExercises);
-      return { items: results.slice(offset, offset + limit), hasMore: results.length > offset + limit };
+      const available = (await getAll()).filter((exercise) => !exercise.isArchived);
+      const results = available.filter(matches).sort(compareExercises);
+      return { items: results.slice(offset, offset + limit), hasMore: results.length > offset + limit, hasExercises: available.length > 0 };
     },
 
     async create(input: ExerciseInput, { useSuggestedName = false } = {}): Promise<Exercise> {
-      const name = input.name.trim();
-      if (!name) throw new Error("Exercise name is required");
-      const { image, ...data } = input;
+      const { image, ...fields } = input;
+      const { name, type, defaultTrackingMode, defaultLaterality, ...data } = exerciseFieldsSchema.parse(fields);
       const now = new Date().toISOString();
       const imageBytes = image ? new Uint8Array(await image.arrayBuffer()) : undefined;
 
       return database.transaction("rw", exercises, exerciseImages, async () => {
         const record: ExerciseRecord = {
           ...data,
+          type,
+          defaultTrackingMode: defaultTrackingMode ?? exerciseTypeDefaults[type].defaultTrackingMode,
+          defaultLaterality: defaultLaterality ?? exerciseTypeDefaults[type].defaultLaterality,
           id: uuidv4(),
           name: useSuggestedName ? await suggestExerciseName() : name,
           source: "custom",
@@ -140,7 +163,8 @@ export function createExerciseApi(database: AppDatabase) {
 
     async update(id: string, changes: ExerciseChanges): Promise<Exercise> {
       if (changes.image && changes.removeImage) throw new Error("Cannot replace and remove an image simultaneously");
-      const { image, removeImage, restoreOriginal = false, ...data } = changes;
+      const { image, removeImage, restoreOriginal = false, ...fields } = changes;
+      const data = exerciseChangesSchema.parse(fields);
       const imageBytes = image ? new Uint8Array(await image.arrayBuffer()) : undefined;
 
       return database.transaction("rw", exercises, exerciseImages, async () => {
@@ -148,13 +172,16 @@ export function createExerciseApi(database: AppDatabase) {
         if (!current) throw new Error("Exercise not found");
         if (restoreOriginal && current.source !== "builtin") throw new Error("Esercizio predefinito non trovato.");
 
-        const patch: ExerciseFieldChanges = { ...data };
-        if (data.name !== undefined) {
-          patch.name = data.name.trim();
-          if (!patch.name) throw new Error("Exercise name is required");
-        } else {
-          delete patch.name;
-        }
+        const { name, type, muscleGroup, equipment, defaultTrackingMode, defaultLaterality, ...optional } = data;
+        const patch: ExerciseFieldChanges = {
+          ...optional,
+          ...(name === undefined ? {} : { name }),
+          ...(type === undefined ? {} : { type }),
+          ...(muscleGroup === undefined ? {} : { muscleGroup }),
+          ...(equipment === undefined ? {} : { equipment }),
+          ...(defaultTrackingMode === undefined ? {} : { defaultTrackingMode }),
+          ...(defaultLaterality === undefined ? {} : { defaultLaterality }),
+        };
         if (image && imageBytes) patch.imageId = await saveImage(imageBytes, image.type);
         else if (removeImage) patch.imageId = undefined;
 

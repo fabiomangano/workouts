@@ -24,6 +24,7 @@ describe("salvataggio atomico della scheda", () => {
     db = createTestDatabase();
     await db.exercises.add({
       id: "exercise", name: "Squat", type: "strength", source: "custom",
+      defaultTrackingMode: "reps_weight", defaultLaterality: "none",
       muscleGroup: "legs", equipment: "barbell", createdAt: "", updatedAt: "",
     });
   });
@@ -40,7 +41,7 @@ describe("salvataggio atomico della scheda", () => {
     expect(workouts.map((workout) => workout.weekdays)).toEqual([[1, 3], []]);
     expect(workouts.every((workout) => workout.planId === plan.id)).toBe(true);
     expect(configurations.map((item) => item.workoutId).sort()).toEqual(workouts.map((item) => item.id).sort());
-    expect(configurations[0].sets[0]).toMatchObject({ reps: 10, weightKg: null });
+    expect(configurations[0].sets[0]).toMatchObject({ target: { mode: "reps_weight", reps: 10, weightKg: null } });
     expect(configurations[0].sets[0].id).not.toBe("draft-set");
   });
 

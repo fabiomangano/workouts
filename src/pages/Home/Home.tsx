@@ -12,7 +12,7 @@ import { preloadHomeImage } from "./home-image-cache";
 import { NoWorkoutPlan } from "./NoWorkoutPlan";
 import { RestDay } from "./RestDay";
 import { startupFirstMark, startupMark, startupMeasure } from "../../utils/startup-performance";
-import { getSessionProgress } from "../WorkoutSession/session-progress";
+import { getSessionProgress } from "../../domain/exercises";
 import { consumeSessionCompletion } from "../WorkoutSession/session-completion";
 import { ActiveWorkout, CompletedWorkout } from "./ActiveWorkout";
 import "./home.css";
@@ -104,7 +104,7 @@ export function Home() {
         const activePlan = await workoutPlanApi.getActive();
         // Una sessione in corso ha sempre la priorità.
         if (activeSession) {
-          const exercises = await workoutSessionApi.getExercises(activeSession.id);
+          const exercises = await workoutSessionApi.getExerciseRecords(activeSession.id);
           if (!cancelled) {
             const { completedExercises } = getSessionProgress(exercises);
             setData({
@@ -137,7 +137,7 @@ export function Home() {
           .filter((session) => session.workoutId === todayWorkout.id && session.status === "completed")
           .sort((a, b) => (b.endedAt ?? b.startedAt).localeCompare(a.endedAt ?? a.startedAt))[0];
         if (completedSession) {
-          const exercises = await workoutSessionApi.getExercises(completedSession.id);
+          const exercises = await workoutSessionApi.getExerciseRecords(completedSession.id);
           if (!cancelled) {
             setData({
               plan: activePlan,

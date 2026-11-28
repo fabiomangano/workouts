@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CatalogExercise, CatalogMigration } from "../../data/exercises/types";
 import { migrateCatalog } from "../catalog-migrations";
+import { normalizeLegacySessionExercise } from "../legacy-records";
 import type { AppDatabase } from "../database";
 import { createBackupFixture } from "./fixtures/backup";
 import { createTestDatabase, deleteTestDatabase } from "./helpers/database";
@@ -26,7 +27,7 @@ describe("catalog migrations", () => {
     await seedDatabase(database, fixture);
     const original = fixture.exercises[0];
     await database.exercises.update(original.id, { source: "builtin" });
-    const history = {
+    const history = normalizeLegacySessionExercise({
       id: "history-1",
       sessionId: fixture.workoutSessions[0].id,
       exerciseId: original.id,
@@ -34,7 +35,7 @@ describe("catalog migrations", () => {
       order: 0,
       restSeconds: 90,
       sets: [{ id: "history-set", reps: 10, weightKg: 40, completed: true }],
-    };
+    });
     await database.sessionExercises.add(history);
 
     await migrateCatalog(database, [
@@ -44,7 +45,7 @@ describe("catalog migrations", () => {
     ]);
 
     expect(await database.exercises.get(original.id)).toMatchObject({
-      ...original, name: "Revised", source: "builtin", isArchived: true, updatedAt: expect.any(String),
+      ...original, name: "Revised", source: "builtin", isArchived: true,
     });
     expect(await database.exerciseConfigurations.toArray()).toEqual(fixture.exerciseConfigurations);
     expect(await database.sessionExercises.toArray()).toEqual([history]);

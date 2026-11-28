@@ -113,7 +113,7 @@ test("prompt di aggiornamento fra due build di produzione", { timeout: 120_000 }
             const get = database.transaction("appSettings").objectStore("appSettings").get("app");
             const result = await new Promise((done) => { get.onsuccess = () => done(get.result); });
             database.close();
-            return result.weightIncrementKg === 3 && result.builtinCatalogVersion === 3;
+            return result.weightIncrementKg === 3 && result.builtinCatalogVersion === 4;
           });
           const other = await context.newPage();
           await other.goto(base + "/workout-plans/new");

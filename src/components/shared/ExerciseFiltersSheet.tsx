@@ -29,7 +29,7 @@ function FilterGroup<Value extends string>({ label, allLabel, options, value, on
       <div className="flex flex-wrap gap-1.5">
         {[{ label: allLabel, value: undefined }, ...options].map((option) => (
           <button key={option.label} type="button" onClick={() => onChange(option.value)} aria-pressed={value === option.value}
-            className={`min-h-9 rounded-full px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-primary ${value === option.value ? "bg-primary text-app-bg" : "bg-surface-elevated text-text-secondary"}`}>
+            className={`min-h-11 rounded-full px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-primary ${value === option.value ? "bg-primary text-app-bg" : "bg-surface-elevated text-text-secondary"}`}>
             {option.label}
           </button>
         ))}

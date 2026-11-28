@@ -1,6 +1,6 @@
-import { db, type AppDatabase, type ExerciseConfiguration, type WorkoutPlan } from "../db";
+import { db, type AppDatabase, type ExerciseConfigurationRecord, type WorkoutPlan } from "../db";
 import { normalizeWeekdays, validateWorkoutName } from "./workout";
-import { validateRestSeconds, validateSets } from "./exercise-configuration";
+import { copyWorkoutConfigurations, readConfigurationDraft, type WorkoutConfigurationDraft } from "./exercise-configuration";
 import { v4 as uuidv4 } from "uuid";
 
 import { workoutPlanGoals } from "../constants/workout-plan";
@@ -24,11 +24,9 @@ function validatePlan(plan: PlanInput): void {
   }
 }
 
-type ConfigurationInput = Pick<ExerciseConfiguration, "exerciseId" | "notes" | "restSeconds" | "sets">;
-
-interface CompletePlanInput extends PlanInput {
+export interface CompletePlanInput extends PlanInput {
   suggestedName?: string;
-  workouts: { name: string; weekdays: number[]; exercises: ConfigurationInput[] }[];
+  workouts: { name: string; weekdays: number[]; exercises: WorkoutConfigurationDraft[] }[];
 }
 
 export function suggestPlanName(plans: readonly Pick<WorkoutPlan, "name">[]): string {
@@ -56,14 +54,16 @@ export async function createCompleteWorkoutPlan(
     }
     if (!workout.exercises.length) throw new Error("Seleziona almeno un esercizio per allenamento.");
     const selectedIds = new Set<string>();
-    for (const exercise of workout.exercises) {
+    const exercises = workout.exercises.map((exercise) => {
       if (selectedIds.has(exercise.exerciseId)) throw new Error("Un esercizio è presente più volte.");
       selectedIds.add(exercise.exerciseId);
       exerciseIds.add(exercise.exerciseId);
-      validateSets(exercise.sets);
-      validateRestSeconds(exercise.restSeconds);
-    }
-    return { ...workout, name, weekdays };
+      const draft = readConfigurationDraft(exercise);
+      if ("trackingMode" in exercise) return draft;
+      // Old wizard IDs are only local to the form draft.
+      return { ...draft, sets: draft.sets.map((set) => ({ ...set, id: uuidv4() })) } as typeof draft;
+    });
+    return { ...workout, name, weekdays, exercises };
   });
 
   return database.transaction(
@@ -85,13 +85,12 @@ export async function createCompleteWorkoutPlan(
         id: uuidv4(), name, ...(input.goal == null ? {} : { goal: input.goal }), durationWeeks: input.durationWeeks,
         isActive: false, createdAt: now, updatedAt: now,
       };
-      const configurations: ExerciseConfiguration[] = [];
+      const configurations: ExerciseConfigurationRecord[] = [];
       const records = workouts.map(({ name, weekdays, exercises }, order) => {
         const workoutId = uuidv4();
         exercises.forEach((exercise, order) => {
           configurations.push({
             ...exercise, id: uuidv4(), workoutId, order,
-            sets: exercise.sets.map((set) => ({ ...set, id: uuidv4() })),
             createdAt: now, updatedAt: now,
           });
         });
@@ -113,7 +112,28 @@ export async function createCompleteWorkoutPlan(
   );
 }
 
+export function duplicateWorkoutPlan(id: string, database: AppDatabase = db): Promise<WorkoutPlan> {
+  const { workoutPlans, workouts, exerciseConfigurations } = database;
+  return database.transaction("rw", workoutPlans, workouts, exerciseConfigurations, async () => {
+    const source = await workoutPlans.get(id);
+    if (!source) throw new Error("Scheda non trovata.");
+    const now = new Date().toISOString();
+    const copy: WorkoutPlan = {
+      id: uuidv4(), name: `${source.name} (copia)`, goal: source.goal, durationWeeks: source.durationWeeks,
+      isActive: false, createdAt: now, updatedAt: now,
+    };
+    await workoutPlans.add(copy);
+    for (const workout of await workouts.where("planId").equals(id).toArray()) {
+      const workoutId = uuidv4();
+      await workouts.add({ ...workout, id: workoutId, planId: copy.id, createdAt: now, updatedAt: now });
+      await copyWorkoutConfigurations(database, workout.id, workoutId, now);
+    }
+    return copy;
+  });
+}
+
 export const workoutPlanApi = {
+  duplicate: duplicateWorkoutPlan,
   async hasPlans(): Promise<boolean> {
     return (await db.workoutPlans.count()) > 0;
   },

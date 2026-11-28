@@ -3,14 +3,15 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { EmptyState } from "./EmptyState";
 import { WeekdayChips } from "./WeekdayChips";
-import { formatExerciseSets } from "../../utils/format-exercise-sets";
+import { formatExerciseDuration, formatPlannedSets, formatSetTarget } from "../../utils/format-exercise-sets";
+import { areSetsUniform } from "../../domain/exercise-series";
+import type { ExerciseConfigurationProfile } from "../../domain/exercises";
 
 export interface WorkoutDetailExercise {
   id: string;
   name: string;
   isArchived?: boolean;
-  sets: { id: string; reps: number; weightKg: number | null }[];
-  restSeconds: number;
+  profile: ExerciseConfigurationProfile;
   notes: string;
 }
 
@@ -58,18 +59,17 @@ export function WorkoutDetailContent({ name, weekdays, exercises, workoutAction,
           <ol className="space-y-2">
             {exercises.map((exercise, index) => {
               const href = exerciseHref?.(exercise);
+              const { sets, scope, restSeconds } = exercise.profile;
               const summary = (
                 <>
                   <h3 className="break-words text-sm font-semibold">{exercise.name}</h3>
                   {exercise.isArchived && <p className="text-xs text-text-secondary">Non più nel catalogo</p>}
                   <p className="mt-1 text-xs tabular-nums text-text-secondary">
-                    {formatExerciseSets(exercise.sets)} · recupero {exercise.restSeconds} s
+                    {formatPlannedSets(sets, scope)} · recupero {formatExerciseDuration(restSeconds)}
                   </p>
-                  <ol className="mt-2 space-y-1 text-xs text-text-secondary">
-                    {exercise.sets.map((set, setIndex) => (
-                      <li key={set.id}>{setIndex + 1}: {set.reps} rip. · carico {set.weightKg === null ? "—" : `${set.weightKg} kg`}</li>
-                    ))}
-                  </ol>
+                  {!areSetsUniform(sets) && <p className="mt-1 text-xs tabular-nums text-text-secondary">
+                    {sets.map(({ target }, setIndex) => `${setIndex + 1}: ${formatSetTarget(target)}`).join(" / ")}
+                  </p>}
                   {exercise.notes.trim() && <p className="mt-2 whitespace-pre-wrap text-xs text-text-secondary">Note: {exercise.notes}</p>}
                 </>
               );

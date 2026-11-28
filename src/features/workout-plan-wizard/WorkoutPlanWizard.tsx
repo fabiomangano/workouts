@@ -18,7 +18,7 @@ import { ExerciseEditorHeading, ExerciseRemovalNotice } from "./ExerciseEditorCo
 import { ExerciseSelectionStep } from "./ExerciseSelectionStep";
 import { ExerciseConfigurationStep } from "./ExerciseConfigurationStep";
 import { PlanSummaryStep } from "./PlanSummaryStep";
-import { toggleExercise, workoutName, type DraftExercise, type DraftWorkout } from "./draft";
+import { configurationDraft, toggleExercise, workoutName, type DraftExercise, type DraftWorkout } from "./draft";
 
 type Step = "plan" | "workout" | "selection" | "configuration" | "summary";
 
@@ -257,9 +257,7 @@ export default function WorkoutPlanWizard() {
         workouts: workouts.map((workout) => ({
           name: workoutName(workout),
           weekdays: workout.weekdays,
-          exercises: workout.exercises.map(({ exercise, notes, restSeconds, sets }) => ({
-            exerciseId: exercise.id, notes: notes.trim() || undefined, restSeconds, sets,
-          })),
+          exercises: workout.exercises.map(configurationDraft),
         })),
       });
       setSavedPlan(plan);

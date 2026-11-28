@@ -152,12 +152,13 @@ for (const engine of [chromium, webkit]) {
 
       const exerciseId = await page.evaluate(async (name) => {
         const { db } = await import("/src/db/database.ts");
+        const { normalizeLegacyConfiguration } = await import("/src/db/legacy-records.ts");
         const now = new Date().toISOString();
         const stamps = { createdAt: now, updatedAt: now };
         await db.workoutPlans.add({ ...stamps, id: "plan", name, durationWeeks: null, isActive: false });
         await db.workouts.add({ ...stamps, id: "workout", planId: "plan", name, order: 0, weekdays: [1] });
         const exercises = await db.exercises.limit(2).toArray();
-        await db.exerciseConfigurations.bulkAdd(exercises.map(({ id }, order) => ({
+        await db.exerciseConfigurations.bulkAdd(exercises.map(({ id }, order) => normalizeLegacyConfiguration({
           ...stamps, id: `config-${order}`, workoutId: "workout", exerciseId: id, order,
           restSeconds: 60, sets: [{ id: `set-${order}`, reps: 10, weightKg: null }],
         })));
@@ -307,6 +308,7 @@ for (const engine of [chromium, webkit]) {
         await heading("Seleziona esercizi").waitFor();
         await expectKeyboardLayout(page, page.getByRole("searchbox"));
         await expectFilterSheetLayout(page);
+        await page.locator("[data-form-footer]").waitFor({ state: "visible" });
         const results = page.locator("[data-form-scroll]");
         await results.locator("button[aria-pressed=false]").first().waitFor();
         const layout = await results.evaluate((list) => {
@@ -320,6 +322,7 @@ for (const engine of [chromium, webkit]) {
             [...list.querySelectorAll("button[aria-pressed]")].at(-1);
           const lastBounds = last.getBoundingClientRect();
           return {
+            geometry: [filters.getBoundingClientRect().bottom, listBounds.top, listBounds.bottom, footer.getBoundingClientRect().top],
             scrolled: list.scrollTop > 0,
             searchFixed: search.getBoundingClientRect().top === before,
             separateAreas: filters.getBoundingClientRect().bottom <= listBounds.top &&
@@ -327,7 +330,8 @@ for (const engine of [chromium, webkit]) {
             lastVisible: lastBounds.top >= listBounds.top && lastBounds.bottom <= listBounds.bottom,
           };
         });
-        assert.deepEqual(layout, { scrolled: true, searchFixed: true, separateAreas: true, lastVisible: true });
+        const { geometry, ...checks } = layout;
+        assert.deepEqual(checks, { scrolled: true, searchFixed: true, separateAreas: true, lastVisible: true }, JSON.stringify(geometry));
         const search = page.getByRole("searchbox");
         const sheet = page.getByRole("dialog", { name: "Filtri" });
         const byCategory = (name, option) => sheet.getByRole("group", { name }).getByRole("button", { name: option, exact: true });
@@ -357,10 +361,11 @@ for (const engine of [chromium, webkit]) {
         await heading("Configura esercizi").waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
         await page.locator("button[aria-controls^=configure-]").first().click();
-        await button("Personalizza serie").click();
-        await expectKeyboardLayout(page, page.getByLabel("Carico (kg)", { exact: true }), page.getByLabel("Carico serie 1"));
+        await expectKeyboardLayout(page, page.getByLabel("Carico (kg)", { exact: true }));
+        await button("Personalizzate").click();
+        await expectKeyboardLayout(page, page.getByLabel("Carico serie 1"), page.getByLabel("Carico serie 2"));
         await button("Aggiungi note").click();
-        assert.equal(await page.getByRole("table").count(), 0);
+        assert.equal(await page.getByRole("table").count(), 1);
         await expectKeyboardLayout(page, page.getByLabel("Note", { exact: true }));
       };
 
@@ -389,18 +394,17 @@ for (const engine of [chromium, webkit]) {
       await next();
       assert.equal(await button("Configura esercizi").isDisabled(), true);
       await selectExercise();
-      await button("Personalizza serie").click();
-      assert.equal(await page.getByLabel("Note", { exact: true }).count(), 0);
+      assert.equal(await button("Personalizzate").getAttribute("aria-pressed"), "true");
       await page.getByLabel("Ripetizioni serie 2").fill("12");
       await page.getByLabel("Ripetizioni serie 2").press("Enter");
       await page.getByLabel("Carico serie 2").fill("12,5");
       await page.getByLabel("Carico serie 2").press("Enter");
-      await button("Aggiungi note").click();
       await page.getByLabel("Note", { exact: true }).fill("Esecuzione lenta");
-      await button("Personalizza serie").click();
       assert.equal(await page.getByRole("columnheader", { name: "Ripetizioni" }).count(), 1);
-      page.once("dialog", (dialog) => dialog.dismiss());
-      await button("Usa serie uniformi").click();
+      await button("Uniformi").click();
+      const uniform = page.getByRole("dialog", { name: "Uniformare le serie?" });
+      await uniform.getByText(/target della prima serie/).waitFor();
+      await uniform.getByRole("button", { name: "Annulla" }).click();
       assert.equal(await page.getByLabel("Ripetizioni serie 2").inputValue(), "12");
       await button("Aggiungi esercizi").click();
       await page.getByRole("searchbox").fill("Alzate laterali");
@@ -445,7 +449,7 @@ for (const engine of [chromium, webkit]) {
       await cards.first().click();
       assert.equal(await page.getByLabel("Ripetizioni serie 2").inputValue(), "12");
       assert.equal(await page.getByLabel("Carico serie 2").inputValue(), "12,5");
-      await button("Modifica note").click();
+      assert.equal(await button("Modifica note").getAttribute("aria-expanded"), "true");
       assert.equal(await page.getByLabel("Note", { exact: true }).inputValue(), "Esecuzione lenta");
       await button("Rimuovi Alzate laterali").click();
       await button("Completa allenamento").click();

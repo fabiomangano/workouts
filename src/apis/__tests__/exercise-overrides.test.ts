@@ -7,6 +7,7 @@ import { createTestDatabase, deleteTestDatabase } from "../../db/__tests__/helpe
 
 const date = "2026-11-26T12:00:00.000Z";
 const base: ExerciseRecord = {
+  defaultTrackingMode: "reps_weight", defaultLaterality: "none",
   id: "builtin-test", name: "Squat", type: "strength", source: "builtin",
   muscleGroup: "quadriceps", equipment: "barbell", videoUrl: "https://www.youtube.com/watch?v=9rckBLbVe8c",
   aliases: ["Originale"], description: "Testo originale", createdAt: date, updatedAt: date,
@@ -56,7 +57,7 @@ describe("personalizzazioni del catalogo", () => {
     await migrateCatalog(database, [
       ...catalogMigrations,
       {
-        version: 4, update: [{ id, changes: {
+        version: catalogMigrations.length + 1, update: [{ id, changes: {
           videoUrl: "https://youtu.be/dQw4w9WgXcQ", aliases: ["Alias del nuovo catalogo"],
           name: "Trazioni personalizzate", description: "Descrizione aggiornata dal catalogo",
         } }],
