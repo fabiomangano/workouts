@@ -3,12 +3,13 @@ import { ConfirmationSheet } from "../../components/shared/ConfirmationSheet";
 
 export type SessionAction = "complete" | "cancel";
 
-export function SessionEndActions({ action, remaining, totalSets, busy, error, onClose, onConfirm }: {
+export function SessionEndActions({ action, remaining, totalSets, busy, error, timer, onClose, onConfirm }: {
   action: SessionAction | null;
   remaining: number;
   totalSets: number;
   busy: boolean;
   error: string | null;
+  timer?: string;
   onClose: () => void;
   onConfirm: () => void;
 }) {
@@ -23,6 +24,7 @@ export function SessionEndActions({ action, remaining, totalSets, busy, error, o
         : full ? `Hai completato tutte le ${totalSets} serie. Puoi salvare la sessione o continuare l’allenamento.`
           : `Hai ancora ${remaining} serie da completare. Puoi salvare i risultati ottenuti finora oppure continuare.`}
       confirmLabel={cancel ? "Annulla allenamento" : full ? "Salva sessione" : "Termina comunque"}
+      information={timer ? `${timer}. Il timer sarà chiuso. Verranno registrate solo le prestazioni già confermate.` : undefined}
       confirmBusyLabel={cancel ? "Annullamento…" : "Salvataggio…"}
       cancelLabel="Continua allenamento" busy={busy} error={error}
       onCancel={onClose} onConfirm={onConfirm} />

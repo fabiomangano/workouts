@@ -27,6 +27,12 @@ export function timerExecution(exercise: SessionExerciseRecord | undefined, addr
   return timerSet(exercise, address)?.executions.find(({ side }) => side === address.side);
 }
 
+export function timedDraft(exercise: SessionExerciseRecord, address: ExerciseTimerAddress) {
+  const result = timerExecution(exercise, address)?.result;
+  const draft = result?.status === "pending" ? result.draft : null;
+  return draft && "durationMs" in draft ? draft : null;
+}
+
 export function getCountdownDuration(exercise: SessionExerciseRecord, address: TimerAddress): number | undefined {
   if (address.kind === "rest") {
     const set = timerSet(exercise, address);
@@ -68,6 +74,9 @@ export function getMeasuredPerformance(
   const { elapsedMs: durationMs } = getTimerReading(timer, now);
   const { target } = selected;
   if (target.mode === "duration") return { mode: "duration", durationMs };
-  if (target.mode === "duration_weight") return { mode: "duration_weight", durationMs, weightKg: target.weightKg };
+  if (target.mode === "duration_weight") {
+    const draft = timedDraft(exercise, address);
+    return { mode: "duration_weight", durationMs, weightKg: draft?.mode === "duration_weight" ? draft.weightKg : target.weightKg };
+  }
   return undefined;
 }

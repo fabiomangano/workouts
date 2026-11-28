@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PlannedSet, SessionExerciseProfile, SetTarget } from "../../domain/exercises";
 import {
   fieldsByTrackingMode, formatExerciseDuration, formatExerciseSets, formatExecutionScope, formatPlannedSets,
-  formatSessionPerformance, formatSessionTarget, formatWorkoutDuration, getTrackingFieldStep,
+  formatSessionPerformance, formatSessionTarget, formatSessionTargets, formatWorkoutDuration, getTrackingFieldStep,
 } from "../format-exercise-sets";
 
 describe("formatExerciseSets", () => {
@@ -89,6 +89,13 @@ describe("typed exercise summaries", () => {
       ] }],
     } satisfies SessionExerciseProfile;
     expect(formatSessionPerformance(record)).toBe("Sinistra · 1 × 17 s");
+    expect(formatSessionTargets(record)).toBe("1 × 45 s per lato");
+    const { id, executions: [left, right] } = record.sets[0];
+    expect(formatSessionTargets({ ...record, sets: [{ id, executions: [left, {
+      ...right, sessionTarget: { source: "selected", target: { mode: "duration", durationSeconds: 50 } },
+    }] }] })).toBe("1 × 45 s · Sinistra / 1 × 50 s · Destra");
+    expect(formatSessionTargets({ scope: { laterality: "unilateral", sides: "left" }, sets: [{ id, executions: [left] }] }))
+      .toBe("1 × 45 s · Solo sinistra");
     expect(formatSessionTarget(record.sets[0].executions[0])).toBe("45 s");
     expect(formatSessionTarget({ sessionTarget: { source: "legacy_unknown" } })).toBe("Target storico non disponibile");
     expect(formatSessionPerformance({ ...record, sets: [] })).toBe("Nessuna prestazione confermata");

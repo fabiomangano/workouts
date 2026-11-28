@@ -111,6 +111,46 @@ describe("transactional session timer engine", () => {
     expect(await persisted()).toEqual({ timer: null, revision: 0 });
   });
 
+  it("keeps target, timed draft and corrected performance separate across sessions", async () => {
+    const { engine, address, dispatch, row, session, configuration, persisted } = await startSession(
+      { mode: "duration_weight", durationSeconds: 30, weightKg: 12 },
+    );
+    const { setId, side } = address();
+    await api.updateExecution(session.id, row.id, setId, side, {
+      kind: "target", target: { mode: "duration_weight", durationSeconds: 45, weightKg: 12 },
+    });
+    await api.updateExecution(session.id, row.id, setId, side, {
+      kind: "draft", draft: { mode: "duration_weight", durationMs: 12_000, weightKg: 0 },
+    });
+    await dispatch({ kind: "start", address: address() });
+    expect((await api.getExerciseRecords(session.id))[0].sets[0].executions[0].result)
+      .toEqual({ status: "pending", draft: { mode: "duration_weight", durationMs: null, weightKg: 0 } });
+    now += 18_000;
+    await dispatch({ kind: "interrupt" });
+    const measuredRevision = (await persisted())!.revision;
+    await api.updateExecution(session.id, row.id, setId, side, {
+      kind: "draft", draft: { mode: "duration_weight", durationMs: 17_000, weightKg: 0 },
+    });
+    const confirmed = await engine.confirm(measuredRevision, address());
+    expect(confirmed).toMatchObject({ type: "confirmed", restStarted: true, exercise: {
+      sets: [{ executions: [{ result: { status: "completed", actual: { mode: "duration_weight", durationMs: 17_000, weightKg: 0 } } }] },
+        expect.anything()],
+    } });
+    const rest = await persisted();
+    await api.updateExecution(session.id, row.id, setId, side, {
+      kind: "correct", actual: { mode: "duration_weight", durationMs: 19_000, weightKg: 0 },
+    });
+    expect(await persisted()).toEqual(rest);
+    await api.complete(session.id);
+    const next = await api.start({ workoutId });
+    const [exercise] = await api.getExerciseRecords(next.id);
+    expect(exercise.sets[0].executions[0]).toMatchObject({
+      sessionTarget: { source: "selected", target: { mode: "duration_weight", durationSeconds: 45, weightKg: 0 } },
+      result: { status: "pending", draft: null },
+    });
+    expect(await database.exerciseConfigurations.get(configuration.id)).toEqual(configuration);
+  });
+
   it("uses revisions for competing starts, rejected replacement, stale callbacks and rollback", async () => {
     const { engine, address, session, persisted } = await startSession({ mode: "duration", durationSeconds: 30 });
     const secondConnection = createDatabase(database.name);
@@ -152,6 +192,10 @@ describe("transactional session timer engine", () => {
     await dispatch({ kind: "start", address: address() });
     await api.setLastExercise(session.id, nextExerciseId);
     expect(await persisted()).toMatchObject({ revision: 1, timer: { sessionExerciseId: row.id } });
+    await expect(api.updateExecution(session.id, row.id, address().setId, "single", {
+      kind: "target", target: { mode: "duration", durationSeconds: 60 },
+    }, { allowTimerInvalidation: false })).rejects.toThrow("Annulla il tentativo");
+    expect((await persisted())?.revision).toBe(1);
     await api.updateExecution(session.id, row.id, address().setId, "single", { kind: "target", target: { mode: "duration", durationSeconds: 60 } });
     expect(await persisted()).toEqual({ timer: null, revision: 2 });
     await dispatch({ kind: "start", address: address() });

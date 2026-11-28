@@ -4,6 +4,14 @@ import type { ActualPerformance } from "../domain/exercises";
 import type { TimerCommand } from "../domain/session-timer";
 import { getSessionTimerSnapshot, getSessionTimerStore, subscribeSessionTimer } from "../features/session-timer/store";
 
+export function useSessionTimerRecord(sessionId: string) {
+  const subscription = useMemo(() => ({
+    subscribe: (listener: () => void) => subscribeSessionTimer(sessionId, listener),
+    getSnapshot: () => getSessionTimerSnapshot(sessionId).timer,
+  }), [sessionId]);
+  return useSyncExternalStore(subscription.subscribe, subscription.getSnapshot);
+}
+
 export function useSessionTimer(sessionId: string | undefined) {
   const actions = useMemo(() => ({
     subscribe: (listener: () => void) => sessionId ? subscribeSessionTimer(sessionId, listener) : () => {},

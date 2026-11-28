@@ -1,6 +1,7 @@
 import type { AppSettings } from "../db/entities";
 import {
   DURATION_STEP_SECONDS,
+  sameSetTarget,
   type ActualPerformance, type ExecutionScope, type Laterality, type PlannedSet, type SessionExerciseProfile,
   type SessionSetExecution, type SetTarget, type TrackingMode,
 } from "../domain/exercises";
@@ -104,6 +105,29 @@ export function formatPlannedSets(sets: readonly PlannedSet[], scope: ExecutionS
   const summary = summarize(sets.map(({ target }) => target), true);
   if (sets.length === 0 || scope.laterality !== "unilateral") return summary;
   return scope.sides === "both" ? `${summary} per lato` : `${summary} · ${formatExecutionScope(scope)}`;
+}
+
+export function formatSessionTargets({ scope, sets }: Pick<SessionExerciseProfile, "scope" | "sets">): string {
+  if (sets.length === 0) return "Nessuna serie";
+  const targets = (side: SessionSetExecution["side"]) => sets.flatMap(({ executions }) =>
+    executions.flatMap((execution) => execution.side === side && execution.sessionTarget.source === "selected"
+      ? [execution.sessionTarget.target] : []));
+  if (scope.laterality !== "unilateral") {
+    const selected = targets("single");
+    return selected.length ? summarize(selected, true) : "Target storico non disponibile";
+  }
+  const left = targets("left");
+  const right = targets("right");
+  if (scope.sides !== "both") {
+    const selected = scope.sides === "left" ? left : right;
+    return selected.length ? `${summarize(selected, true)} · ${formatExecutionScope(scope)}` : "Target storico non disponibile";
+  }
+  if (left.length === sets.length && right.length === sets.length
+    && left.every((target, index) => sameSetTarget(target, right[index]))) return `${summarize(left, true)} per lato`;
+  return [
+    left.length > 0 && `${summarize(left, true)} · Sinistra`,
+    right.length > 0 && `${summarize(right, true)} · Destra`,
+  ].filter(Boolean).join(" / ") || "Target storico non disponibile";
 }
 
 export function formatSessionTarget(execution: Pick<SessionSetExecution, "sessionTarget">): string {

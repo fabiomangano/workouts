@@ -5,7 +5,7 @@ import { resolveExercise } from "../db/exercise-resolution";
 import { createSessionSnapshot } from "./session-snapshot";
 import { changeExecution, updateSetExecution, validateLegacySessionSets, type SessionExecutionChange } from "./session-performance";
 import {
-  activeCountdown, getCountdownDuration, getMeasuredPerformance, isTimerAttached, timerExecution, timerSet, timerSurvivesEdit,
+  activeCountdown, getCountdownDuration, getMeasuredPerformance, isTimerAttached, timedDraft, timerExecution, timerSet, timerSurvivesEdit,
   type ExerciseTimerAddress, type TimedConfirmationResult, type TimerCommandResult,
 } from "./session-timing";
 import {
@@ -169,9 +169,13 @@ export function createWorkoutSessionApi(database: AppDatabase) {
     return session;
   }
 
-  async function timerExercise(sessionId: string, address: TimerAddress) {
-    const record = await database.sessionExercises.get(address.sessionExerciseId);
+  async function getExerciseRecord(sessionId: string, exerciseId: string) {
+    const record = await database.sessionExercises.get(exerciseId);
     return record?.sessionId === sessionId ? record : undefined;
+  }
+
+  function timerExercise(sessionId: string, address: TimerAddress) {
+    return getExerciseRecord(sessionId, address.sessionExerciseId);
   }
 
   async function writeTimer(session: WorkoutSession, update: SessionTimerUpdate | null): Promise<SessionTimerState> {
@@ -182,14 +186,24 @@ export function createWorkoutSessionApi(database: AppDatabase) {
     return { timer, revision };
   }
 
+  async function resetMeasuredDraft(record: SessionExerciseRecord, address: TimerAddress) {
+    if (address.kind !== "exercise") return;
+    const draft = timedDraft(record, address);
+    if (!draft || draft.durationMs === null) return;
+    const updated = updateSetExecution(record, address.setId, address.side, {
+      kind: "draft", draft: { ...draft, durationMs: null },
+    });
+    await database.sessionExercises.put(sessionExerciseRecordSchema.parse(updated));
+  }
+
   async function mutateExercise(
-    sessionId: string, exerciseId: string, change: (record: SessionExerciseRecord) => unknown,
+    sessionId: string, exerciseId: string, change: (record: SessionExerciseRecord, session: WorkoutSession) => unknown,
   ): Promise<SessionExerciseRecord> {
     return database.transaction("rw", database.workoutSessions, database.sessionExercises, async () => {
       const session = await getActiveSession(sessionId);
       const record = await database.sessionExercises.get(exerciseId);
       if (!record || record.sessionId !== sessionId) throw new Error("Exercise does not belong to this session");
-      const updated = sessionExerciseRecordSchema.parse(change(record));
+      const updated = sessionExerciseRecordSchema.parse(change(record, session));
       if (session.timer?.sessionExerciseId === exerciseId && !timerSurvivesEdit(session.timer, record, updated)) {
         await writeTimer(session, null);
       }
@@ -304,6 +318,7 @@ export function createWorkoutSessionApi(database: AppDatabase) {
       return counts;
     },
 
+    getExerciseRecord,
     getExerciseRecords,
 
     async getExercises(sessionId: string): Promise<SessionExercise[]> {
@@ -344,13 +359,14 @@ export function createWorkoutSessionApi(database: AppDatabase) {
         const state = timerState(session);
         if (state.revision !== expectedRevision) return { type: "conflict", reason: "revision", state };
         const { timer } = state;
-        if (timer && !isTimerAttached(await timerExercise(sessionId, timer), timer)) {
+        const attachedExercise = timer ? await timerExercise(sessionId, timer) : undefined;
+        if (timer && !isTimerAttached(attachedExercise, timer)) {
           return { type: "applied", event: "invalidated", state: await writeTimer(session, null) };
         }
         if (command.kind === "start") {
           const record = await timerExercise(sessionId, command.address);
           const duration = record && getCountdownDuration(record, command.address);
-          if (duration === undefined) return { type: "invalid", reason: "association", state };
+          if (!record || duration === undefined) return { type: "invalid", reason: "association", state };
           if (!Number.isSafeInteger(duration) || !Number.isSafeInteger(now + duration)) {
             return { type: "invalid", reason: "duration", state };
           }
@@ -358,10 +374,12 @@ export function createWorkoutSessionApi(database: AppDatabase) {
             if (sameTimerAddress(timer, command.address)) return { type: "unchanged", state };
             if (!command.replace) return { type: "conflict", reason: "replacement", state };
           }
+          await resetMeasuredDraft(record, command.address);
           return { type: "applied", event: "started", state: await writeTimer(session, startCountdown(command.address, duration, now)) };
         }
         const transition = transitionTimer(timer, command, now);
         if (transition.type !== "changed") return { ...transition, state };
+        if (transition.event === "reset" && timer && attachedExercise) await resetMeasuredDraft(attachedExercise, timer);
         return { type: "applied", event: transition.event, state: await writeTimer(session, transition.timer) };
       });
     },
@@ -385,8 +403,11 @@ export function createWorkoutSessionApi(database: AppDatabase) {
         const attached = timer && isTimerAttached(await timerExercise(sessionId, timer), timer) ? timer : null;
         const matching = attached && sameTimerAddress(attached, address);
         if (matching && activeCountdown(attached, now)) return { type: "invalid", reason: "operation", state };
+        const draft = timedDraft(record, address);
         const updated = sessionExerciseRecordSchema.parse(updateSetExecution(record, address.setId, address.side, {
-          kind: "complete", actual: actual ?? getMeasuredPerformance(attached, record, address, now),
+          kind: "complete",
+          actual: actual ?? (draft && draft.durationMs !== null ? { ...draft, durationMs: draft.durationMs }
+            : getMeasuredPerformance(attached, record, address, now)),
         }));
         const completedSet = timerSet(updated, address)!;
         const startsRest = updated.restSeconds > 0 && isLogicalSetComplete(updated.scope, completedSet)
@@ -488,8 +509,17 @@ export function createWorkoutSessionApi(database: AppDatabase) {
       });
     },
 
-    updateExecution(sessionId: string, exerciseId: string, setId: string, side: ExecutionSide, change: SessionExecutionChange) {
-      return mutateExercise(sessionId, exerciseId, (record) => updateSetExecution(record, setId, side, change));
+    updateExecution(
+      sessionId: string, exerciseId: string, setId: string, side: ExecutionSide, change: SessionExecutionChange,
+      { allowTimerInvalidation = true } = {},
+    ) {
+      return mutateExercise(sessionId, exerciseId, (record, { timer }) => {
+        if (!allowTimerInvalidation && change.kind === "target" && timer
+          && sameTimerAddress(timer, { kind: "exercise", sessionExerciseId: exerciseId, setId, side })) {
+          throw new Error("Annulla il tentativo per modificare il target.");
+        }
+        return updateSetExecution(record, setId, side, change);
+      });
     },
 
     reopenSet(sessionId: string, exerciseId: string, setId: string) {

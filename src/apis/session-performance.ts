@@ -8,6 +8,7 @@ export type SessionExecutionChange =
   | { kind: "target"; target: SetTarget }
   | { kind: "draft"; draft: DraftPerformance | null }
   | { kind: "complete"; actual?: ActualPerformance }
+  | { kind: "correct"; actual: ActualPerformance }
   | { kind: "reopen" };
 
 export function validateLegacySessionSets(sets: readonly SessionSet[]): void {
@@ -39,6 +40,9 @@ export function changeExecution(
       if (!actual.success) throw new Error("Inserisci una prestazione effettiva valida prima di confermare.");
       return { ...execution, result: { status: "completed", actual: actual.data } };
     }
+    case "correct":
+      if (result.status !== "completed") throw new Error("Conferma l’esecuzione prima di correggere la prestazione.");
+      return { ...execution, result: { status: "completed", actual: actualPerformanceByMode[mode].parse(change.actual) } };
     case "reopen":
       return result.status === "completed" ? { ...execution, result: { status: "pending", draft: result.actual } } : execution;
   }

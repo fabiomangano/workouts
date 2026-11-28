@@ -4,20 +4,19 @@ import { Check, CheckCircle2, ChevronDown, Clock3, Dumbbell, Layers3, Weight } f
 import { Link, useParams } from "react-router-dom";
 
 import type {
-  SessionExercise,
+  SessionExerciseRecord,
   WorkoutSession,
 } from "../../db";
 import { workoutSessionApi } from "../../apis/workout-session";
 import { Button } from "../../components/shared/Button";
 import { workoutRowClass } from "../../components/shared/workout-plan-styles";
-import { readLegacySessionExercise } from "../../db/legacy-records";
-import { getSessionProgress } from "../../domain/exercises";
-import { formatWorkoutDuration } from "../../utils/format-exercise-sets";
-import { completedCount } from "../WorkoutSession/session-progress";
+import { countCompletedSets, getSessionProgress } from "../../domain/exercises";
+import { fieldsByTrackingMode, formatExerciseDuration, formatWorkoutDuration } from "../../utils/format-exercise-sets";
+import { sideLabels } from "../WorkoutSession/session-controls";
 
 type SummaryData = {
   session: WorkoutSession;
-  exercises: SessionExercise[];
+  exercises: SessionExerciseRecord[];
   progress: ReturnType<typeof getSessionProgress>;
 };
 
@@ -66,7 +65,7 @@ function LoadedSummary({ sessionId }: { sessionId?: string }) {
           return;
         }
 
-        setData({ session, exercises: exercises.map(readLegacySessionExercise), progress: getSessionProgress(exercises, true) });
+        setData({ session, exercises, progress: getSessionProgress(exercises, true) });
       } catch (err) {
         if (!cancelled) {
           setError(
@@ -113,11 +112,11 @@ function LoadedSummary({ sessionId }: { sessionId?: string }) {
 
   const { session, exercises, progress } = data;
 
-  const allSets = exercises.flatMap((exercise) => exercise.sets);
-  const completedSets = allSets.filter((set) => set.completed);
-
-  const totalVolume = completedSets.reduce((total, set) =>
-    total + (set.weightKg !== null && Number.isFinite(set.weightKg) ? set.weightKg * set.reps : 0), 0);
+  const totalVolume = exercises.reduce((sum, exercise) => {
+    if (exercise.trackingMode !== "reps_weight") return sum;
+    return exercise.sets.reduce((total, set) => set.executions.reduce((volume, { result }) =>
+      volume + (result.status === "completed" ? (result.actual.weightKg ?? 0) * result.actual.reps : 0), total), sum);
+  }, 0);
   const completedExercises = progress.completedExercises;
   const allExpanded = exercises.length > 0 && expanded.length === exercises.length;
   const allCompleted = progress.fullyCompleted;
@@ -126,7 +125,8 @@ function LoadedSummary({ sessionId }: { sessionId?: string }) {
     { label: "Durata", value: formatWorkoutDuration(session.startedAt, session.endedAt), icon: Clock3 },
     { label: "Esercizi completati", value: `${completedExercises}/${exercises.length}`, icon: Dumbbell },
     { label: "Serie completate", value: `${progress.completedSets}/${progress.totalSets}`, icon: Layers3 },
-    { label: "Volume registrato", value: `${totalVolume.toLocaleString("it-IT", { maximumFractionDigits: 2 })} kg`, icon: Weight },
+    ...(exercises.some(({ trackingMode }) => trackingMode === "reps_weight")
+      ? [{ label: "Volume registrato", value: `${totalVolume.toLocaleString("it-IT", { maximumFractionDigits: 2 })} kg`, icon: Weight }] : []),
   ];
 
   return (
@@ -161,6 +161,8 @@ function LoadedSummary({ sessionId }: { sessionId?: string }) {
           {exercises.map((exercise) => {
             const open = expanded.includes(exercise.id);
             const detailsId = `summary-${exercise.id}`;
+            const timed = exercise.trackingMode === "duration" || exercise.trackingMode === "duration_weight";
+            const weighted = fieldsByTrackingMode[exercise.trackingMode].some((field) => field === "weightKg");
             return (
               <li key={exercise.id} className="rounded-card border border-border-subtle bg-surface">
                 <button type="button" aria-expanded={open} aria-controls={detailsId}
@@ -169,27 +171,36 @@ function LoadedSummary({ sessionId }: { sessionId?: string }) {
                   <span className="grid size-11 shrink-0 place-items-center rounded-control bg-surface-elevated"><Dumbbell size={19} aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block break-words font-semibold">{exercise.exerciseName}</span>
-                    <span className="block text-sm text-text-secondary">{completedCount(exercise)}/{exercise.sets.length} serie completate</span>
+                    <span className="block text-sm text-text-secondary">{countCompletedSets(exercise)}/{exercise.sets.length} serie completate</span>
                   </span>
                   <ChevronDown size={18} aria-hidden="true" className={`shrink-0 text-text-secondary ${open ? "rotate-180" : ""}`} />
                 </button>
                 <div id={detailsId} hidden={!open} className="space-y-2 border-t border-border-subtle px-3 py-2">
                   <table className="w-full text-left text-sm">
                     <thead className="text-xs text-text-secondary">
-                      <tr><th scope="col">Serie</th><th scope="col">Ripetizioni</th><th scope="col">Carico</th><th scope="col" className="text-right">Stato</th></tr>
+                      <tr><th scope="col">Serie</th><th scope="col">{timed ? "Durata" : "Ripetizioni"}</th>
+                        {weighted && <th scope="col">Carico</th>}<th scope="col" className="text-right">Stato</th></tr>
                     </thead>
                     <tbody className="divide-y divide-border-subtle">
-                      {exercise.sets.map((set, index) => (
-                        <tr key={set.id}>
-                          <th scope="row" className="py-2 font-normal">{index + 1}</th>
-                          <td>{set.reps}</td>
-                          <td>{formatWeight(set.weightKg, exercise.equipment)}</td>
-                          <td className="text-right">
-                            <span className="sr-only">{set.completed ? "Completata" : "Non completata"}</span>
-                            {set.completed ? <Check size={16} aria-hidden="true" className="ml-auto text-primary" /> : <span aria-hidden="true" className="text-text-secondary">—</span>}
-                          </td>
-                        </tr>
-                      ))}
+                      {exercise.sets.flatMap((set, index) => set.executions.map((execution) => {
+                        const { result, side } = execution;
+                        const completed = result.status === "completed";
+                        const values = result.status === "completed" ? result.actual
+                          : execution.sessionTarget.source === "legacy_unknown" ? result.draft : null;
+                        const amount = values && ("reps" in values ? values.reps
+                          : values.durationMs === null ? null : formatExerciseDuration(values.durationMs / 1000));
+                        return (
+                          <tr key={`${set.id}/${side}`}>
+                            <th scope="row" className="py-2 pr-2 font-normal">{index + 1}{side !== "single" && ` · ${sideLabels[side]}`}</th>
+                            <td>{amount ?? "—"}</td>
+                            {weighted && <td>{values && "weightKg" in values ? formatWeight(values.weightKg, exercise.equipment) : "—"}</td>}
+                            <td className="text-right">
+                              <span className="sr-only">{completed ? "Completata" : "Non completata"}</span>
+                              {completed ? <Check size={16} aria-hidden="true" className="ml-auto text-primary" /> : <span aria-hidden="true" className="text-text-secondary">—</span>}
+                            </td>
+                          </tr>
+                        );
+                      }))}
                     </tbody>
                   </table>
                   {exercise.sessionNotes && <div className="border-t border-border-subtle pt-2 text-sm">

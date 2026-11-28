@@ -128,3 +128,5 @@ if (saved.type === "confirmed" && saved.restStarted) {
 I quattro scenari delle sessioni sono stati riallineati ai fogli di conferma effettivi. Il ripristino verifica ancora che annullare lasci intatti i dati e che confermare ripristini il database anche offline. La ripresa verifica ancora che annullare l’eliminazione conservi la serie completata e che rimuovere la serie successiva aggiorni il conteggio. WebKit continua a riportare a intermittenza i messaggi di importazione già osservati sul server Vite di sviluppo. Le prove browser si sono concluse con gli esiti riportati in tabella.
 
 La fase 8 resta in attesa di approvazione. L’integrazione collegherà la conferma delle prestazioni e la gestione dei conflitti ai controlli disegnati per la schermata di sessione. La prova su iPhone fisico e il flusso di aggiornamento PWA restano aperti.
+
+La fase 7 è stata approvata. [Sessione di allenamento nella fase 8](multi-type-exercises-phase-8.md)
