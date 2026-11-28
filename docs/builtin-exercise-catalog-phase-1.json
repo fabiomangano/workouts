@@ -1,0 +1,2911 @@
+{
+  "catalogVersion": 4,
+  "sourceCommit": "4cdda52e9a86ec0778908a3dc336c99b8510bd82",
+  "proposalPhase": 1,
+  "totalExercises": 99,
+  "archivedExercises": 0,
+  "notes": [
+    "Proposta editoriale per i 99 esercizi del catalogo builtin v4.",
+    "I timestamp provengono dallo snapshot di riferimento. I record conservano ID, attributi opzionali e media.",
+    "I duplicati semantici rimangono attivi e separati. I criteri di consolidamento sono documentati nel report."
+  ],
+  "exercises": [
+    {
+      "id": "builtin-90-90-hip",
+      "name": "Mobilità anche 90/90",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "none",
+      "description": "Transizione a terra per la rotazione delle anche. Una ripetizione comprende il passaggio verso entrambi i lati e il ritorno alla posizione di partenza.",
+      "instructions": [
+        "Siediti con i piedi distanti e le ginocchia piegate. Usa le mani come appoggio se serve.",
+        "Porta entrambe le ginocchia da un lato, formando due angoli vicini a 90 gradi.",
+        "Passa con controllo dall'altro lato e torna nella posizione iniziale per contare una ripetizione."
+      ],
+      "commonMistakes": [
+        "Spingere le ginocchia verso il pavimento con le mani",
+        "Lasciare cadere le gambe da un lato con slancio"
+      ],
+      "aliases": [
+        "90/90 hip mobility",
+        "Rotazioni delle anche 90/90",
+        "90/90 hip switches"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-ankle-mobility",
+      "name": "Mobilità caviglia al muro",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "calves",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Mobilità dinamica della caviglia in appoggio. La distanza dalla parete rende riconoscibile l'ampiezza del gesto per ciascun lato.",
+      "instructions": [
+        "Metti un piede davanti al muro con tallone e avampiede a terra.",
+        "Porta il ginocchio verso il muro seguendo la direzione delle dita del piede.",
+        "Ritorna senza spostare il piede e registra il lato della caviglia anteriore."
+      ],
+      "commonMistakes": [
+        "Sollevare il tallone per toccare la parete",
+        "Far deviare il ginocchio verso l'interno"
+      ],
+      "aliases": [
+        "Knee to wall ankle mobility",
+        "Ginocchio al muro",
+        "Knee to wall"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-barbell-curl",
+      "name": "Curl con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Flessione dei gomiti in piedi con bilanciere. La presa supina e la barra comune fanno lavorare le due braccia insieme.",
+      "instructions": [
+        "Afferra il bilanciere con i palmi in alto e tieni i gomiti lungo i fianchi.",
+        "Solleva la barra flettendo i gomiti e mantieni fermo il busto.",
+        "Riabbassa la barra con controllo fino a distendere le braccia."
+      ],
+      "commonMistakes": [
+        "Spingere il bacino in avanti per avviare il curl",
+        "Sollevare i gomiti per completare la ripetizione"
+      ],
+      "aliases": [
+        "Curl bilanciere",
+        "Barbell curl",
+        "Curl bicipiti con bilanciere"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-barbell-row",
+      "name": "Rematore con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders",
+        "core"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Tirata orizzontale con busto inclinato. L'appoggio è sui piedi e il tronco stabilizza la posizione mentre la schiena muove il carico.",
+      "instructions": [
+        "Fletti le anche e porta il busto in avanti con la barra sotto le spalle.",
+        "Tira i gomiti indietro portando la barra verso l'addome.",
+        "Distendi le braccia mantenendo la stessa inclinazione del busto."
+      ],
+      "commonMistakes": [
+        "Raddrizzare il busto a ogni tirata",
+        "Lasciare cadere la barra nella discesa"
+      ],
+      "aliases": [
+        "Rematore bilanciere",
+        "Barbell row",
+        "Bent-over barbell row"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-bench-press",
+      "name": "Panca piana con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "triceps",
+        "shoulders"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Spinta orizzontale per i pettorali con carico condiviso tra le due mani. La panca offre un appoggio stabile al tronco.",
+      "instructions": [
+        "Sdraiati con i piedi stabili e afferra la barra con i polsi sopra gli avambracci.",
+        "Abbassa la barra verso il petto con controllo, tenendo i gomiti sotto la presa.",
+        "Spingi verso l'alto mantenendo spalle e glutei appoggiati."
+      ],
+      "commonMistakes": [
+        "Far rimbalzare la barra sul petto",
+        "Sollevare i glutei dalla panca durante la spinta"
+      ],
+      "aliases": [
+        "Panca piana bilanciere",
+        "Barbell bench press",
+        "Bench press"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-bent-knee-calf-stretch",
+      "name": "Stretching soleo al muro",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "calves",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento del polpaccio al muro con ginocchio posteriore flesso. È la variante a ginocchio piegato della tenuta per il polpaccio.",
+      "instructions": [
+        "Appoggia le mani al muro e porta il piede del lato da allungare dietro di te.",
+        "Piega leggermente il ginocchio posteriore tenendo il tallone a terra.",
+        "Mantieni la tensione moderata e registra il lato della gamba posteriore."
+      ],
+      "commonMistakes": [
+        "Distendere il ginocchio posteriore durante la tenuta",
+        "Sollevare il tallone per avvicinarsi alla parete"
+      ],
+      "aliases": [
+        "Soleus stretch",
+        "Stretching polpaccio a ginocchio piegato",
+        "Bent-knee calf stretch"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-bird-dog",
+      "name": "Bird dog",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "glutes",
+        "back",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Esercizio di stabilità del tronco in quadrupedia. L'estensione di una coppia di arti opposti mette alla prova il controllo del bacino.",
+      "instructions": [
+        "Appoggia le mani sotto le spalle e le ginocchia sotto le anche.",
+        "Estendi un braccio e la gamba opposta senza cambiare l'orientamento del bacino.",
+        "Riporta gli appoggi a terra con controllo. Registra il lato della gamba che si estende."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino verso la gamba sollevata",
+        "Alzare la gamba inarcando la zona lombare"
+      ],
+      "aliases": [
+        "Estensione controlaterale in quadrupedia",
+        "Quadruped opposite arm and leg raise"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-bulgarian-split-squat",
+      "name": "Squat bulgaro",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes",
+        "core"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Squat in appoggio asimmetrico con il piede posteriore su un rialzo. La gamba anteriore sostiene la parte principale del lavoro.",
+      "instructions": [
+        "Tieni i manubri lungo i fianchi e appoggia il piede posteriore su un rialzo stabile.",
+        "Piega la gamba anteriore mantenendo tutto il piede a terra.",
+        "Risali spingendo sul piede anteriore e registra la serie per quel lato."
+      ],
+      "commonMistakes": [
+        "Spingersi soprattutto con il piede posteriore",
+        "Far cedere verso l'interno il ginocchio anteriore"
+      ],
+      "aliases": [
+        "Bulgarian split squat",
+        "Split squat con piede posteriore rialzato",
+        "Rear-foot-elevated split squat"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-cable-curl",
+      "name": "Curl ai cavi",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Flessione simultanea dei gomiti contro la trazione di un cavo basso. La barra permette di usare entrambe le mani nello stesso gesto.",
+      "instructions": [
+        "Collega una barra al cavo basso e afferrala con i palmi verso l'alto.",
+        "Fletti i gomiti mantenendo ferme le braccia vicino al busto.",
+        "Ritorna con controllo fino a estendere le braccia."
+      ],
+      "commonMistakes": [
+        "Arretrare con il busto per tirare la barra",
+        "Lasciare che il cavo trascini giù le mani"
+      ],
+      "aliases": [
+        "Cable curl",
+        "Curl al cavo basso"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-cable-fly",
+      "name": "Croci ai cavi",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Chiusura delle braccia per i pettorali usando due cavi. La trazione laterale accompagna il gesto ad arco anche vicino alla chiusura.",
+      "instructions": [
+        "Afferra le due maniglie e trova un appoggio stabile con i piedi sfalsati.",
+        "Avvicina le mani davanti al petto conservando una leggera flessione dei gomiti.",
+        "Riapri le braccia finché riesci a mantenere il controllo delle spalle."
+      ],
+      "commonMistakes": [
+        "Piegare ed estendere i gomiti come in una spinta",
+        "Oscillare con il busto per muovere le maniglie"
+      ],
+      "aliases": [
+        "Cable crossover",
+        "Cable fly"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-cable-kickback",
+      "name": "Kickback al cavo",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "glutes",
+      "secondaryMuscles": [
+        "hamstrings",
+        "core"
+      ],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Estensione dell'anca al cavo basso con cavigliera. Una gamba lavora mentre l'altra sostiene il corpo.",
+      "instructions": [
+        "Fissa la cavigliera, afferra un appoggio e porta il peso sul piede di sostegno.",
+        "Porta indietro la gamba collegata al cavo senza girare il bacino.",
+        "Riporta la gamba in avanti lentamente e registra il lato della cavigliera."
+      ],
+      "commonMistakes": [
+        "Aprire il bacino verso la gamba in movimento",
+        "Inarcare la schiena per aumentare l'ampiezza"
+      ],
+      "aliases": [
+        "Cable glute kickback",
+        "Estensione d'anca al cavo"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-cable-lateral-raise",
+      "name": "Alzata laterale al cavo",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Sollevamento laterale di un braccio contro un cavo basso. La maniglia singola consente di gestire il carico separatamente per lato.",
+      "instructions": [
+        "Mettiti di fianco alla carrucola bassa e afferra la maniglia con la mano più lontana.",
+        "Solleva lateralmente il braccio con il gomito morbido fino a circa l'altezza della spalla.",
+        "Riabbassa la maniglia senza inclinarti e registra il lato del braccio attivo."
+      ],
+      "commonMistakes": [
+        "Sollevare la spalla verso l'orecchio per finire la salita",
+        "Accompagnare la maniglia con uno slancio del busto"
+      ],
+      "aliases": [
+        "Alzate laterali ai cavi",
+        "Cable lateral raise",
+        "Alzata laterale monolaterale al cavo"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-calf-stretch",
+      "name": "Stretching polpacci",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "calves",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento al muro del polpaccio della gamba posteriore. La posizione prevede il ginocchio posteriore disteso e il tallone a terra.",
+      "instructions": [
+        "Appoggia le mani al muro e porta indietro la gamba da allungare.",
+        "Tieni il ginocchio posteriore disteso e sposta gradualmente il peso in avanti.",
+        "Mantieni la posizione senza sollevare il tallone posteriore e registra quel lato."
+      ],
+      "commonMistakes": [
+        "Ruotare il piede posteriore verso l'esterno",
+        "Piegare il ginocchio posteriore durante la tenuta"
+      ],
+      "aliases": [
+        "Calf stretch",
+        "Stretching polpaccio a gamba distesa"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-cat-cow",
+      "name": "Gatto-mucca",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "core"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "none",
+      "description": "Mobilità della colonna in quadrupedia attraverso un ciclo di flessione ed estensione. Il bacino e il torace accompagnano il movimento.",
+      "instructions": [
+        "Mettiti in quadrupedia con le mani sotto le spalle e le ginocchia sotto le anche.",
+        "Arrotonda la schiena portando gradualmente il bacino in retroversione.",
+        "Inverti il movimento aprendo il torace e torna alla posizione iniziale per completare il ciclo."
+      ],
+      "commonMistakes": [
+        "Muovere solo il collo lasciando ferma la schiena",
+        "Forzare l'estensione tutta nella zona lombare"
+      ],
+      "aliases": [
+        "Cat cow",
+        "Cat-cow stretch",
+        "Mobilità della colonna in quadrupedia"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-chest-corner-stretch",
+      "name": "Stretching pettorale all’angolo",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "bilateral",
+      "description": "Allungamento simultaneo dei pettorali all'angolo di una stanza. Le due pareti offrono un appoggio simmetrico agli avambracci.",
+      "instructions": [
+        "Mettiti davanti all'angolo e appoggia un avambraccio su ciascuna parete.",
+        "Avvicina il torace all'angolo fino a sentire una tensione moderata.",
+        "Mantieni gli appoggi stabili e respira durante la tenuta."
+      ],
+      "commonMistakes": [
+        "Spingere il bacino avanti inarcando la schiena",
+        "Sollevare i gomiti oltre l'altezza che riesci a controllare"
+      ],
+      "aliases": [
+        "Corner pec stretch",
+        "Apertura del petto all’angolo"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-chest-doorway-stretch",
+      "name": "Stretching pettorale alla porta",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "bilateral",
+      "description": "Allungamento simultaneo dei pettorali con gli avambracci sugli stipiti. Il passo attraverso la porta regola la profondità della tenuta.",
+      "instructions": [
+        "Mettiti tra gli stipiti e appoggia entrambi gli avambracci con le spalle rilassate.",
+        "Fai un piccolo passo in avanti senza perdere il contatto con gli stipiti.",
+        "Mantieni la posizione con il tronco allineato e torna indietro per uscire."
+      ],
+      "commonMistakes": [
+        "Spostare tutto il peso in avanti di colpo",
+        "Alzare le spalle per mantenere gli avambracci in appoggio"
+      ],
+      "aliases": [
+        "Doorway pec stretch",
+        "Apertura del petto alla porta"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-chest-fly",
+      "name": "Croci con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Chiusura ad arco delle braccia per i pettorali su panca piana. Il carico dei manubri aumenta la richiesta di controllo nella fase di apertura.",
+      "instructions": [
+        "Sdraiati sulla panca con i manubri sopra il petto e i gomiti leggermente piegati.",
+        "Apri entrambe le braccia lungo un arco finché controlli la posizione delle spalle.",
+        "Richiudi con la stessa flessione dei gomiti."
+      ],
+      "commonMistakes": [
+        "Lasciare scendere i gomiti oltre l'ampiezza controllabile",
+        "Cambiare l'angolo dei gomiti per trasformare la chiusura in una spinta"
+      ],
+      "aliases": [
+        "Dumbbell fly",
+        "Croci su panca piana"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-chest-foam-roller-stretch",
+      "name": "Stretching pettorale su foam roller",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "foam_roller",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "bilateral",
+      "description": "Allungamento dei pettorali da supino sul foam roller. Il supporto longitudinale lascia libere entrambe le braccia durante la tenuta.",
+      "instructions": [
+        "Sdraiati lungo il rullo con testa e tronco sostenuti e piedi a terra.",
+        "Apri entrambe le braccia ai lati entro un'ampiezza comoda.",
+        "Mantieni la posizione respirando senza forzare le mani verso il pavimento."
+      ],
+      "commonMistakes": [
+        "Lasciare la testa oltre l'estremità del rullo senza appoggio",
+        "Forzare entrambe le braccia a toccare il pavimento"
+      ],
+      "aliases": [
+        "Foam roller pec stretch",
+        "Apertura pettorale sul rullo"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-chest-press",
+      "name": "Chest press",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "triceps",
+        "shoulders"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Spinta orizzontale per i pettorali su macchina. Schienale e maniglie guidate rendono ripetibile l'impostazione della serie.",
+      "instructions": [
+        "Regola il sedile in modo che le maniglie siano all'altezza del petto.",
+        "Spingi entrambe le maniglie in avanti tenendo il busto sullo schienale.",
+        "Ritorna con controllo fino alla posizione iniziale."
+      ],
+      "commonMistakes": [
+        "Staccare il busto dallo schienale per completare la spinta",
+        "Lasciare rimbalzare il pacco pesi tra le ripetizioni"
+      ],
+      "aliases": [
+        "Machine chest press",
+        "Spinta orizzontale alla macchina"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-chest-stretch",
+      "name": "Stretching pettorale",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento di un pettorale con l'avambraccio su un supporto verticale. La rotazione del busto regola l'intensità sul lato in appoggio.",
+      "instructions": [
+        "Appoggia un avambraccio a un supporto verticale all'incirca all'altezza della spalla.",
+        "Allontana lentamente il torace dal braccio fermo ruotando il busto.",
+        "Mantieni una tensione moderata e registra il lato del braccio in appoggio."
+      ],
+      "commonMistakes": [
+        "Lasciare che la spalla si sollevi durante la rotazione",
+        "Forzare il busto oltre la posizione controllabile"
+      ],
+      "aliases": [
+        "Pectoral stretch",
+        "Stretching pettorale monolaterale"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-chest-supported-row",
+      "name": "Rematore alla macchina con supporto al petto",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Tirata orizzontale con appoggio toracico. Il supporto riduce il movimento del busto durante il lavoro della schiena.",
+      "instructions": [
+        "Regola la macchina in modo da raggiungere le maniglie con il petto sul supporto.",
+        "Tira entrambe le maniglie portando i gomiti indietro.",
+        "Estendi le braccia con controllo mantenendo il contatto con il supporto."
+      ],
+      "commonMistakes": [
+        "Staccare il petto per allungare la tirata",
+        "Alzare le spalle invece di muovere i gomiti indietro"
+      ],
+      "aliases": [
+        "Rematore con supporto al petto",
+        "Chest supported row",
+        "Rematore con appoggio toracico"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-chest-wall-stretch",
+      "name": "Stretching pettorale al muro",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento di un pettorale con l'avambraccio alla parete. La rotazione del torace regola la tensione sul lato in appoggio.",
+      "instructions": [
+        "Mettiti di fianco alla parete e appoggia l'avambraccio con la spalla rilassata.",
+        "Ruota gradualmente il torace in direzione opposta al braccio appoggiato.",
+        "Mantieni respirando. Registra la tenuta per il lato a contatto con la parete."
+      ],
+      "commonMistakes": [
+        "Torcere il polso o staccare l'avambraccio per ruotare di più",
+        "Spostare bruscamente la spalla in avanti"
+      ],
+      "aliases": [
+        "Wall pec stretch",
+        "Stretching pettorale con avambraccio al muro"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-child-pose",
+      "name": "Posizione del bambino",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "hips",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Posizione di allungamento da inginocchiati per il dorso. Le braccia avanti aggiungono una componente di allungamento alle spalle.",
+      "instructions": [
+        "Parti in ginocchio con le mani a terra davanti a te.",
+        "Porta il bacino verso i talloni e lascia che il tronco scenda tra o sopra le cosce.",
+        "Mantieni gli appoggi nella posizione comoda raggiunta e respira."
+      ],
+      "commonMistakes": [
+        "Spingere il bacino verso i talloni oltre la flessione confortevole",
+        "Sollevare le spalle per cercare più distanza con le mani"
+      ],
+      "aliases": [
+        "Child pose",
+        "Balasana",
+        "Posizione del bambino con braccia avanti"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-chin-tuck",
+      "name": "Chin tuck",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "neck",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "none",
+      "description": "Retrazione orizzontale del mento. Il gesto è breve e si svolge con lo sguardo all'altezza dell'orizzonte.",
+      "instructions": [
+        "Siediti o stai in piedi con lo sguardo avanti.",
+        "Fai scorrere il mento indietro mantenendo la testa alla stessa altezza.",
+        "Rilascia lentamente tornando alla posizione iniziale."
+      ],
+      "commonMistakes": [
+        "Abbassare il mento verso il petto",
+        "Spingere la testa all'indietro estendendo il collo"
+      ],
+      "aliases": [
+        "Retrazione del mento",
+        "Cervical retraction"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-cobra-stretch",
+      "name": "Stretching in posizione del cobra",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "core",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Estensione del tronco da prono orientata all'allungamento della parte anteriore del busto. Il bacino rimane appoggiato e l'altezza del torace è regolabile.",
+      "instructions": [
+        "Sdraiati a pancia in giù e posiziona le mani vicino alle spalle.",
+        "Solleva gradualmente il torace mantenendo il bacino a terra.",
+        "Fermati a un'altezza comoda e mantieni respirando prima di rilasciare."
+      ],
+      "commonMistakes": [
+        "Spingere il torace in alto fino a sollevare il bacino",
+        "Mandare solo la testa indietro per aumentare l'arco"
+      ],
+      "aliases": [
+        "Cobra stretch",
+        "Posizione del cobra",
+        "Bhujangasana"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-couch-stretch",
+      "name": "Couch stretch",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "quadriceps"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento dei flessori dell'anca con ginocchio posteriore piegato e piede rialzato. Il rialzo distingue questa posizione dall'affondo con piede a terra.",
+      "instructions": [
+        "Appoggia il ginocchio posteriore su una superficie imbottita e il piede a un supporto rialzato stabile.",
+        "Porta il piede opposto a terra davanti a te e raddrizza gradualmente il busto.",
+        "Mantieni la posizione con il bacino controllato e registra il lato della gamba posteriore."
+      ],
+      "commonMistakes": [
+        "Inarcare la schiena per tenere il busto verticale",
+        "Lasciare che il bacino ruoti verso il lato del piede rialzato"
+      ],
+      "aliases": [
+        "Stretching flessori dell’anca con piede rialzato"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-crunch",
+      "name": "Crunch",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "none",
+      "description": "Flessione del tronco a corpo libero per il lavoro degli addominali. Le scapole si sollevano dal pavimento mentre il bacino rimane appoggiato.",
+      "instructions": [
+        "Sdraiati con ginocchia piegate, piedi a terra e mani sulle cosce o sul petto.",
+        "Solleva le scapole avvicinando le costole al bacino.",
+        "Riappoggia la schiena con controllo prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Tirare la testa in avanti con le mani",
+        "Trasformare il gesto in una seduta completa"
+      ],
+      "aliases": [
+        "Abdominal crunch",
+        "Crunch a terra"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-dead-bug",
+      "name": "Dead bug",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "hips",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Esercizio da supino per controllare il tronco mentre si allontanano un braccio e la gamba opposta. Il lato registrato è quello della gamba in movimento.",
+      "instructions": [
+        "Sdraiati con le braccia verso l'alto e anche e ginocchia piegate.",
+        "Allontana lentamente una gamba e il braccio opposto finché il tronco resta stabile.",
+        "Riporta gli arti al centro e registra la ripetizione per il lato della gamba."
+      ],
+      "commonMistakes": [
+        "Lasciare che le costole si sollevino mentre la gamba scende",
+        "Distendere gli arti più di quanto il bacino riesca a controllare"
+      ],
+      "aliases": [
+        "Dead bug controlaterale",
+        "Insetto morto"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-deep-squat-hold",
+      "name": "Tenuta in squat profondo",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "quadriceps",
+        "glutes",
+        "calves"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Tenuta a corpo libero in accosciata profonda. La durata misura il tempo trascorso nella posizione scelta.",
+      "instructions": [
+        "Inizia con entrambi i piedi ben appoggiati e scendi piegando anche e ginocchia.",
+        "Fermati alla profondità alla quale i talloni restano a terra.",
+        "Mantieni la posizione respirando, poi risali con controllo."
+      ],
+      "commonMistakes": [
+        "Rimbalzare in fondo per scendere più in basso",
+        "Mantenere una profondità che stacca i talloni dal suolo"
+      ],
+      "aliases": [
+        "Deep squat hold",
+        "Tenuta in accosciata profonda",
+        "Deep squat stretch"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-dumbbell-bench-press",
+      "name": "Panca piana con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "triceps",
+        "shoulders"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Spinta orizzontale con due carichi indipendenti. I manubri permettono di regolare la traiettoria di ciascun braccio nella stessa ripetizione.",
+      "instructions": [
+        "Sdraiati con i piedi stabili e tieni un manubrio per mano ai lati del petto.",
+        "Spingi entrambi i manubri in alto con gli avambracci sotto il carico.",
+        "Scendi lentamente portando i manubri vicino ai lati del petto."
+      ],
+      "commonMistakes": [
+        "Urtare i manubri nella parte alta",
+        "Perdere il controllo di un lato durante la discesa"
+      ],
+      "aliases": [
+        "Panca piana manubri",
+        "Dumbbell bench press",
+        "Distensioni con manubri su panca piana"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-dumbbell-curl",
+      "name": "Curl con manubrio a un braccio",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Flessione del gomito con rotazione graduale del palmo. La serie si registra per il braccio che muove il carico.",
+      "instructions": [
+        "Tieni il manubrio al fianco con il gomito vicino al busto.",
+        "Fletti il gomito e ruota gradualmente il palmo verso l'alto.",
+        "Riabbassa il manubrio con controllo e registra la serie per il braccio attivo."
+      ],
+      "commonMistakes": [
+        "Portare il gomito in avanti per finire il curl",
+        "Ruotare il busto per far salire il manubrio"
+      ],
+      "aliases": [
+        "Curl manubri",
+        "Dumbbell curl",
+        "Curl monolaterale con manubrio",
+        "Single-arm dumbbell curl"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-dumbbell-rdl",
+      "name": "Stacco rumeno con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [
+        "glutes",
+        "back",
+        "core"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Estensione delle anche con manubri e ginocchia leggermente flesse. La traiettoria vicina alle gambe facilita il controllo della discesa.",
+      "instructions": [
+        "Tieni i manubri davanti alle cosce con i piedi ben appoggiati.",
+        "Porta il bacino indietro e fai scorrere i manubri vicino alle gambe.",
+        "Torna in piedi estendendo le anche, senza spingere il bacino oltre il tronco."
+      ],
+      "commonMistakes": [
+        "Allontanare i manubri dalle gambe",
+        "Piegare sempre più le ginocchia per far scendere i manubri"
+      ],
+      "aliases": [
+        "Stacco rumeno manubri",
+        "Dumbbell Romanian deadlift",
+        "RDL con manubri"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-dumbbell-row",
+      "name": "Rematore con manubrio a un braccio",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Tirata a un braccio con appoggio sulla panca. Il supporto aiuta a mantenere orientati bacino e torace durante la tirata.",
+      "instructions": [
+        "Appoggia la mano libera su una panca stabile e lascia il manubrio sotto la spalla di lavoro.",
+        "Tira il gomito verso il fianco evitando di aprire il torace.",
+        "Riabbassa il manubrio lentamente e registra il lato del braccio attivo."
+      ],
+      "commonMistakes": [
+        "Ruotare il torace per trascinare il manubrio più in alto",
+        "Tirare sollevando la spalla verso l'orecchio"
+      ],
+      "aliases": [
+        "Rematore manubrio",
+        "One arm dumbbell row",
+        "Rematore monolaterale con manubrio"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-dumbbell-shoulder-press",
+      "name": "Shoulder press con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "triceps"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Spinta verticale per le spalle con un manubrio per mano. Le braccia lavorano simultaneamente con percorsi indipendenti.",
+      "instructions": [
+        "Porta i manubri vicino alle spalle con gli avambracci sotto il carico.",
+        "Spingi entrambi verso l'alto mantenendo il busto stabile.",
+        "Abbassa i manubri con controllo fino all'altezza iniziale."
+      ],
+      "commonMistakes": [
+        "Inarcare la schiena per superare l'ultimo tratto",
+        "Lasciare che i polsi arretrino rispetto ai gomiti"
+      ],
+      "aliases": [
+        "Shoulder press manubri",
+        "Dumbbell shoulder press",
+        "Distensioni sopra la testa con manubri"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-face-pull",
+      "name": "Face pull",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Tirata con corda verso il viso per deltoidi posteriori e muscoli della parte alta della schiena. Entrambe le braccia completano lo stesso gesto.",
+      "instructions": [
+        "Regola il cavo circa all'altezza del viso e afferra le estremità della corda.",
+        "Porta le mani ai lati del viso aprendo la corda.",
+        "Distendi di nuovo le braccia senza oscillare con il busto."
+      ],
+      "commonMistakes": [
+        "Tirare la corda verso il petto",
+        "Inclinarsi all'indietro per vincere il carico"
+      ],
+      "aliases": [
+        "Tirata al viso con corda"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-figure-four-glute-stretch",
+      "name": "Stretching glutei a figura quattro da supino",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "glutes",
+      "secondaryMuscles": [
+        "hips"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento del gluteo della gamba incrociata sopra la coscia opposta. L'appoggio della schiena consente di regolare la tenuta senza caricare l'equilibrio.",
+      "instructions": [
+        "Sdraiati con le ginocchia piegate e porta una caviglia sopra la coscia opposta.",
+        "Afferra la coscia di appoggio e avvicinala lentamente al busto.",
+        "Mantieni il bacino appoggiato e registra il lato della gamba incrociata."
+      ],
+      "commonMistakes": [
+        "Spingere con una mano sul ginocchio della gamba incrociata",
+        "Sollevare la testa per avvicinare maggiormente le gambe"
+      ],
+      "aliases": [
+        "Stretching glutei a figura quattro",
+        "Figure four stretch",
+        "Supine figure four stretch",
+        "Figura quattro da supino"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-front-raise",
+      "name": "Alzate frontali con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Sollevamento simultaneo delle braccia davanti al corpo per il lavoro della parte anteriore delle spalle.",
+      "instructions": [
+        "Parti con i manubri davanti alle cosce e i gomiti leggermente piegati.",
+        "Solleva entrambi davanti a te fino a circa l'altezza delle spalle.",
+        "Riabbassali mantenendo fermo il busto."
+      ],
+      "commonMistakes": [
+        "Slanciare i manubri con un colpo d'anca",
+        "Compensare alzando le spalle verso le orecchie"
+      ],
+      "aliases": [
+        "Alzate frontali",
+        "Front raise",
+        "Alzate anteriori con manubri"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-glute-bridge",
+      "name": "Glute bridge",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "glutes",
+      "secondaryMuscles": [
+        "hamstrings",
+        "core"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Estensione delle anche da supino a corpo libero. L'appoggio a terra lascia il bacino libero di sollevarsi senza un carico esterno.",
+      "instructions": [
+        "Sdraiati con i piedi a terra e le ginocchia piegate.",
+        "Spingi con entrambi i piedi e solleva il bacino fino ad allineare busto e cosce.",
+        "Riappoggia il bacino con controllo iniziando dalle anche."
+      ],
+      "commonMistakes": [
+        "Continuare a salire inarcando la zona lombare",
+        "Lasciare che le ginocchia si chiudano durante la salita"
+      ],
+      "aliases": [
+        "Ponte glutei a terra",
+        "Ponte per i glutei"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-glute-stretch",
+      "name": "Stretching glutei",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "glutes",
+      "secondaryMuscles": [
+        "hips"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento del gluteo in posizione supina, con la caviglia sopra la coscia opposta. La gamba incrociata identifica il lato della tenuta.",
+      "instructions": [
+        "Mettiti supino e incrocia una caviglia sulla coscia opposta.",
+        "Avvicina la gamba di supporto al busto mantenendo le spalle appoggiate.",
+        "Mantieni senza forzare il ginocchio e registra il lato della gamba incrociata."
+      ],
+      "commonMistakes": [
+        "Premere sul ginocchio per aprire la posizione",
+        "Staccare il bacino da terra mentre avvicini la coscia"
+      ],
+      "aliases": [
+        "Glute stretch",
+        "Stretching gluteo da supino"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-goblet-squat",
+      "name": "Goblet squat",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes",
+        "core"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Squat con un manubrio tenuto davanti al petto. Il carico anteriore distingue questa variante dallo squat con bilanciere sulle spalle.",
+      "instructions": [
+        "Tieni un manubrio vicino al petto e trova una posizione stabile per i piedi.",
+        "Scendi piegando anche e ginocchia senza staccare i talloni.",
+        "Spingi con entrambi i piedi per tornare in piedi mantenendo vicino il manubrio."
+      ],
+      "commonMistakes": [
+        "Lasciare avanzare il manubrio lontano dal petto",
+        "Sollevare i talloni per scendere più in basso"
+      ],
+      "aliases": [
+        "Squat goblet con manubrio"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-half-kneeling-hip-flexor-stretch",
+      "name": "Stretching flessori dell’anca in affondo",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "quadriceps"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento dei flessori dell'anca posteriore in mezzo affondo. La contrazione del gluteo aiuta a controllare la posizione del bacino durante la tenuta.",
+      "instructions": [
+        "Appoggia un ginocchio a terra e l'altro piede davanti a te.",
+        "Contrai leggermente il gluteo posteriore e porta il bacino appena avanti.",
+        "Mantieni il busto verticale e registra il lato del ginocchio a terra."
+      ],
+      "commonMistakes": [
+        "Spingere avanti il bacino inarcando la schiena",
+        "Ruotare le anche verso la gamba anteriore"
+      ],
+      "aliases": [
+        "Half kneeling hip flexor stretch",
+        "Allungamento flessori dell’anca in mezzo inginocchio"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-hammer-curl",
+      "name": "Hammer curl",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Curl con presa neutra. Questa variante usa i due manubri simultaneamente e mantiene i palmi rivolti uno verso l'altro.",
+      "instructions": [
+        "Tieni un manubrio per mano lungo i fianchi con i pollici rivolti in avanti.",
+        "Fletti entrambi i gomiti mantenendo la stessa presa.",
+        "Abbassa lentamente i manubri fino a distendere le braccia."
+      ],
+      "commonMistakes": [
+        "Far ruotare i palmi verso l'alto durante la salita",
+        "Spingere i gomiti in avanti per guadagnare ampiezza"
+      ],
+      "aliases": [
+        "Curl a martello"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-hamstring-stretch",
+      "name": "Stretching femorali",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento dei femorali con una gamba davanti al corpo. L'inclinazione dalle anche regola la tensione sulla coscia anteriore.",
+      "instructions": [
+        "In piedi, porta un tallone davanti a te e tieni il ginocchio della gamba anteriore morbido.",
+        "Inclina il busto in avanti dalle anche mantenendo il bacino orientato in avanti.",
+        "Mantieni la posizione con controllo e registra il lato della gamba anteriore."
+      ],
+      "commonMistakes": [
+        "Curvare la schiena per abbassare il busto",
+        "Spingere il ginocchio anteriore oltre la sua estensione comoda"
+      ],
+      "aliases": [
+        "Hamstring stretch",
+        "Allungamento dei muscoli posteriori della coscia"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-hanging-knee-raise",
+      "name": "Sollevamento ginocchia alla sbarra",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "hips"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Sollevamento delle ginocchia in sospensione. Il controllo del bacino limita l'oscillazione mentre le due gambe si muovono insieme.",
+      "instructions": [
+        "Appenditi a una sbarra stabile con entrambe le mani e lascia le gambe ferme.",
+        "Solleva le ginocchia verso il petto accompagnando il movimento con il bacino.",
+        "Riabbassa entrambe le gambe lentamente prima di iniziare la ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Innescare il sollevamento con uno slancio delle gambe",
+        "Lasciare che la discesa generi un'oscillazione"
+      ],
+      "aliases": [
+        "Hanging knee raise",
+        "Hanging knee tuck"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-hip-abduction",
+      "name": "Abduzione dell’anca alla macchina",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "glutes",
+      "secondaryMuscles": [],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Apertura delle cosce su macchina da seduti. I glutei laterali contribuiscono a spostare le gambe contro i supporti.",
+      "instructions": [
+        "Regola il sedile e appoggia l'esterno delle cosce ai supporti.",
+        "Apri entrambe le ginocchia mantenendo il bacino sul sedile.",
+        "Lascia tornare le gambe con controllo fino alla posizione iniziale."
+      ],
+      "commonMistakes": [
+        "Lanciare le ginocchia verso l'esterno per muovere il carico",
+        "Spostare il bacino sul sedile per aumentare la corsa"
+      ],
+      "aliases": [
+        "Macchina abduttori",
+        "Hip abduction machine",
+        "Abduzioni da seduto",
+        "Abduttori alla macchina"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-hip-circles",
+      "name": "Circonduzioni delle anche",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "core"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "none",
+      "description": "Mobilità del bacino in piedi con rotazioni controllate. Il senso di rotazione è una direzione del gesto e usa un conteggio comune.",
+      "instructions": [
+        "Mettiti in piedi con le ginocchia morbide e le mani ai fianchi.",
+        "Descrivi un cerchio con il bacino mantenendo entrambi i piedi a terra.",
+        "Completa il cerchio e distribuisci le ripetizioni nei due sensi senza cambiare appoggio."
+      ],
+      "commonMistakes": [
+        "Spostare i piedi a ogni cambio di direzione",
+        "Ottenere tutta l'ampiezza inarcando la zona lombare"
+      ],
+      "aliases": [
+        "Hip circles",
+        "Cerchi con il bacino"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-hip-flexor-stretch",
+      "name": "Stretching flessori dell'anca",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "quadriceps"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento dei flessori dell'anca con un ginocchio a terra. L'anca della gamba posteriore è il riferimento per il lato registrato.",
+      "instructions": [
+        "Parti in affondo con un ginocchio a terra e il piede opposto davanti.",
+        "Inclina leggermente il bacino all'indietro e portalo in avanti di poco.",
+        "Mantieni il torace sopra il bacino e registra il lato del ginocchio in appoggio."
+      ],
+      "commonMistakes": [
+        "Inarcare la zona lombare al posto di muovere l'anca",
+        "Fare un affondo profondo perdendo la posizione del bacino"
+      ],
+      "aliases": [
+        "Hip flexor stretch",
+        "Allungamento ileopsoas",
+        "Stretching dell’ileopsoas"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-hip-thrust",
+      "name": "Hip thrust con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "glutes",
+      "secondaryMuscles": [
+        "hamstrings",
+        "core"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Estensione delle anche con la parte alta della schiena su panca. Il carico del bilanciere appoggia sul bacino.",
+      "instructions": [
+        "Stabilizza la panca e posiziona il bilanciere sul bacino con una protezione adatta.",
+        "Spingi con entrambi i piedi finché busto e cosce sono allineati.",
+        "Abbassa il bacino mantenendo il bilanciere stabile e ripeti."
+      ],
+      "commonMistakes": [
+        "Spingere le costole in alto inarcando la schiena",
+        "Caricare un piede più dell'altro durante la salita"
+      ],
+      "aliases": [
+        "Hip thrust",
+        "Barbell hip thrust",
+        "Spinta d'anca con bilanciere"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-incline-bench-press",
+      "name": "Panca inclinata con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "shoulders",
+        "triceps"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Spinta con tronco inclinato che cambia la direzione della spinta rispetto alla panca piana. Le due mani condividono la barra.",
+      "instructions": [
+        "Regola la panca, stabilizza i piedi e porta la barra sopra la parte alta del petto.",
+        "Abbassa il bilanciere con controllo verso il petto alto.",
+        "Spingi in alto conservando il contatto del busto con la panca."
+      ],
+      "commonMistakes": [
+        "Inarcare il busto fino a perdere l'inclinazione impostata",
+        "Lasciare che gli avambracci si inclinino molto rispetto alla barra"
+      ],
+      "aliases": [
+        "Panca inclinata bilanciere",
+        "Incline barbell press",
+        "Incline bench press"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-incline-curl",
+      "name": "Curl su panca inclinata",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Curl con manubri su panca inclinata. L'appoggio del busto mantiene le braccia dietro o in linea con il tronco nella posizione iniziale.",
+      "instructions": [
+        "Siediti sulla panca inclinata con i manubri ai fianchi e i palmi in avanti.",
+        "Fletti entrambi i gomiti mantenendo le spalle appoggiate.",
+        "Riabbassa i manubri con controllo fino alla posizione iniziale."
+      ],
+      "commonMistakes": [
+        "Staccare le spalle dalla panca durante la salita",
+        "Far avanzare i gomiti per terminare il curl"
+      ],
+      "aliases": [
+        "Incline dumbbell curl",
+        "Curl inclinato con manubri"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-incline-dumbbell-press",
+      "name": "Panca inclinata con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "shoulders",
+        "triceps"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Spinta con tronco inclinato e manubri indipendenti. L'inclinazione distingue la direzione della spinta rispetto alla variante su panca piana.",
+      "instructions": [
+        "Appoggia il busto alla panca inclinata e porta i manubri ai lati del petto.",
+        "Spingi entrambi i manubri verso l'alto mantenendoli allineati agli avambracci.",
+        "Riportali ai lati del petto con controllo."
+      ],
+      "commonMistakes": [
+        "Sollevare un manubrio prima dell'altro per compensare",
+        "Inarcare la schiena fino a perdere l'inclinazione della panca"
+      ],
+      "aliases": [
+        "Panca inclinata manubri",
+        "Incline dumbbell press",
+        "Distensioni con manubri su panca inclinata"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-kneeling-lat-stretch",
+      "name": "Stretching dorsali in ginocchio",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "bilateral",
+      "description": "Allungamento bilaterale dei dorsali in ginocchio con mani sulla panca. L'appoggio rialzato consente di regolare la posizione del torace.",
+      "instructions": [
+        "Inginocchiati davanti a una panca stabile e appoggia entrambe le mani.",
+        "Porta il bacino indietro lasciando scendere il torace tra le braccia.",
+        "Mantieni la posizione respirando e ritorna avvicinando il busto alla panca."
+      ],
+      "commonMistakes": [
+        "Inarcare la schiena per scendere più in basso",
+        "Spingere la testa verso il pavimento per ampliare la tenuta"
+      ],
+      "aliases": [
+        "Kneeling lat stretch",
+        "Stretching dorsali sulla panca"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-lat-pulldown",
+      "name": "Lat machine",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Tirata verticale su macchina con barra pronata. La presa distingue questa versione dalla lat machine con maniglia neutra.",
+      "instructions": [
+        "Siediti con le cosce bloccate dai supporti e afferra la barra con i palmi in avanti.",
+        "Porta i gomiti verso il basso e tira la barra davanti alla parte alta del petto.",
+        "Distendi le braccia con controllo evitando di oscillare."
+      ],
+      "commonMistakes": [
+        "Tirare la barra dietro la nuca",
+        "Inclinarsi molto all'indietro per muovere il carico"
+      ],
+      "aliases": [
+        "Lat pulldown",
+        "Lat machine presa prona",
+        "Pulldown alla lat machine"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-lat-stretch",
+      "name": "Stretching dorsali con appoggio frontale",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "bilateral",
+      "description": "Allungamento dei dorsali in piedi con presa su un supporto. La presa distingue il gesto dalla variante con i palmi appoggiati al muro.",
+      "instructions": [
+        "Afferra un supporto stabile davanti a te con entrambe le mani.",
+        "Porta il bacino indietro e inclina il busto mantenendo le braccia distese.",
+        "Mantieni la posizione lasciando il torace scendere entro una corsa comoda."
+      ],
+      "commonMistakes": [
+        "Usare un appoggio che scivola o non regge la trazione",
+        "Piegare i gomiti accorciando la posizione di tenuta"
+      ],
+      "aliases": [
+        "Stretching dorsali",
+        "Lat stretch",
+        "Allungamento gran dorsale con appoggio"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-lateral-raise",
+      "name": "Alzate laterali con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Sollevamento laterale simultaneo delle braccia per il lavoro dei deltoidi. I manubri resistono al movimento verso l'alto.",
+      "instructions": [
+        "Tieni i manubri ai lati con i gomiti leggermente piegati.",
+        "Solleva entrambe le braccia verso l'esterno fino a circa l'altezza delle spalle.",
+        "Scendi lentamente mantenendo la stessa posizione del busto."
+      ],
+      "commonMistakes": [
+        "Slanciare i manubri facendo rimbalzare le ginocchia",
+        "Sollevare le spalle verso le orecchie"
+      ],
+      "aliases": [
+        "Alzate laterali",
+        "Dumbbell lateral raise",
+        "Alzate laterali ai manubri"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-leg-extension",
+      "name": "Leg extension",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Estensione simultanea delle ginocchia su macchina. Il rullo trasmette il carico alla parte bassa delle gambe e il sedile stabilizza il bacino.",
+      "instructions": [
+        "Regola sedile e rullo in modo che le ginocchia siano in linea con il perno della macchina.",
+        "Distendi entrambe le ginocchia con un movimento regolare.",
+        "Riabbassa il rullo senza far cadere il pacco pesi."
+      ],
+      "commonMistakes": [
+        "Sollevare il bacino per estendere le ginocchia",
+        "Lanciare il rullo verso l'alto con uno scatto"
+      ],
+      "aliases": [
+        "Estensione delle ginocchia alla macchina"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-leg-press",
+      "name": "Leg press",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Spinta simultanea delle gambe su pedana guidata. Il sedile sostiene il busto durante la flessione e l'estensione di anche e ginocchia.",
+      "instructions": [
+        "Posiziona entrambi i piedi sulla pedana con il bacino e la schiena sul sedile.",
+        "Avvicina la pedana piegando le ginocchia finché il bacino resta appoggiato.",
+        "Spingi con entrambi i piedi fino a estendere le gambe con controllo."
+      ],
+      "commonMistakes": [
+        "Scendere fino a far staccare il bacino dallo schienale",
+        "Far convergere le ginocchia durante la spinta"
+      ],
+      "aliases": [
+        "Pressa per le gambe"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-levator-scapulae-stretch",
+      "name": "Stretching elevatore della scapola",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "neck",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento laterale del collo con rotazione e flessione obliqua. La direzione dello sguardo caratterizza questo gesto rispetto all'inclinazione del trapezio superiore.",
+      "instructions": [
+        "Siediti con le spalle rilassate e mantieni bassa la spalla del lato da allungare.",
+        "Ruota la testa verso il lato opposto e avvicina lo sguardo verso l'ascella.",
+        "Mantieni senza tirare la testa e registra il lato della spalla tenuta bassa."
+      ],
+      "commonMistakes": [
+        "Alzare la spalla del lato in allungamento",
+        "Ruotare tutto il busto al posto del collo"
+      ],
+      "aliases": [
+        "Levator scapulae stretch",
+        "Allungamento dell’elevatore della scapola"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-lunge",
+      "name": "Affondi in avanti con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes",
+        "core"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Affondo dinamico con passo in avanti e ritorno alla posizione iniziale. La serie si registra per la gamba che fa il passo.",
+      "instructions": [
+        "Parti in piedi con i manubri ai fianchi e fai un passo in avanti.",
+        "Piega entrambe le ginocchia mantenendo il piede anteriore appoggiato.",
+        "Spingi sul piede anteriore per tornare in piedi e registra il lato che ha fatto il passo."
+      ],
+      "commonMistakes": [
+        "Appoggiare soltanto l'avampiede della gamba anteriore",
+        "Far cedere verso l'interno il ginocchio anteriore"
+      ],
+      "aliases": [
+        "Affondi",
+        "Dumbbell lunge",
+        "Affondi avanti",
+        "Forward dumbbell lunge"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-lying-leg-curl",
+      "name": "Leg curl sdraiato",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Flessione simultanea delle ginocchia su macchina con il busto prono. L'anca è meno flessa rispetto alla versione da seduti.",
+      "instructions": [
+        "Sdraiati sulla macchina con le ginocchia allineate al perno e il rullo sopra i talloni.",
+        "Fletti entrambe le ginocchia portando il rullo verso i glutei.",
+        "Abbassa il rullo mantenendo il bacino sul supporto."
+      ],
+      "commonMistakes": [
+        "Sollevare il bacino nella parte alta",
+        "Far scendere il rullo senza controllarlo"
+      ],
+      "aliases": [
+        "Lying leg curl",
+        "Leg curl prono",
+        "Prone leg curl"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-neutral-lat-pulldown",
+      "name": "Lat machine presa neutra",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Tirata verticale con maniglia neutra. I palmi rivolti uno verso l'altro distinguono la presa da quella della lat machine con barra pronata.",
+      "instructions": [
+        "Regola il supporto delle cosce e afferra la maniglia con i palmi uno di fronte all'altro.",
+        "Porta la maniglia davanti al petto tirando i gomiti verso il basso.",
+        "Rilascia con controllo mantenendo il busto stabile."
+      ],
+      "commonMistakes": [
+        "Oscillare per iniziare la tirata",
+        "Tirare con i polsi piegati invece di guidare con i gomiti"
+      ],
+      "aliases": [
+        "Neutral grip pulldown",
+        "Pulldown presa neutra"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-overhead-press",
+      "name": "Military press",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "triceps",
+        "core"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Spinta verticale in piedi con bilanciere. Le braccia lavorano insieme e il tronco stabilizza il movimento.",
+      "instructions": [
+        "Parti con il bilanciere davanti alle spalle e i piedi ben appoggiati.",
+        "Spingi la barra sopra la testa mantenendo il busto stabile.",
+        "Riabbassala alle spalle seguendo una traiettoria controllata."
+      ],
+      "commonMistakes": [
+        "Usare una spinta delle gambe per sollevare la barra",
+        "Inarcare la schiena mentre la barra passa sopra il viso"
+      ],
+      "aliases": [
+        "Distensioni sopra la testa con bilanciere",
+        "Barbell overhead press"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-overhead-triceps-extension",
+      "name": "Estensioni tricipiti sopra la testa con manubrio",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Estensione dei gomiti con le braccia sollevate. Un solo manubrio è impugnato con entrambe le mani.",
+      "instructions": [
+        "Afferra un manubrio con entrambe le mani e portalo sopra la testa in una posizione stabile.",
+        "Piega i gomiti accompagnando il manubrio dietro la testa.",
+        "Distendi insieme i gomiti mantenendo ferme le braccia il più possibile."
+      ],
+      "commonMistakes": [
+        "Spingere il petto in avanti inarcando la schiena",
+        "Allargare i gomiti per spostare il peso"
+      ],
+      "aliases": [
+        "Estensioni tricipiti sopra la testa",
+        "Overhead dumbbell extension",
+        "Estensioni sopra la testa a due mani"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-overhead-triceps-stretch",
+      "name": "Stretching tricipiti sopra la testa",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento del tricipite di un braccio con gomito sopra la testa. La mano libera accompagna il gesto e modula la tenuta.",
+      "instructions": [
+        "Solleva il braccio del lato da allungare e piega il gomito portando la mano dietro la testa.",
+        "Con la mano libera accompagna leggermente il gomito verso l'alto e indietro.",
+        "Mantieni il busto stabile e registra il lato del braccio sollevato."
+      ],
+      "commonMistakes": [
+        "Spingere con forza il gomito con la mano libera",
+        "Inarcare la schiena per portare il braccio più indietro"
+      ],
+      "aliases": [
+        "Overhead triceps stretch",
+        "Allungamento tricipite con gomito alto"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-pallof-press",
+      "name": "Pallof press",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Spinta orizzontale al cavo con trazione laterale. Il lavoro principale del tronco consiste nel resistere alla rotazione sul lato impostato.",
+      "instructions": [
+        "Mettiti di fianco al cavo e porta la maniglia davanti al petto con entrambe le mani.",
+        "Spingi la maniglia avanti senza ruotare torace o bacino.",
+        "Riporta le mani al petto. Registra la serie per il lato rivolto verso la carrucola."
+      ],
+      "commonMistakes": [
+        "Ruotare verso la carrucola quando le braccia si distendono",
+        "Spostare il peso sui piedi per compensare la trazione"
+      ],
+      "aliases": [
+        "Spinta antirotazione al cavo",
+        "Cable anti-rotation press"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-pelvic-tilt",
+      "name": "Retroversione e antiversione del bacino",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "none",
+      "description": "Mobilità del bacino da supino. L'alternanza fra le due inclinazioni aiuta a distinguere il movimento del bacino da una spinta delle gambe.",
+      "instructions": [
+        "Sdraiati con le ginocchia piegate e i piedi a terra.",
+        "Ruota il bacino per avvicinare la zona lombare al pavimento.",
+        "Inverti gradualmente la rotazione e torna al punto di partenza per completare il ciclo."
+      ],
+      "commonMistakes": [
+        "Sollevare il bacino come in un ponte",
+        "Spingere con i piedi per amplificare il movimento"
+      ],
+      "aliases": [
+        "Pelvic tilt",
+        "Inclinazioni del bacino da supino",
+        "Supine pelvic tilt"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-piriformis-stretch",
+      "name": "Stretching piriforme",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "glutes",
+      "secondaryMuscles": [
+        "hips"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento da supino nella regione glutea della gamba incrociata. La posizione a figura quattro consente di modulare la tensione con la gamba di supporto.",
+      "instructions": [
+        "Sdraiati con le ginocchia piegate e incrocia una caviglia sulla coscia opposta.",
+        "Avvicina la coscia di supporto al busto entro una corsa comoda.",
+        "Mantieni la posizione e registra il lato della gamba incrociata."
+      ],
+      "commonMistakes": [
+        "Torcere o premere sul ginocchio della gamba incrociata",
+        "Avvicinare la coscia al busto con movimenti a scatto"
+      ],
+      "aliases": [
+        "Piriformis stretch",
+        "Allungamento del piriforme in figura quattro"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-plank",
+      "name": "Plank",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "shoulders",
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Tenuta sugli avambracci e sulle punte dei piedi. Il tronco mantiene l'allineamento mentre il carico del corpo è distribuito sugli appoggi.",
+      "instructions": [
+        "Appoggia gli avambracci a terra con i gomiti sotto le spalle.",
+        "Solleva le ginocchia e allinea testa, tronco e bacino.",
+        "Mantieni la posizione respirando e interrompi quando perdi l'allineamento."
+      ],
+      "commonMistakes": [
+        "Lasciare scendere il bacino durante la tenuta",
+        "Spingere i glutei molto in alto per alleggerire il tronco"
+      ],
+      "aliases": [
+        "Front plank",
+        "Plank sugli avambracci",
+        "Forearm plank"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-pull-up",
+      "name": "Trazioni alla sbarra",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Tirata verticale a corpo libero alla sbarra con presa prona. Entrambe le braccia sollevano il corpo nella stessa ripetizione.",
+      "instructions": [
+        "Afferra una sbarra stabile con i palmi in avanti e lascia le gambe ferme.",
+        "Tira i gomiti verso il basso per sollevare il corpo con controllo.",
+        "Scendi lentamente fino a ridistendere le braccia senza perdere la presa."
+      ],
+      "commonMistakes": [
+        "Usare uno slancio delle gambe per iniziare la salita",
+        "Portare soltanto il mento in avanti per raggiungere la sbarra"
+      ],
+      "aliases": [
+        "Pull-up",
+        "Trazioni presa prona",
+        "Pullups"
+      ],
+      "videoUrl": "https://www.youtube.com/shorts/9rckBLbVe8c",
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-push-up",
+      "name": "Piegamenti sulle braccia",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "triceps",
+        "shoulders",
+        "core"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Spinta orizzontale a corpo libero. Le braccia lavorano insieme mentre il tronco mantiene il corpo allineato.",
+      "instructions": [
+        "Appoggia le mani a terra vicino alla larghezza delle spalle e distendi le gambe.",
+        "Abbassa il petto piegando i gomiti e mantenendo tronco e bacino allineati.",
+        "Spingi con entrambe le mani per tornare alla posizione iniziale."
+      ],
+      "commonMistakes": [
+        "Lasciare che il bacino scenda prima del petto",
+        "Allargare completamente i gomiti per guadagnare corsa"
+      ],
+      "aliases": [
+        "Push-up",
+        "Flessioni sulle braccia"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-quadriceps-stretch",
+      "name": "Stretching quadricipiti",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "hips"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento della parte anteriore della coscia in piedi con ginocchio piegato. La gamba di appoggio stabilizza il corpo mentre il lato sollevato viene registrato.",
+      "instructions": [
+        "Stai in piedi e usa un supporto per l'equilibrio se necessario.",
+        "Afferra la caviglia del lato da allungare e avvicina il tallone al gluteo.",
+        "Mantieni il bacino stabile e registra il lato della caviglia che tieni."
+      ],
+      "commonMistakes": [
+        "Spingere il bacino in avanti inarcando la schiena",
+        "Tirare lateralmente la caviglia trascinando il ginocchio"
+      ],
+      "aliases": [
+        "Quadriceps stretch",
+        "Allungamento della parte anteriore della coscia"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-reverse-fly",
+      "name": "Croci inverse con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Apertura simultanea delle braccia con busto inclinato. Il gesto coinvolge la parte posteriore delle spalle e la parte alta della schiena.",
+      "instructions": [
+        "Inclina il busto dalle anche con i manubri sotto le spalle.",
+        "Apri le braccia ai lati mantenendo i gomiti leggermente piegati.",
+        "Riabbassa i manubri senza modificare l'inclinazione del busto."
+      ],
+      "commonMistakes": [
+        "Tirare i manubri al petto piegando molto i gomiti",
+        "Raddrizzare il busto per far salire il carico"
+      ],
+      "aliases": [
+        "Croci inverse",
+        "Reverse fly",
+        "Alzate per deltoidi posteriori",
+        "Dumbbell reverse fly"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-romanian-deadlift",
+      "name": "Stacco rumeno con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [
+        "glutes",
+        "back",
+        "core"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Estensione delle anche con bilanciere e ginocchia leggermente flesse. Il gesto carica la parte posteriore delle cosce e i glutei.",
+      "instructions": [
+        "Parti in piedi con il bilanciere vicino alle cosce e ammorbidisci le ginocchia.",
+        "Porta il bacino indietro tenendo la barra vicino alle gambe fino alla profondità che controlli.",
+        "Estendi le anche per tornare in piedi senza sporgerti all'indietro."
+      ],
+      "commonMistakes": [
+        "Abbassare la barra flettendo soprattutto le ginocchia",
+        "Allontanare la barra dalle gambe durante la discesa"
+      ],
+      "aliases": [
+        "Stacco rumeno",
+        "Romanian deadlift",
+        "RDL con bilanciere"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-scapular-pushup",
+      "name": "Piegamenti scapolari",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "core"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Movimento delle scapole in appoggio sulle mani. Le braccia restano distese e il lavoro è visibile nel movimento delle spalle attorno al torace.",
+      "instructions": [
+        "Parti in una posizione di piegamento con le braccia distese e il busto in linea.",
+        "Lascia avvicinare le scapole facendo scendere leggermente il torace.",
+        "Spingi il pavimento per allontanare le scapole mantenendo fermi i gomiti."
+      ],
+      "commonMistakes": [
+        "Piegare i gomiti come in un piegamento completo",
+        "Lasciare scendere il bacino al posto del torace"
+      ],
+      "aliases": [
+        "Scapular push-up",
+        "Flessioni scapolari"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-seated-cable-row",
+      "name": "Rematore da seduto al cavo",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Tirata orizzontale da seduti con resistenza al cavo. La maniglia si muove verso il tronco mentre entrambe le braccia lavorano insieme.",
+      "instructions": [
+        "Siediti con i piedi sui supporti e afferra la maniglia con entrambe le mani.",
+        "Porta i gomiti indietro tirando la maniglia verso l'addome.",
+        "Distendi le braccia con controllo mantenendo fermo il busto."
+      ],
+      "commonMistakes": [
+        "Dondolare avanti e indietro per muovere il carico",
+        "Arricciare i polsi alla fine della tirata"
+      ],
+      "aliases": [
+        "Rematore al cavo",
+        "Seated cable row",
+        "Pulley basso"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-seated-calf-raise",
+      "name": "Calf raise da seduto",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "calves",
+      "secondaryMuscles": [],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Sollevamento dei talloni da seduti alla macchina. La posizione a ginocchia flesse distingue questa variante da quella in piedi.",
+      "instructions": [
+        "Siediti, appoggia gli avampiedi sulla pedana e posiziona il cuscino sulle cosce.",
+        "Solleva entrambi i talloni senza muovere le ginocchia.",
+        "Riabbassali lentamente fino alla corsa che riesci a controllare."
+      ],
+      "commonMistakes": [
+        "Fare rimbalzare i talloni nella parte bassa",
+        "Spostare gli avampiedi sulla pedana durante la serie"
+      ],
+      "aliases": [
+        "Seated calf raise",
+        "Sollevamento dei talloni da seduto"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-seated-glute-stretch",
+      "name": "Stretching glutei da seduto",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "glutes",
+      "secondaryMuscles": [
+        "hips"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento dei glutei a figura quattro da seduti. L'inclinazione del tronco regola la tenuta mantenendo il piede di appoggio a terra.",
+      "instructions": [
+        "Siediti su una seduta stabile e appoggia un piede a terra.",
+        "Porta la caviglia opposta sopra la coscia e inclina il busto dalle anche.",
+        "Mantieni entrambi i lati del bacino sulla seduta durante la tenuta."
+      ],
+      "commonMistakes": [
+        "Arrotondare la schiena per inclinarla più avanti",
+        "Premere il ginocchio della gamba incrociata verso il basso"
+      ],
+      "aliases": [
+        "Seated figure four stretch",
+        "Figura quattro da seduto"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-seated-hamstring-stretch",
+      "name": "Stretching femorali da seduto",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento dei femorali da seduti con una gamba distesa. La seduta sostiene il bacino mentre il busto si inclina verso la gamba in lavoro.",
+      "instructions": [
+        "Siediti con una gamba distesa e trova una posizione stabile per l'altra.",
+        "Inclina il busto dalle anche verso la gamba distesa, entro una tensione moderata.",
+        "Mantieni la posizione e registra il lato della gamba distesa."
+      ],
+      "commonMistakes": [
+        "Piegare soprattutto la zona lombare per arrivare più avanti",
+        "Tirare con le mani per raggiungere il piede"
+      ],
+      "aliases": [
+        "Seated hamstring stretch",
+        "Allungamento femorali in posizione seduta"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-seated-leg-curl",
+      "name": "Leg curl seduto",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Flessione simultanea delle ginocchia da seduti. La posizione delle anche distingue questa variante dal leg curl prono.",
+      "instructions": [
+        "Regola sedile e supporti con le ginocchia allineate al perno della macchina.",
+        "Fletti entrambe le ginocchia contro il rullo mantenendo le cosce ferme.",
+        "Ritorna con controllo fino a riestendere le gambe."
+      ],
+      "commonMistakes": [
+        "Lasciare che le cosce si alzino dal sedile",
+        "Far risalire il rullo a scatti"
+      ],
+      "aliases": [
+        "Seated leg curl",
+        "Leg curl da seduto"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-shoulder-circles",
+      "name": "Circonduzioni delle spalle",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Circonduzioni simultanee del cingolo scapolare in piedi. Le braccia restano rilassate e un giro completo vale una ripetizione.",
+      "instructions": [
+        "Mettiti in piedi con le braccia rilassate lungo i fianchi.",
+        "Fai descrivere alle spalle un cerchio ampio quanto riesci a controllare.",
+        "Torna al punto di partenza e distribuisci i cerchi nei due sensi."
+      ],
+      "commonMistakes": [
+        "Disegnare i cerchi con le braccia invece che con le spalle",
+        "Spingere avanti la testa a ogni giro"
+      ],
+      "aliases": [
+        "Shoulder circles",
+        "Rotazioni delle spalle",
+        "Shoulder rolls"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-side-lying-quadriceps-stretch",
+      "name": "Stretching quadricipiti sul fianco",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "hips"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento dei quadricipiti sul fianco. L'appoggio laterale riduce la richiesta di equilibrio e rende distinta la posizione dalla variante in piedi.",
+      "instructions": [
+        "Sdraiati su un fianco con bacino e spalle allineati.",
+        "Piega la gamba superiore e afferra la caviglia avvicinando il tallone al gluteo.",
+        "Mantieni le ginocchia vicine e registra il lato della gamba superiore."
+      ],
+      "commonMistakes": [
+        "Rotolare indietro con il bacino per afferrare la caviglia",
+        "Portare il ginocchio superiore molto avanti invece di allineare le cosce"
+      ],
+      "aliases": [
+        "Side lying quad stretch",
+        "Allungamento del quadricipite sul fianco"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-side-plank",
+      "name": "Plank laterale",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "shoulders",
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Tenuta laterale su un avambraccio. Il lato registrato è quello dell'avambraccio in appoggio.",
+      "instructions": [
+        "Sdraiati su un fianco e appoggia il gomito sotto la spalla.",
+        "Solleva il bacino mantenendo testa, tronco e gambe allineati.",
+        "Mantieni respirando e registra il lato dell'avambraccio a terra."
+      ],
+      "commonMistakes": [
+        "Lasciare cadere il bacino verso il pavimento",
+        "Ruotare il torace verso terra per guadagnare stabilità"
+      ],
+      "aliases": [
+        "Side plank",
+        "Plank sul fianco",
+        "Ponte laterale"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-skull-crusher",
+      "name": "French press da sdraiato con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Estensione dei gomiti su panca con bilanciere. La posizione da sdraiati distingue questo esercizio dalle estensioni sopra la testa eseguite in posizione verticale.",
+      "instructions": [
+        "Sdraiati sulla panca e porta il bilanciere sopra il petto con le braccia estese.",
+        "Piega i gomiti accompagnando la barra verso la fronte con controllo.",
+        "Estendi entrambi i gomiti mantenendo stabile la posizione delle braccia."
+      ],
+      "commonMistakes": [
+        "Trasformare la risalita in una spinta di spalla",
+        "Abbassare la barra troppo velocemente verso la fronte"
+      ],
+      "aliases": [
+        "French press",
+        "Lying triceps extension",
+        "Skull crusher"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-squat",
+      "name": "Squat con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes",
+        "core",
+        "hamstrings"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Squat con bilanciere appoggiato sulla parte alta della schiena. Anche e ginocchia si flettono e si estendono mentre il carico rimane sopra gli appoggi.",
+      "instructions": [
+        "Posiziona il bilanciere sulla parte alta della schiena e trova un appoggio stabile.",
+        "Scendi piegando anche e ginocchia con i piedi completamente a terra.",
+        "Risali spingendo con entrambi i piedi e tenendo il carico sopra gli appoggi."
+      ],
+      "commonMistakes": [
+        "Sollevare i talloni in discesa",
+        "Far convergere le ginocchia mentre risali"
+      ],
+      "aliases": [
+        "Squat bilanciere",
+        "Barbell squat",
+        "Back squat"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-standing-calf-raise",
+      "name": "Calf raise in piedi",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "calves",
+      "secondaryMuscles": [],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Sollevamento dei talloni in piedi alla macchina. Le ginocchia restano quasi distese mentre le caviglie muovono il carico.",
+      "instructions": [
+        "Posiziona le spalle sotto i supporti e gli avampiedi sulla pedana.",
+        "Solleva insieme i talloni mantenendo morbide le ginocchia.",
+        "Abbassa lentamente i talloni senza rimbalzare."
+      ],
+      "commonMistakes": [
+        "Piegare e distendere le ginocchia per spingere il carico",
+        "Ruotare gli appoggi o spostarsi sul bordo dei piedi"
+      ],
+      "aliases": [
+        "Standing calf raise",
+        "Sollevamento dei talloni in piedi"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-standing-calf-wall-stretch",
+      "name": "Stretching polpacci al muro a ginocchio disteso",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "calves",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Tenuta in appoggio al muro per il polpaccio della gamba posteriore. Il ginocchio disteso distingue questa variante dallo stretching del soleo a ginocchio piegato.",
+      "instructions": [
+        "Appoggia le mani alla parete e porta dietro un piede rivolto in avanti.",
+        "Fai avanzare il busto mantenendo disteso il ginocchio posteriore e appoggiato il tallone.",
+        "Mantieni la tensione moderata e registra il lato posteriore."
+      ],
+      "commonMistakes": [
+        "Piegare il ginocchio posteriore per cercare più corsa",
+        "Lasciare sollevare il tallone mentre avanzi"
+      ],
+      "aliases": [
+        "Stretching polpacci al muro",
+        "Wall calf stretch",
+        "Stretching gastrocnemio al muro"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-standing-hamstring-stretch",
+      "name": "Stretching femorali in piedi",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento dei femorali in appoggio asimmetrico. Il tallone avanti identifica la gamba che riceve la tenuta.",
+      "instructions": [
+        "Porta un tallone davanti a te con il piede rivolto in avanti.",
+        "Porta indietro il bacino e inclina il busto mantenendo morbido il ginocchio anteriore.",
+        "Sostieni la posizione senza rimbalzare e registra il lato anteriore."
+      ],
+      "commonMistakes": [
+        "Arrotondare la schiena per avvicinarsi al piede",
+        "Bloccare il ginocchio in iperestensione"
+      ],
+      "aliases": [
+        "Standing hamstring stretch",
+        "Allungamento femorali con tallone avanti"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-standing-lat-wall-stretch",
+      "name": "Stretching dorsali al muro",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "bilateral",
+      "description": "Allungamento simultaneo dei dorsali in piedi con le mani piatte sulla parete. Il contatto al muro permette un appoggio senza afferrare un sostegno.",
+      "instructions": [
+        "Appoggia entrambi i palmi al muro e fai un passo indietro.",
+        "Porta il bacino indietro inclinandoti dalle anche fino a sentire tensione lungo i fianchi.",
+        "Mantieni le mani appoggiate e torna in piedi con controllo."
+      ],
+      "commonMistakes": [
+        "Cercare più ampiezza inarcando la zona lombare",
+        "Far cedere un braccio perdendo il contatto con la parete"
+      ],
+      "aliases": [
+        "Standing wall lat stretch",
+        "Allungamento dorsali in appoggio al muro"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-standing-quadriceps-stretch",
+      "name": "Stretching quadricipiti in piedi",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "hips"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento dei quadricipiti in piedi con il tallone verso il gluteo. Un supporto stabile può semplificare l'equilibrio durante la tenuta.",
+      "instructions": [
+        "Appoggia una mano a un supporto stabile se serve.",
+        "Piega il ginocchio del lato da allungare e afferra la caviglia dietro di te.",
+        "Tieni le cosce vicine, respira e registra il lato della gamba piegata."
+      ],
+      "commonMistakes": [
+        "Spostare il ginocchio molto all'esterno",
+        "Portare il bacino avanti perdendo l'allineamento del tronco"
+      ],
+      "aliases": [
+        "Standing quad stretch",
+        "Allungamento quadricipite in piedi"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-step-up",
+      "name": "Step-up con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes",
+        "core"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Salita su rialzo con manubri. La gamba sul rialzo guida la ripetizione e determina il lato registrato.",
+      "instructions": [
+        "Tieni i manubri ai fianchi e appoggia un piede interamente sul rialzo stabile.",
+        "Sali spingendo con quel piede e mantenendo il bacino orientato in avanti.",
+        "Scendi con controllo e registra il lato della gamba che ha guidato la salita."
+      ],
+      "commonMistakes": [
+        "Spingersi prevalentemente con il piede a terra",
+        "Appoggiare solo una parte del piede sul rialzo"
+      ],
+      "aliases": [
+        "Step-up",
+        "Dumbbell step-up",
+        "Salita su rialzo con manubri"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-straight-arm-pulldown",
+      "name": "Pulldown al cavo a braccia tese",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "triceps",
+        "core"
+      ],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Estensione delle spalle al cavo alto con i gomiti quasi fermi. Il movimento si distingue dalla tirata verticale con flessione dei gomiti.",
+      "instructions": [
+        "Afferra la barra al cavo alto con entrambe le mani e ammorbidisci i gomiti.",
+        "Porta la barra verso le cosce mantenendo quasi costante l'angolo dei gomiti.",
+        "Riporta le braccia in alto con controllo senza inarcare la schiena."
+      ],
+      "commonMistakes": [
+        "Piegare molto i gomiti come in una lat machine",
+        "Spingere il busto avanti e indietro per muovere il cavo"
+      ],
+      "aliases": [
+        "Pulldown braccia tese",
+        "Straight arm pulldown",
+        "Pullover al cavo in piedi"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-supine-hamstring-stretch",
+      "name": "Stretching femorali da supino",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento dei femorali da supino. Il tronco appoggiato permette di regolare l'estensione del ginocchio con la coscia sostenuta.",
+      "instructions": [
+        "Sdraiati e solleva la coscia del lato da allungare sostenendola con le mani.",
+        "Estendi gradualmente il ginocchio finché avverti tensione dietro la coscia.",
+        "Mantieni il bacino appoggiato e registra il lato della gamba sollevata."
+      ],
+      "commonMistakes": [
+        "Tirare direttamente sul ginocchio per distendere la gamba",
+        "Sollevare il bacino o la testa per guadagnare corsa"
+      ],
+      "aliases": [
+        "Supine hamstring stretch",
+        "Allungamento femorali da sdraiato"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-thoracic-extension",
+      "name": "Estensioni toraciche su foam roller",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "back",
+      "secondaryMuscles": [],
+      "equipment": "foam_roller",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "none",
+      "description": "Mobilità in estensione del tratto toracico con il foam roller come fulcro. La posizione del rullo determina quale tratto del dorso si muove.",
+      "instructions": [
+        "Sdraiati con il rullo trasversale sotto la parte alta del dorso e sostieni la testa con le mani.",
+        "Apri il torace sopra il rullo mantenendo il bacino stabile.",
+        "Ritorna con controllo. Sposta il rullo se vuoi lavorare su un altro punto del tratto toracico."
+      ],
+      "commonMistakes": [
+        "Posizionare il rullo sotto la zona lombare",
+        "Tirare la testa con le mani per guadagnare ampiezza"
+      ],
+      "aliases": [
+        "Estensioni toraciche",
+        "Foam roller thoracic extension",
+        "Estensioni toraciche sul rullo"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-thoracic-rotation",
+      "name": "Rotazioni toraciche in quadrupedia",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Rotazione del torace in appoggio su tre punti. La serie si registra per il lato del braccio che apre il movimento.",
+      "instructions": [
+        "In quadrupedia, porta una mano dietro la testa e mantieni l'altra a terra.",
+        "Ruota il torace aprendo il gomito della mano sollevata.",
+        "Riporta il gomito verso il basso e registra il lato del braccio mobile."
+      ],
+      "commonMistakes": [
+        "Girare il bacino insieme al torace",
+        "Aprire il gomito tirando la testa con la mano"
+      ],
+      "aliases": [
+        "Rotazioni toraciche",
+        "Thoracic rotation",
+        "Rotazioni della colonna toracica",
+        "Quadruped thoracic rotation"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-triceps-dip",
+      "name": "Dip alle parallele",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [
+        "chest",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Spinta a corpo libero fra due parallele. Le braccia lavorano insieme e il busto rimane relativamente verticale per questa variante orientata ai tricipiti.",
+      "instructions": [
+        "Sostieniti sulle parallele con entrambe le mani e le spalle stabili.",
+        "Piega i gomiti e scendi finché controlli la posizione delle spalle.",
+        "Spingi sulle parallele per tornare alla posizione iniziale."
+      ],
+      "commonMistakes": [
+        "Scendere oltre la corsa controllabile delle spalle",
+        "Oscillare con le gambe per superare la risalita"
+      ],
+      "aliases": [
+        "Parallel bar dip",
+        "Dip per tricipiti"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-triceps-pushdown",
+      "name": "Pushdown tricipiti",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Estensione simultanea dei gomiti con cavo alto. Il lavoro si concentra sui tricipiti mentre la parte superiore delle braccia rimane vicina al busto.",
+      "instructions": [
+        "Afferra l'impugnatura del cavo alto e porta i gomiti vicino ai fianchi.",
+        "Distendi insieme i gomiti verso il basso tenendo ferme le braccia.",
+        "Lascia risalire l'impugnatura con controllo fino alla partenza."
+      ],
+      "commonMistakes": [
+        "Premere con il peso del busto per estendere i gomiti",
+        "Allontanare i gomiti dai fianchi mentre risale il cavo"
+      ],
+      "aliases": [
+        "Triceps pushdown",
+        "Estensioni tricipiti al cavo alto"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-triceps-stretch",
+      "name": "Stretching tricipiti",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento del tricipite con un braccio sopra la testa. La posizione piegata del gomito consente di modulare la tensione con la mano opposta.",
+      "instructions": [
+        "Alza il braccio da allungare e porta la mano dietro la testa piegando il gomito.",
+        "Avvicina leggermente il gomito alla testa aiutandoti con la mano libera.",
+        "Mantieni respirando e registra il lato del braccio piegato."
+      ],
+      "commonMistakes": [
+        "Tirare con forza sul gomito per aumentare la tenuta",
+        "Spingere le costole in fuori per sollevare il braccio"
+      ],
+      "aliases": [
+        "Triceps stretch",
+        "Allungamento del tricipite da sopra la testa"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-upper-trap-stretch",
+      "name": "Stretching trapezio superiore",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "neck",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Allungamento laterale della regione tra collo e spalla. L'inclinazione della testa con lo sguardo avanti distingue il gesto dalla variante con rotazione.",
+      "instructions": [
+        "Siediti con lo sguardo davanti e le spalle rilassate.",
+        "Inclina la testa allontanando l'orecchio dalla spalla del lato da allungare.",
+        "Mantieni senza tirare la testa e registra il lato della spalla opposta all'inclinazione."
+      ],
+      "commonMistakes": [
+        "Alzare la spalla verso l'orecchio durante la tenuta",
+        "Girare il viso verso il pavimento spostando il gesto verso una rotazione"
+      ],
+      "aliases": [
+        "Upper trapezius stretch",
+        "Allungamento trapezio superiore",
+        "Inclinazione laterale del collo"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    },
+    {
+      "id": "builtin-wall-slides",
+      "name": "Wall slides",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Scorrimento delle braccia al muro per la mobilità delle spalle e il controllo delle scapole. Le braccia si muovono insieme.",
+      "instructions": [
+        "Appoggia entrambi gli avambracci alla parete con i gomiti sotto le spalle.",
+        "Fai scorrere le braccia verso l'alto mantenendo il tronco fermo.",
+        "Riporta gli avambracci alla posizione di partenza."
+      ],
+      "commonMistakes": [
+        "Inarcare la zona lombare per arrivare più in alto",
+        "Perdere il contatto di un avambraccio durante la salita"
+      ],
+      "aliases": [
+        "Scivolamenti al muro",
+        "Scivolamenti delle braccia alla parete"
+      ],
+      "createdAt": "2026-11-28T18:07:10.170Z",
+      "updatedAt": "2026-11-28T18:07:10.170Z"
+    }
+  ]
+}
