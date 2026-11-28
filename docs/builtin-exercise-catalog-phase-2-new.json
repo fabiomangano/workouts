@@ -1,0 +1,3480 @@
+{
+  "catalogVersion": 4,
+  "proposalPhase": 2,
+  "totalExercises": 121,
+  "exercises": [
+    {
+      "id": "builtin-leg-press-45",
+      "name": "Leg press a 45°",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Leg press a 45°: esercizio di forza con enfasi su quadricipiti.",
+      "instructions": [
+        "Assumi una posizione stabile per leg press a 45°.",
+        "Spingi la pedana mantenendo il bacino appoggiato.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Lasciare che le ginocchia cedano verso l’interno",
+        "Sollevare il tallone o perdere l’appoggio del piede"
+      ],
+      "aliases": [
+        "45 degree leg press",
+        "Pressa inclinata a 45 gradi"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hack-squat",
+      "name": "Hack squat alla macchina",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Hack squat alla macchina: esercizio di forza con enfasi su quadricipiti.",
+      "instructions": [
+        "Assumi una posizione stabile per hack squat alla macchina.",
+        "Scendi fin dove mantieni il bacino aderente allo schienale.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Lasciare che le ginocchia cedano verso l’interno",
+        "Sollevare il tallone o perdere l’appoggio del piede"
+      ],
+      "aliases": [
+        "Machine hack squat",
+        "Hack squat machine"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-split-squat",
+      "name": "Split squat",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Split squat: esercizio di forza con enfasi su quadricipiti.",
+      "instructions": [
+        "Assumi una posizione stabile per split squat.",
+        "Mantieni i piedi fermi e fletti entrambe le ginocchia in verticale.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Static split squat",
+        "Affondo statico"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-reverse-lunge",
+      "name": "Affondo inverso",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Affondo inverso: esercizio di forza con enfasi su quadricipiti.",
+      "instructions": [
+        "Assumi una posizione stabile per affondo inverso.",
+        "Fai un passo indietro e spingi sul piede anteriore per tornare.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Reverse lunge",
+        "Affondo all'indietro"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-conventional-deadlift",
+      "name": "Stacco da terra con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Stacco da terra con bilanciere: esercizio di forza con enfasi su femorali.",
+      "instructions": [
+        "Assumi una posizione stabile per stacco da terra con bilanciere.",
+        "Porta il bilanciere vicino alle gambe mentre estendi anche e ginocchia.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Conventional deadlift",
+        "Deadlift"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-adductor-machine",
+      "name": "Adduzione dell'anca alla macchina",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Adduzione dell'anca alla macchina: esercizio di forza con enfasi su anche.",
+      "instructions": [
+        "Assumi una posizione stabile per adduzione dell'anca alla macchina.",
+        "Avvicina i supporti con un movimento controllato.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Hip adduction machine",
+        "Macchina adduttori"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-pec-deck",
+      "name": "Croci alla macchina pec deck",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "triceps",
+        "shoulders"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Croci alla macchina pec deck: esercizio di forza con enfasi su petto.",
+      "instructions": [
+        "Assumi una posizione stabile per croci alla macchina pec deck.",
+        "Avvicina le braccia davanti al petto senza slanciare.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Perdere il controllo delle scapole durante la spinta",
+        "Bloccare bruscamente i gomiti alla fine del gesto"
+      ],
+      "aliases": [
+        "Machine fly",
+        "Pec deck fly"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-reverse-pec-deck",
+      "name": "Croci inverse alla macchina",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Croci inverse alla macchina: esercizio di forza con enfasi su spalle.",
+      "instructions": [
+        "Assumi una posizione stabile per croci inverse alla macchina.",
+        "Apri le braccia mantenendo il petto appoggiato.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Reverse machine fly",
+        "Reverse pec deck"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-machine-shoulder-press",
+      "name": "Shoulder press alla macchina",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Shoulder press alla macchina: esercizio di forza con enfasi su spalle.",
+      "instructions": [
+        "Assumi una posizione stabile per shoulder press alla macchina.",
+        "Spingi le maniglie sopra la testa senza inarcare la schiena.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Machine shoulder press",
+        "Spinte spalle macchina"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-preacher-curl",
+      "name": "Curl alla panca Scott",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Curl alla panca Scott: esercizio di forza con enfasi su braccia.",
+      "instructions": [
+        "Assumi una posizione stabile per curl alla panca scott.",
+        "Fletti i gomiti senza staccare le braccia dal supporto.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Preacher curl",
+        "Scott curl"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-cable-crunch",
+      "name": "Crunch al cavo",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "none",
+      "description": "Crunch al cavo: esercizio di forza con enfasi su tronco.",
+      "instructions": [
+        "Assumi una posizione stabile per crunch al cavo.",
+        "Fletti il tronco avvicinando le costole al bacino.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Kneeling cable crunch",
+        "Addominali al cavo"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-farmers-walk",
+      "name": "Farmer's walk con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "duration_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Farmer's walk con manubri: esercizio di forza con enfasi su tronco.",
+      "instructions": [
+        "Cammina con passi regolari mantenendo i pesi ai lati.",
+        "Mantieni la posizione per il tempo scelto respirando normalmente.",
+        "Termina la tenuta se non riesci a mantenere la posizione controllata."
+      ],
+      "commonMistakes": [
+        "Trattenere il respiro nella tenuta",
+        "Proseguire quando l'allineamento non è più controllabile"
+      ],
+      "aliases": [
+        "Farmer carry",
+        "Trasporto del contadino"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-wall-sit",
+      "name": "Wall sit",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "bilateral",
+      "description": "Wall sit: esercizio di forza con enfasi su quadricipiti.",
+      "instructions": [
+        "Scivola lungo la parete e mantieni una posizione stabile.",
+        "Mantieni la posizione per il tempo scelto respirando normalmente.",
+        "Termina la tenuta se non riesci a mantenere la posizione controllata."
+      ],
+      "commonMistakes": [
+        "Trattenere il respiro nella tenuta",
+        "Proseguire quando l'allineamento non è più controllabile"
+      ],
+      "aliases": [
+        "Wall squat hold",
+        "Tenuta al muro"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-prone-ytw",
+      "name": "Y-T-W da prono",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Y-T-W da prono: esercizio di forza con enfasi su spalle.",
+      "instructions": [
+        "Assumi una posizione stabile per y-t-w da prono.",
+        "Solleva le braccia in sequenza formando Y, T e W senza inarcare.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Prone YTW",
+        "Y T W prono"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-band-chest-press",
+      "name": "Chest press con elastico",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "triceps",
+        "shoulders"
+      ],
+      "equipment": "",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Chest press con elastico: esercizio di forza con enfasi su petto.",
+      "instructions": [
+        "Assumi una posizione stabile per chest press con elastico.",
+        "Spingi le mani in avanti mantenendo l'elastico in tensione.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Perdere la tensione dell’elastico durante la ripetizione",
+        "Lasciare che il supporto elastico trascini il ritorno"
+      ],
+      "aliases": [
+        "Resistance band chest press",
+        "Spinta al petto con elastico"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-close-grip-bench",
+      "name": "Panca piana presa stretta",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Panca piana presa stretta: esercizio di forza con enfasi su tricipiti.",
+      "instructions": [
+        "Assumi una posizione stabile per panca piana presa stretta.",
+        "Abbassa la barra mantenendo i gomiti vicini al busto.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Close grip bench press",
+        "Panca stretta"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-single-arm-triceps-pushdown",
+      "name": "Pushdown tricipiti a un braccio",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Pushdown tricipiti a un braccio: esercizio di forza con enfasi su tricipiti.",
+      "instructions": [
+        "Assumi una posizione stabile per pushdown tricipiti a un braccio.",
+        "Estendi un gomito tenendo il braccio vicino al fianco.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Single arm cable pushdown",
+        "Pushdown monolaterale"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-single-leg-rdl",
+      "name": "Stacco rumeno a una gamba",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Stacco rumeno a una gamba: esercizio di forza con enfasi su femorali.",
+      "instructions": [
+        "Assumi una posizione stabile per stacco rumeno a una gamba.",
+        "Inclina il busto mentre la gamba libera si estende dietro.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Single leg Romanian deadlift",
+        "RDL monopodalico"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-barbell-front-squat",
+      "name": "Front squat con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Front squat con bilanciere: esercizio di forza con enfasi su quadricipiti.",
+      "instructions": [
+        "Assumi una posizione stabile per front squat con bilanciere.",
+        "Scendi mantenendo i gomiti alti e il busto stabile.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Lasciare che le ginocchia cedano verso l’interno",
+        "Sollevare il tallone o perdere l’appoggio del piede"
+      ],
+      "aliases": [
+        "Barbell front squat",
+        "Squat frontale"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-step-up-bodyweight",
+      "name": "Step-up a corpo libero",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Step-up a corpo libero: esercizio di forza con enfasi su quadricipiti.",
+      "instructions": [
+        "Assumi una posizione stabile per step-up a corpo libero.",
+        "Sali sul rialzo spingendo dalla gamba appoggiata sopra.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Bodyweight step up",
+        "Salita sul gradino"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-sissy-squat",
+      "name": "Sissy squat assistito",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Sissy squat assistito: esercizio di forza con enfasi su quadricipiti.",
+      "instructions": [
+        "Assumi una posizione stabile per sissy squat assistito.",
+        "Fletti le ginocchia mantenendo il tronco in linea con le cosce.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Lasciare che le ginocchia cedano verso l’interno",
+        "Sollevare il tallone o perdere l’appoggio del piede"
+      ],
+      "aliases": [
+        "Assisted sissy squat",
+        "Squat sissy assistito"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-cable-hip-abduction",
+      "name": "Abduzione dell'anca al cavo",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "glutes",
+      "secondaryMuscles": [],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Abduzione dell'anca al cavo: esercizio di forza con enfasi su glutei.",
+      "instructions": [
+        "Assumi una posizione stabile per abduzione dell'anca al cavo.",
+        "Allontana la gamba senza inclinare il tronco.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Cable hip abduction",
+        "Abduzione monolaterale al cavo"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-single-leg-calf-raise",
+      "name": "Calf raise a una gamba",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "calves",
+      "secondaryMuscles": [
+        "quadriceps"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Calf raise a una gamba: esercizio di forza con enfasi su polpacci.",
+      "instructions": [
+        "Assumi una posizione stabile per calf raise a una gamba.",
+        "Solleva il tallone mantenendo il ginocchio disteso.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Single leg calf raise",
+        "Polpaccio monopodalico"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-calf-press-machine",
+      "name": "Calf press alla leg press",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "calves",
+      "secondaryMuscles": [
+        "quadriceps"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Calf press alla leg press: esercizio di forza con enfasi su polpacci.",
+      "instructions": [
+        "Assumi una posizione stabile per calf press alla leg press.",
+        "Spingi la pedana con l'avampiede senza rimbalzare.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Leg press calf raise",
+        "Calf press"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-barbell-shrug",
+      "name": "Scrollate con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Scrollate con bilanciere: esercizio di forza con enfasi su spalle.",
+      "instructions": [
+        "Assumi una posizione stabile per scrollate con bilanciere.",
+        "Solleva le spalle verticalmente senza ruotarle.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Barbell shrug",
+        "Shrug bilanciere"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-cable-face-pull-high",
+      "name": "Face pull al cavo alto",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Face pull al cavo alto: esercizio di forza con enfasi su spalle.",
+      "instructions": [
+        "Assumi una posizione stabile per face pull al cavo alto.",
+        "Tira la corda verso il viso aprendo le mani.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "High cable face pull",
+        "Tirata alta al viso"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-band-pull-apart",
+      "name": "Aperture con elastico",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Aperture con elastico: esercizio di forza con enfasi su spalle.",
+      "instructions": [
+        "Assumi una posizione stabile per aperture con elastico.",
+        "Allarga le mani mantenendo le braccia all'altezza del petto.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Perdere la tensione dell’elastico durante la ripetizione",
+        "Lasciare che il supporto elastico trascini il ritorno"
+      ],
+      "aliases": [
+        "Band pull apart",
+        "Trazioni elastico orizzontali"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-cable-rear-delt",
+      "name": "Aperture posteriori al cavo",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Aperture posteriori al cavo: esercizio di forza con enfasi su spalle.",
+      "instructions": [
+        "Assumi una posizione stabile per aperture posteriori al cavo.",
+        "Apri le braccia all'indietro senza inarcare la schiena.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Cable rear delt fly",
+        "Croci inverse ai cavi"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-arnold-press",
+      "name": "Arnold press con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Arnold press con manubri: esercizio di forza con enfasi su spalle.",
+      "instructions": [
+        "Assumi una posizione stabile per arnold press con manubri.",
+        "Ruota gli avambracci mentre spingi i pesi verso l'alto.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Arnold dumbbell press",
+        "Arnold press"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-landmine-press",
+      "name": "Spinta landmine a un braccio",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Spinta landmine a un braccio: esercizio di forza con enfasi su spalle.",
+      "instructions": [
+        "Assumi una posizione stabile per spinta landmine a un braccio.",
+        "Spingi l'estremità del bilanciere in diagonale senza ruotare.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Single arm landmine press",
+        "Landmine press"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-band-external-rotation",
+      "name": "Rotazione esterna con elastico",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Rotazione esterna con elastico: esercizio di forza con enfasi su spalle.",
+      "instructions": [
+        "Assumi una posizione stabile per rotazione esterna con elastico.",
+        "Ruota l'avambraccio verso l'esterno mantenendo il gomito al fianco.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Band external rotation",
+        "Extrarotazione spalla elastico"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-band-internal-rotation",
+      "name": "Rotazione interna con elastico",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Rotazione interna con elastico: esercizio di forza con enfasi su spalle.",
+      "instructions": [
+        "Assumi una posizione stabile per rotazione interna con elastico.",
+        "Porta l'avambraccio verso il tronco senza ruotare la spalla.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Band internal rotation",
+        "Intrarotazione spalla elastico"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-single-arm-lat-pulldown",
+      "name": "Lat machine a un braccio",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Lat machine a un braccio: esercizio di forza con enfasi su schiena.",
+      "instructions": [
+        "Assumi una posizione stabile per lat machine a un braccio.",
+        "Tira il gomito verso il fianco senza inclinare il busto.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Single arm lat pulldown",
+        "Pulldown monolaterale"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-straight-arm-band-pulldown",
+      "name": "Pulldown a braccia tese con elastico",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Pulldown a braccia tese con elastico: esercizio di forza con enfasi su schiena.",
+      "instructions": [
+        "Assumi una posizione stabile per pulldown a braccia tese con elastico.",
+        "Porta le mani verso le cosce mantenendo i gomiti morbidi.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Perdere la tensione dell’elastico durante la ripetizione",
+        "Lasciare che il supporto elastico trascini il ritorno"
+      ],
+      "aliases": [
+        "Band straight arm pulldown",
+        "Pulldown elastico braccia tese"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-chest-supported-dumbbell-row",
+      "name": "Rematore con manubri su panca inclinata",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Rematore con manubri su panca inclinata: esercizio di forza con enfasi su schiena.",
+      "instructions": [
+        "Assumi una posizione stabile per rematore con manubri su panca inclinata.",
+        "Tira i gomiti verso il bacino con il petto appoggiato.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Sollevare le spalle verso le orecchie durante la tirata",
+        "Iniziare il gesto con uno slancio del tronco"
+      ],
+      "aliases": [
+        "Incline bench chest supported row",
+        "Rematore prono manubri"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-seal-row",
+      "name": "Seal row con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Seal row con bilanciere: esercizio di forza con enfasi su schiena.",
+      "instructions": [
+        "Assumi una posizione stabile per seal row con bilanciere.",
+        "Tira la barra verso il torace senza sollevare il petto.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Sollevare le spalle verso le orecchie durante la tirata",
+        "Iniziare il gesto con uno slancio del tronco"
+      ],
+      "aliases": [
+        "Prone barbell row",
+        "Rematore seal"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-inverted-row",
+      "name": "Rematore inverso",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Rematore inverso: esercizio di forza con enfasi su schiena.",
+      "instructions": [
+        "Assumi una posizione stabile per rematore inverso.",
+        "Avvicina il petto alla barra mantenendo il corpo allineato.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Sollevare le spalle verso le orecchie durante la tirata",
+        "Iniziare il gesto con uno slancio del tronco"
+      ],
+      "aliases": [
+        "Bodyweight inverted row",
+        "Australian pull up"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-chin-up",
+      "name": "Trazioni presa supina",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Trazioni presa supina: esercizio di forza con enfasi su schiena.",
+      "instructions": [
+        "Assumi una posizione stabile per trazioni presa supina.",
+        "Tira il petto verso la sbarra con presa supina.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Sollevare le spalle verso le orecchie durante la tirata",
+        "Iniziare il gesto con uno slancio del tronco"
+      ],
+      "aliases": [
+        "Chin up",
+        "Trazioni supine"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-assisted-pull-up",
+      "name": "Trazioni assistite alla macchina",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Trazioni assistite alla macchina: esercizio di forza con enfasi su schiena.",
+      "instructions": [
+        "Assumi una posizione stabile per trazioni assistite alla macchina.",
+        "Tira i gomiti verso il basso mantenendo il tronco stabile.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Sollevare le spalle verso le orecchie durante la tirata",
+        "Iniziare il gesto con uno slancio del tronco"
+      ],
+      "aliases": [
+        "Assisted pull up",
+        "Lat machine assistita"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-cable-row-single",
+      "name": "Rematore al cavo a un braccio",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Rematore al cavo a un braccio: esercizio di forza con enfasi su schiena.",
+      "instructions": [
+        "Assumi una posizione stabile per rematore al cavo a un braccio.",
+        "Tira il gomito indietro senza ruotare il busto.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Single arm cable row",
+        "Rematore monolaterale al cavo"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-band-row",
+      "name": "Rematore con elastico",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Rematore con elastico: esercizio di forza con enfasi su schiena.",
+      "instructions": [
+        "Assumi una posizione stabile per rematore con elastico.",
+        "Tira l'elastico verso il tronco mantenendo le spalle basse.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Perdere la tensione dell’elastico durante la ripetizione",
+        "Lasciare che il supporto elastico trascini il ritorno"
+      ],
+      "aliases": [
+        "Resistance band row",
+        "Rematore banda elastica"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-barbell-pullover",
+      "name": "Pullover con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Pullover con bilanciere: esercizio di forza con enfasi su schiena.",
+      "instructions": [
+        "Assumi una posizione stabile per pullover con bilanciere.",
+        "Porta il bilanciere dietro la testa con gomiti morbidi.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Sollevare le spalle verso le orecchie durante la tirata",
+        "Iniziare il gesto con uno slancio del tronco"
+      ],
+      "aliases": [
+        "Barbell pullover",
+        "Pullover bilanciere"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-wrist-curl-dumbbell",
+      "name": "Flessione polsi con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Flessione polsi con manubri: esercizio di forza con enfasi su presa e controllo.",
+      "instructions": [
+        "Assumi una posizione stabile per flessione polsi con manubri.",
+        "Fletti i polsi mantenendo gli avambracci appoggiati.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Dumbbell wrist curl",
+        "Wrist curl"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-reverse-wrist-curl",
+      "name": "Estensione polsi con manubri",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Estensione polsi con manubri: esercizio di forza con enfasi su presa e controllo.",
+      "instructions": [
+        "Assumi una posizione stabile per estensione polsi con manubri.",
+        "Solleva il dorso delle mani senza muovere gli avambracci.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Reverse wrist curl",
+        "Estensioni polsi"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-wrist-pronation",
+      "name": "Pronazione dell'avambraccio con manubrio",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Pronazione dell'avambraccio con manubrio: esercizio di forza con enfasi su presa e controllo.",
+      "instructions": [
+        "Assumi una posizione stabile per pronazione dell'avambraccio con manubrio.",
+        "Ruota l'avambraccio verso il palmo in basso lentamente.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Dumbbell forearm pronation",
+        "Pronazione polso"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-wrist-supination",
+      "name": "Supinazione dell'avambraccio con manubrio",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Supinazione dell'avambraccio con manubrio: esercizio di forza con enfasi su presa e controllo.",
+      "instructions": [
+        "Assumi una posizione stabile per supinazione dell'avambraccio con manubrio.",
+        "Ruota l'avambraccio portando il palmo verso l'alto.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Dumbbell forearm supination",
+        "Supinazione polso"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-barbell-reverse-curl",
+      "name": "Curl inverso con bilanciere",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "barbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Curl inverso con bilanciere: esercizio di forza con enfasi su braccia.",
+      "instructions": [
+        "Assumi una posizione stabile per curl inverso con bilanciere.",
+        "Fletti i gomiti mantenendo i palmi rivolti verso il basso.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Reverse barbell curl",
+        "Curl presa prona"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hammer-strength-row",
+      "name": "Rematore convergente alla macchina",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Rematore convergente alla macchina: esercizio di forza con enfasi su schiena.",
+      "instructions": [
+        "Assumi una posizione stabile per rematore convergente alla macchina.",
+        "Tira le maniglie mantenendo il petto sul supporto.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Sollevare le spalle verso le orecchie durante la tirata",
+        "Iniziare il gesto con uno slancio del tronco"
+      ],
+      "aliases": [
+        "Converging machine row",
+        "Rematore macchina convergente"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-kettlebell-deadlift",
+      "name": "Stacco da terra con kettlebell",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Stacco da terra con kettlebell: esercizio di forza con enfasi su femorali.",
+      "instructions": [
+        "Assumi una posizione stabile per stacco da terra con kettlebell.",
+        "Impugna il kettlebell tra i piedi e distendi le anche.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Perdere la tensione dell’elastico durante la ripetizione",
+        "Lasciare che il supporto elastico trascini il ritorno"
+      ],
+      "aliases": [
+        "Kettlebell deadlift",
+        "Stacco kettlebell"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-kettlebell-goblet-squat",
+      "name": "Goblet squat con kettlebell",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Goblet squat con kettlebell: esercizio di forza con enfasi su quadricipiti.",
+      "instructions": [
+        "Assumi una posizione stabile per goblet squat con kettlebell.",
+        "Tieni il kettlebell al petto e scendi tra le anche.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Perdere la tensione dell’elastico durante la ripetizione",
+        "Lasciare che il supporto elastico trascini il ritorno"
+      ],
+      "aliases": [
+        "Kettlebell goblet squat",
+        "Squat kettlebell"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-kettlebell-swing",
+      "name": "Swing con kettlebell",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "glutes",
+      "secondaryMuscles": [],
+      "equipment": "",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Swing con kettlebell: esercizio di forza con enfasi su glutei.",
+      "instructions": [
+        "Assumi una posizione stabile per swing con kettlebell.",
+        "Genera lo slancio estendendo le anche, non sollevando con le braccia.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Perdere la tensione dell’elastico durante la ripetizione",
+        "Lasciare che il supporto elastico trascini il ritorno"
+      ],
+      "aliases": [
+        "Kettlebell swing",
+        "Swing kettlebell"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-kettlebell-overhead-carry",
+      "name": "Tenuta sopra la testa con kettlebell",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "",
+      "defaultTrackingMode": "duration_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Tenuta sopra la testa con kettlebell: esercizio di forza con enfasi su spalle.",
+      "instructions": [
+        "Mantieni il peso sopra la spalla e il braccio disteso.",
+        "Mantieni la posizione per il tempo scelto respirando normalmente.",
+        "Termina la tenuta se non riesci a mantenere la posizione controllata."
+      ],
+      "commonMistakes": [
+        "Trattenere il respiro nella tenuta",
+        "Proseguire quando l'allineamento non è più controllabile"
+      ],
+      "aliases": [
+        "Kettlebell overhead hold",
+        "Trasporto overhead statico"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-cable-woodchop",
+      "name": "Rotazione diagonale al cavo",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "cable",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Rotazione diagonale al cavo: esercizio di forza con enfasi su tronco.",
+      "instructions": [
+        "Assumi una posizione stabile per rotazione diagonale al cavo.",
+        "Porta la maniglia in diagonale mantenendo il bacino stabile.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Cable wood chop",
+        "Woodchop al cavo"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-pallof-hold",
+      "name": "Tenuta antirotazionale al cavo",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "cable",
+      "defaultTrackingMode": "duration_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Tenuta antirotazionale al cavo: esercizio di forza con enfasi su tronco.",
+      "instructions": [
+        "Mantieni le mani davanti al petto resistendo alla rotazione.",
+        "Mantieni la posizione per il tempo scelto respirando normalmente.",
+        "Termina la tenuta se non riesci a mantenere la posizione controllata."
+      ],
+      "commonMistakes": [
+        "Trattenere il respiro nella tenuta",
+        "Proseguire quando l'allineamento non è più controllabile"
+      ],
+      "aliases": [
+        "Pallof press hold",
+        "Tenuta Pallof"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hollow-body-hold",
+      "name": "Tenuta hollow body",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Tenuta hollow body: esercizio di forza con enfasi su tronco.",
+      "instructions": [
+        "Mantieni la zona lombare appoggiata mentre sostieni la posizione.",
+        "Mantieni la posizione per il tempo scelto respirando normalmente.",
+        "Termina la tenuta se non riesci a mantenere la posizione controllata."
+      ],
+      "commonMistakes": [
+        "Trattenere il respiro nella tenuta",
+        "Proseguire quando l'allineamento non è più controllabile"
+      ],
+      "aliases": [
+        "Hollow hold",
+        "Hollow body"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hanging-leg-raise",
+      "name": "Sollevamento gambe alla sbarra",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Sollevamento gambe alla sbarra: esercizio di forza con enfasi su tronco.",
+      "instructions": [
+        "Assumi una posizione stabile per sollevamento gambe alla sbarra.",
+        "Solleva le gambe senza oscillare con il tronco.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Hanging straight leg raise",
+        "Leg raise sospeso"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-ab-wheel-rollout",
+      "name": "Rollout con ruota addominale",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "none",
+      "description": "Rollout con ruota addominale: esercizio di forza con enfasi su tronco.",
+      "instructions": [
+        "Assumi una posizione stabile per rollout con ruota addominale.",
+        "Allunga il corpo in avanti mantenendo addome attivo.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Ab wheel rollout",
+        "Ruota addominale"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-reverse-crunch",
+      "name": "Crunch inverso",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "none",
+      "description": "Crunch inverso: esercizio di forza con enfasi su tronco.",
+      "instructions": [
+        "Assumi una posizione stabile per crunch inverso.",
+        "Avvicina il bacino al torace senza slanciare le gambe.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Reverse crunch",
+        "Sollevamento bacino addominale"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-side-bend-dumbbell",
+      "name": "Flessione laterale con manubrio",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "unilateral",
+      "description": "Flessione laterale con manubrio: esercizio di forza con enfasi su tronco.",
+      "instructions": [
+        "Assumi una posizione stabile per flessione laterale con manubrio.",
+        "Inclina il busto lateralmente senza ruotarlo.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Ruotare o inclinare il tronco per aiutare il lato che lavora",
+        "Usare slancio invece di controllare la fase di ritorno"
+      ],
+      "aliases": [
+        "Dumbbell side bend",
+        "Piegamento laterale con manubrio"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-bird-dog-hold",
+      "name": "Tenuta Bird dog",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Tenuta Bird dog: esercizio di forza con enfasi su tronco.",
+      "instructions": [
+        "Allunga braccio e gamba opposti mantenendo il bacino stabile.",
+        "Mantieni la posizione per il tempo scelto respirando normalmente.",
+        "Termina la tenuta se non riesci a mantenere la posizione controllata."
+      ],
+      "commonMistakes": [
+        "Trattenere il respiro nella tenuta",
+        "Proseguire quando l'allineamento non è più controllabile"
+      ],
+      "aliases": [
+        "Bird dog hold",
+        "Bird dog statico"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-glute-ham-raise",
+      "name": "Glute-ham raise assistito",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Glute-ham raise assistito: esercizio di forza con enfasi su femorali.",
+      "instructions": [
+        "Assumi una posizione stabile per glute-ham raise assistito.",
+        "Fletti le ginocchia mantenendo il tronco allineato e controlla la discesa.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Usare slancio per completare la ripetizione",
+        "Perdere la posizione stabile del tronco o degli appoggi"
+      ],
+      "aliases": [
+        "Assisted glute ham raise",
+        "GHR assistito"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-dumbbell-pullover",
+      "name": "Pullover con manubrio",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "triceps",
+        "shoulders"
+      ],
+      "equipment": "dumbbell",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Pullover con manubrio: esercizio di forza con enfasi su petto.",
+      "instructions": [
+        "Assumi una posizione stabile per pullover con manubrio.",
+        "Porta il manubrio dietro la testa con costole controllate.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Perdere il controllo delle scapole durante la spinta",
+        "Bloccare bruscamente i gomiti alla fine del gesto"
+      ],
+      "aliases": [
+        "Dumbbell pullover",
+        "Pullover su panca"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-reverse-grip-lat-pulldown",
+      "name": "Lat machine presa supina",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "machine",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Lat machine presa supina: esercizio di forza con enfasi su schiena.",
+      "instructions": [
+        "Assumi una posizione stabile per lat machine presa supina.",
+        "Tira la barra verso la parte alta del petto con presa supina.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Sollevare le spalle verso le orecchie durante la tirata",
+        "Iniziare il gesto con uno slancio del tronco"
+      ],
+      "aliases": [
+        "Reverse grip lat pulldown",
+        "Pulldown presa inversa"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-wrist-roller",
+      "name": "Avvolgimento al rullo per avambracci",
+      "source": "builtin",
+      "type": "strength",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "",
+      "defaultTrackingMode": "reps_weight",
+      "defaultLaterality": "bilateral",
+      "description": "Avvolgimento al rullo per avambracci: esercizio di forza con enfasi su presa e controllo.",
+      "instructions": [
+        "Assumi una posizione stabile per avvolgimento al rullo per avambracci.",
+        "Avvolgi e svolgi il cavo del rullo alternando i polsi con controllo.",
+        "Ritorna con controllo alla posizione iniziale prima della ripetizione successiva."
+      ],
+      "commonMistakes": [
+        "Perdere la tensione dell’elastico durante la ripetizione",
+        "Lasciare che il supporto elastico trascini il ritorno"
+      ],
+      "aliases": [
+        "Wrist roller exercise",
+        "Rullo avambracci"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-pectoral-doorway-low",
+      "name": "Stretch pettorale alla porta, braccio basso",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "chest",
+      "secondaryMuscles": [
+        "triceps",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch pettorale alla porta, braccio basso: posizione di allungamento per petto.",
+      "instructions": [
+        "Appoggia la mano sotto la spalla e ruota il petto lontano dal braccio.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Perdere il contatto della mano o dell’avambraccio con il supporto",
+        "Ruotare il bacino insieme al torace"
+      ],
+      "aliases": [
+        "Low doorway chest stretch",
+        "Pettorale porta braccio basso"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-lat-kneeling-bench",
+      "name": "Stretch dorsale inginocchiato su panca",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "bilateral",
+      "description": "Stretch dorsale inginocchiato su panca: posizione di allungamento per schiena.",
+      "instructions": [
+        "Appoggia i gomiti e porta il torace verso il pavimento.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Molleggiare invece di mantenere una posizione stabile",
+        "Forzare la gamba oltre un allungamento confortevole"
+      ],
+      "aliases": [
+        "Bench lat stretch",
+        "Stretch dorsali su panca"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-upper-trap-seated",
+      "name": "Stretch trapezio superiore da seduto",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "neck",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch trapezio superiore da seduto: posizione di allungamento per collo.",
+      "instructions": [
+        "Inclina l'orecchio verso la spalla mantenendo l'altra spalla bassa.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Tirare il capo con la mano o sollevare la spalla del lato allungato",
+        "Ruotare il busto per aumentare l'arco cervicale"
+      ],
+      "aliases": [
+        "Seated upper trapezius stretch",
+        "Trapezio seduto"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-levator-scapulae-seated",
+      "name": "Stretch elevatore scapola da seduto",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "neck",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch elevatore scapola da seduto: posizione di allungamento per collo.",
+      "instructions": [
+        "Ruota il viso verso l'ascella e inclina dolcemente il capo.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Tirare il capo con la mano o sollevare la spalla del lato allungato",
+        "Ruotare il busto per aumentare l'arco cervicale"
+      ],
+      "aliases": [
+        "Seated levator scapulae stretch",
+        "Elevatore scapola seduto"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-scalene-stretch",
+      "name": "Stretch scaleni",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "neck",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch scaleni: posizione di allungamento per collo.",
+      "instructions": [
+        "Inclina e ruota lievemente il capo mantenendo la spalla rilassata.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Tirare il capo con la mano o sollevare la spalla del lato allungato",
+        "Ruotare il busto per aumentare l'arco cervicale"
+      ],
+      "aliases": [
+        "Scalene stretch",
+        "Allungamento scaleni"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-neck-flexion-stretch",
+      "name": "Stretch cervicale in flessione",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "neck",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Stretch cervicale in flessione: posizione di allungamento per collo.",
+      "instructions": [
+        "Fletti il capo in avanti senza tirare con le mani.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Tirare il capo con la mano o sollevare la spalla del lato allungato",
+        "Ruotare il busto per aumentare l'arco cervicale"
+      ],
+      "aliases": [
+        "Cervical flexion stretch",
+        "Allungamento collo in avanti"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-neck-rotation-stretch",
+      "name": "Rotazione cervicale dolce",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "neck",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Rotazione cervicale dolce: posizione di allungamento per collo.",
+      "instructions": [
+        "Ruota il capo entro un arco confortevole mantenendo il busto fermo.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Tirare il capo con la mano o sollevare la spalla del lato allungato",
+        "Ruotare il busto per aumentare l'arco cervicale"
+      ],
+      "aliases": [
+        "Neck rotation stretch",
+        "Stretch rotazione collo"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-biceps-wall-stretch",
+      "name": "Stretch bicipite al muro",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "biceps",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch bicipite al muro: posizione di allungamento per braccia.",
+      "instructions": [
+        "Appoggia il palmo alla parete e ruota il petto in direzione opposta.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Molleggiare invece di mantenere una posizione stabile",
+        "Forzare la gamba oltre un allungamento confortevole"
+      ],
+      "aliases": [
+        "Biceps wall stretch",
+        "Allungamento bicipite al muro"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-triceps-overhead-wall",
+      "name": "Stretch tricipite sopra la testa al muro",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "triceps",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch tricipite sopra la testa al muro: posizione di allungamento per tricipiti.",
+      "instructions": [
+        "Fletti il gomito e accompagna il braccio sopra la testa.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Molleggiare invece di mantenere una posizione stabile",
+        "Forzare la gamba oltre un allungamento confortevole"
+      ],
+      "aliases": [
+        "Wall triceps stretch",
+        "Tricipite al muro"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-forearm-flexor-stretch",
+      "name": "Stretch flessori dell'avambraccio",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch flessori dell'avambraccio: posizione di allungamento per la catena posteriore.",
+      "instructions": [
+        "Estendi il gomito e porta delicatamente le dita indietro.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Molleggiare invece di mantenere una posizione stabile",
+        "Forzare la gamba oltre un allungamento confortevole"
+      ],
+      "aliases": [
+        "Forearm flexor stretch",
+        "Stretch polso palmo in alto"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-forearm-extensor-stretch",
+      "name": "Stretch estensori dell'avambraccio",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch estensori dell'avambraccio: posizione di allungamento per la catena posteriore.",
+      "instructions": [
+        "Estendi il gomito e accompagna il polso verso la flessione.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Molleggiare invece di mantenere una posizione stabile",
+        "Forzare la gamba oltre un allungamento confortevole"
+      ],
+      "aliases": [
+        "Forearm extensor stretch",
+        "Stretch polso palmo in basso"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hip-adductor-seated",
+      "name": "Stretch adduttori da seduto",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "bilateral",
+      "description": "Stretch adduttori da seduto: posizione di allungamento per anche.",
+      "instructions": [
+        "Unisci le piante dei piedi e lascia scendere le ginocchia senza spingerle.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino invece di mantenere l’allineamento indicato",
+        "Spingere il ginocchio con la mano per aumentare l’arco"
+      ],
+      "aliases": [
+        "Butterfly groin stretch",
+        "Farfalla adduttori"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-adductor-half-kneeling",
+      "name": "Stretch adduttori in mezzo inginocchio",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch adduttori in mezzo inginocchio: posizione di allungamento per anche.",
+      "instructions": [
+        "Distendi lateralmente una gamba e sposta il bacino indietro.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino invece di mantenere l’allineamento indicato",
+        "Spingere il ginocchio con la mano per aumentare l’arco"
+      ],
+      "aliases": [
+        "Half kneeling adductor stretch",
+        "Stretch adduttori mezzo inginocchio"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-tfl-wall-stretch",
+      "name": "Stretch tensore fascia lata al muro",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch tensore fascia lata al muro: posizione di allungamento per anche.",
+      "instructions": [
+        "Incrocia la gamba dietro e sposta il bacino verso il muro.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino invece di mantenere l’allineamento indicato",
+        "Spingere il ginocchio con la mano per aumentare l’arco"
+      ],
+      "aliases": [
+        "TFL stretch",
+        "Stretch tensore fascia lata"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-quadratus-lumborum-stretch",
+      "name": "Stretch quadrato dei lombi in piedi",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "core",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch quadrato dei lombi in piedi: posizione di allungamento per tronco.",
+      "instructions": [
+        "Allunga un braccio e inclina il tronco dal lato opposto.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Molleggiare invece di mantenere una posizione stabile",
+        "Forzare la gamba oltre un allungamento confortevole"
+      ],
+      "aliases": [
+        "Standing QL stretch",
+        "Stretch lombare laterale"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-mezieres-supine-wall",
+      "name": "Squadra Mézières supina con gambe al muro",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "bilateral",
+      "description": "Squadra Mézières supina con gambe al muro: posizione di allungamento per la catena posteriore.",
+      "instructions": [
+        "Sostieni le gambe alla parete e mantieni la posizione entro un arco comodo.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Molleggiare invece di mantenere una posizione stabile",
+        "Forzare la gamba oltre un allungamento confortevole"
+      ],
+      "aliases": [
+        "Supine legs up wall stretch",
+        "Squadra supina gambe al muro"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-mezieres-seated",
+      "name": "Squadra Mézières da seduto",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "bilateral",
+      "description": "Squadra Mézières da seduto: posizione di allungamento per la catena posteriore.",
+      "instructions": [
+        "Siediti con le gambe distese e mantieni il tronco eretto senza forzare.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Molleggiare invece di mantenere una posizione stabile",
+        "Forzare la gamba oltre un allungamento confortevole"
+      ],
+      "aliases": [
+        "Seated Mézières posture",
+        "Squadra seduta"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hip-flexor-standing",
+      "name": "Stretch flessori dell'anca in piedi",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch flessori dell'anca in piedi: posizione di allungamento per anche.",
+      "instructions": [
+        "Porta una gamba indietro e accompagna il bacino in lieve retroversione.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino invece di mantenere l’allineamento indicato",
+        "Spingere il ginocchio con la mano per aumentare l’arco"
+      ],
+      "aliases": [
+        "Standing hip flexor stretch",
+        "Ileopsoas in piedi"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hamstring-strap",
+      "name": "Stretch femorali con cinghia",
+      "source": "builtin",
+      "type": "stretching",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "unilateral",
+      "description": "Stretch femorali con cinghia: posizione di allungamento per femorali.",
+      "instructions": [
+        "Solleva una gamba distesa aiutandoti con una cinghia non elastica.",
+        "Mantieni la posizione senza molleggiare e respira normalmente.",
+        "Riduci l'arco o interrompi se compare dolore."
+      ],
+      "commonMistakes": [
+        "Molleggiare invece di mantenere una posizione stabile",
+        "Forzare la gamba oltre un allungamento confortevole"
+      ],
+      "aliases": [
+        "Supine strap hamstring stretch",
+        "Femorali con cinghia"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-open-book",
+      "name": "Open book da sdraiato",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Open book da sdraiato: esplorazione controllata dell’arco di movimento di schiena.",
+      "instructions": [
+        "Ruota il torace aprendo il braccio senza muovere il bacino.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Muovere il bacino insieme al torace",
+        "Usare slancio invece di un arco controllato"
+      ],
+      "aliases": [
+        "Open book thoracic rotation",
+        "Rotazione toracica open book"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-thread-needle",
+      "name": "Thread the needle",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Thread the needle: esplorazione controllata dell’arco di movimento di schiena.",
+      "instructions": [
+        "Infila un braccio sotto il tronco e poi ruota aprendolo verso l'alto.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Muovere il bacino insieme al torace",
+        "Usare slancio invece di un arco controllato"
+      ],
+      "aliases": [
+        "Quadruped thread the needle",
+        "Rotazione infilare il braccio"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-thoracic-rotation-seated",
+      "name": "Rotazione toracica da seduto",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Rotazione toracica da seduto: esplorazione controllata dell’arco di movimento di schiena.",
+      "instructions": [
+        "Ruota il torace mantenendo il bacino rivolto in avanti.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Muovere il bacino insieme al torace",
+        "Usare slancio invece di un arco controllato"
+      ],
+      "aliases": [
+        "Seated thoracic rotation",
+        "Rotazioni toraciche seduto"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-wall-slide-liftoff",
+      "name": "Wall slide con lift-off",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Wall slide con lift-off: esplorazione controllata dell’arco di movimento di spalle.",
+      "instructions": [
+        "Fai scorrere le braccia al muro e staccale brevemente in alto.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Inarcare la zona lombare per alzare maggiormente le braccia",
+        "Perdere il controllo delle scapole durante il ritorno"
+      ],
+      "aliases": [
+        "Wall slide lift off",
+        "Scivolata al muro con distacco"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-shoulder-cars",
+      "name": "Shoulder CARs",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Shoulder CARs: esplorazione controllata dell’arco di movimento di spalle.",
+      "instructions": [
+        "Disegna un cerchio lento con un braccio senza inclinare il tronco.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Inarcare la zona lombare per alzare maggiormente le braccia",
+        "Perdere il controllo delle scapole durante il ritorno"
+      ],
+      "aliases": [
+        "Controlled shoulder rotations",
+        "Circonduzioni articolari spalla"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hip-cars",
+      "name": "Hip CARs",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Hip CARs: esplorazione controllata dell’arco di movimento di anche.",
+      "instructions": [
+        "Disegna un cerchio controllato con il femore mantenendo il bacino fermo.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino per simulare il movimento dell’anca",
+        "Usare slancio nel passaggio tra le posizioni"
+      ],
+      "aliases": [
+        "Controlled hip rotations",
+        "Circonduzioni articolari anca"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-ankle-cars",
+      "name": "Ankle CARs",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "calves",
+      "secondaryMuscles": [
+        "quadriceps"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Ankle CARs: esplorazione controllata dell’arco di movimento di polpacci.",
+      "instructions": [
+        "Disegna cerchi lenti con il piede mantenendo ferma la gamba.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Muovere il bacino insieme al torace",
+        "Usare slancio invece di un arco controllato"
+      ],
+      "aliases": [
+        "Controlled ankle rotations",
+        "Circonduzioni caviglia"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-adductor-rockback",
+      "name": "Adductor rock back",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Adductor rock back: esplorazione controllata dell’arco di movimento di anche.",
+      "instructions": [
+        "Da quadrupedia distendi una gamba e arretra il bacino.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino per simulare il movimento dell’anca",
+        "Usare slancio nel passaggio tra le posizioni"
+      ],
+      "aliases": [
+        "Quadruped adductor rockback",
+        "Oscillazione adduttori quadrupedia"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hamstring-dynamic-floss",
+      "name": "Mobilità dinamica femorali da supino",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "hamstrings",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Mobilità dinamica femorali da supino: esplorazione controllata dell’arco di movimento di femorali.",
+      "instructions": [
+        "Alterna la flessione e l'estensione del ginocchio con la coscia sollevata.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Muovere il bacino insieme al torace",
+        "Usare slancio invece di un arco controllato"
+      ],
+      "aliases": [
+        "Supine hamstring floss",
+        "Scorrimento femorali dinamico"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-shoulder-flexion-wall",
+      "name": "Flessione spalle al muro",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Flessione spalle al muro: esplorazione controllata dell’arco di movimento di spalle.",
+      "instructions": [
+        "Scorri le braccia distese verso l'alto senza inarcare la schiena.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Inarcare la zona lombare per alzare maggiormente le braccia",
+        "Perdere il controllo delle scapole durante il ritorno"
+      ],
+      "aliases": [
+        "Wall shoulder flexion",
+        "Elevazione braccia al muro"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hip-internal-rotation",
+      "name": "Rotazione interna dell'anca da seduto",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Rotazione interna dell'anca da seduto: esplorazione controllata dell’arco di movimento di anche.",
+      "instructions": [
+        "Sposta il piede verso l'esterno mantenendo le ginocchia piegate.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino per simulare il movimento dell’anca",
+        "Usare slancio nel passaggio tra le posizioni"
+      ],
+      "aliases": [
+        "Seated hip internal rotation",
+        "Intrarotazione anca seduto"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hip-external-rotation",
+      "name": "Rotazione esterna dell'anca da seduto",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Rotazione esterna dell'anca da seduto: esplorazione controllata dell’arco di movimento di anche.",
+      "instructions": [
+        "Sposta il piede verso l'interno senza ruotare il bacino.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino per simulare il movimento dell’anca",
+        "Usare slancio nel passaggio tra le posizioni"
+      ],
+      "aliases": [
+        "Seated hip external rotation",
+        "Extrarotazione anca seduto"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-wrist-circles",
+      "name": "Circonduzioni dei polsi",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Circonduzioni dei polsi: esplorazione controllata dell’arco di movimento di più articolazioni.",
+      "instructions": [
+        "Disegna cerchi controllati con entrambi i polsi.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Muovere il bacino insieme al torace",
+        "Usare slancio invece di un arco controllato"
+      ],
+      "aliases": [
+        "Wrist circles",
+        "Rotazioni articolari polsi"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-wrist-rocks",
+      "name": "Oscillazioni di mobilità dei polsi",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Oscillazioni di mobilità dei polsi: esplorazione controllata dell’arco di movimento di più articolazioni.",
+      "instructions": [
+        "In quadrupedia sposta gradualmente il peso sulle mani.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Muovere il bacino insieme al torace",
+        "Usare slancio invece di un arco controllato"
+      ],
+      "aliases": [
+        "Quadruped wrist rocks",
+        "Mobilità polsi in quadrupedia"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-knee-flexion-mobility",
+      "name": "Flessione del ginocchio assistita",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Flessione del ginocchio assistita: esplorazione controllata dell’arco di movimento di quadricipiti.",
+      "instructions": [
+        "Fletti il ginocchio portando il tallone verso il gluteo entro un arco comodo.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Muovere il bacino insieme al torace",
+        "Usare slancio invece di un arco controllato"
+      ],
+      "aliases": [
+        "Assisted knee flexion mobility",
+        "Mobilità flessione ginocchio"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-knee-extension-mobility",
+      "name": "Estensione del ginocchio da seduto",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "quadriceps",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Estensione del ginocchio da seduto: esplorazione controllata dell’arco di movimento di quadricipiti.",
+      "instructions": [
+        "Distendi e piega lentamente il ginocchio da seduto.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Muovere il bacino insieme al torace",
+        "Usare slancio invece di un arco controllato"
+      ],
+      "aliases": [
+        "Seated knee extension mobility",
+        "Mobilità estensione ginocchio"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-ankle-rocking",
+      "name": "Oscillazioni caviglia in affondo",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "calves",
+      "secondaryMuscles": [
+        "quadriceps"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Oscillazioni caviglia in affondo: esplorazione controllata dell’arco di movimento di polpacci.",
+      "instructions": [
+        "Avanza il ginocchio sopra il piede mantenendo il tallone a terra.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Muovere il bacino insieme al torace",
+        "Usare slancio invece di un arco controllato"
+      ],
+      "aliases": [
+        "Ankle rocks",
+        "Affondo dinamico caviglia"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-thoracic-extension-wall",
+      "name": "Estensione toracica al muro",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Estensione toracica al muro: esplorazione controllata dell’arco di movimento di schiena.",
+      "instructions": [
+        "Appoggia gli avambracci al muro e porta il torace indietro.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Muovere il bacino insieme al torace",
+        "Usare slancio invece di un arco controllato"
+      ],
+      "aliases": [
+        "Wall thoracic extension",
+        "Estensione toracica parete"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-cervical-cars",
+      "name": "Mobilità cervicale controllata",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "neck",
+      "secondaryMuscles": [],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "none",
+      "description": "Mobilità cervicale controllata: esplorazione controllata dell’arco di movimento di collo.",
+      "instructions": [
+        "Muovi lentamente il capo in un arco ridotto e privo di dolore.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Completare cerchi ampi o rapidi con il capo",
+        "Sollevare le spalle mentre si muove il collo"
+      ],
+      "aliases": [
+        "Cervical controlled articular rotations",
+        "CARs cervicali"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-scapular-circles",
+      "name": "Circonduzioni delle scapole",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Circonduzioni delle scapole: esplorazione controllata dell’arco di movimento di spalle.",
+      "instructions": [
+        "Solleva, avvicina, abbassa e allontana entrambe le scapole.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Inarcare la zona lombare per alzare maggiormente le braccia",
+        "Perdere il controllo delle scapole durante il ritorno"
+      ],
+      "aliases": [
+        "Scapular circles",
+        "Rotazioni scapolari"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-scapular-wall-slide",
+      "name": "Scapular wall slide",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Scapular wall slide: esplorazione controllata dell’arco di movimento di spalle.",
+      "instructions": [
+        "Scorri gli avambracci al muro mantenendo il contatto leggero.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Inarcare la zona lombare per alzare maggiormente le braccia",
+        "Perdere il controllo delle scapole durante il ritorno"
+      ],
+      "aliases": [
+        "Scapular wall slides",
+        "Scivolate scapolari al muro"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-cat-cow-segmental",
+      "name": "Cat-cow segmentale",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "back",
+      "secondaryMuscles": [
+        "biceps",
+        "shoulders"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "none",
+      "description": "Cat-cow segmentale: esplorazione controllata dell’arco di movimento di schiena.",
+      "instructions": [
+        "Alterna flessione ed estensione distribuendo il movimento lungo la colonna.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Muovere il bacino insieme al torace",
+        "Usare slancio invece di un arco controllato"
+      ],
+      "aliases": [
+        "Segmental cat cow",
+        "Gatto mucca segmentale"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-quadruped-rockback",
+      "name": "Rock back in quadrupedia",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Rock back in quadrupedia: esplorazione controllata dell’arco di movimento di anche.",
+      "instructions": [
+        "Arretra il bacino verso i talloni mantenendo le mani appoggiate.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino per simulare il movimento dell’anca",
+        "Usare slancio nel passaggio tra le posizioni"
+      ],
+      "aliases": [
+        "Quadruped rock back",
+        "Arretramento quadrupedia"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hip-90-90-lift",
+      "name": "Sollevamento attivo gamba in 90/90",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "unilateral",
+      "description": "Sollevamento attivo gamba in 90/90: esplorazione controllata dell’arco di movimento di anche.",
+      "instructions": [
+        "Solleva brevemente il piede anteriore senza inclinare il tronco.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino per simulare il movimento dell’anca",
+        "Usare slancio nel passaggio tra le posizioni"
+      ],
+      "aliases": [
+        "90 90 hip lift off",
+        "Lift-off anca 90/90"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-hip-switches",
+      "name": "Transizioni attive 90/90",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "none",
+      "description": "Transizioni attive 90/90: esplorazione controllata dell’arco di movimento di anche.",
+      "instructions": [
+        "Passa da una posizione 90/90 all'altra con movimento controllato.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino per simulare il movimento dell’anca",
+        "Usare slancio nel passaggio tra le posizioni"
+      ],
+      "aliases": [
+        "90 90 transitions",
+        "Cambi posizione 90/90"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-shoulder-flexion-floor",
+      "name": "Flessione spalle da supino",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Flessione spalle da supino: esplorazione controllata dell’arco di movimento di spalle.",
+      "instructions": [
+        "Porta le braccia sopra la testa mantenendo le costole appoggiate.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Inarcare la zona lombare per alzare maggiormente le braccia",
+        "Perdere il controllo delle scapole durante il ritorno"
+      ],
+      "aliases": [
+        "Supine shoulder flexion",
+        "Mobilità spalle supino"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-wall-angel",
+      "name": "Angeli al muro",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Angeli al muro: esplorazione controllata dell’arco di movimento di spalle.",
+      "instructions": [
+        "Fai scorrere le braccia lungo il muro entro l'arco disponibile.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Inarcare la zona lombare per alzare maggiormente le braccia",
+        "Perdere il controllo delle scapole durante il ritorno"
+      ],
+      "aliases": [
+        "Wall angels",
+        "Wall angel"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-cossack-shift",
+      "name": "Spostamenti laterali Cossack assistiti",
+      "source": "builtin",
+      "type": "mobility",
+      "muscleGroup": "hips",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "bodyweight",
+      "defaultTrackingMode": "reps",
+      "defaultLaterality": "bilateral",
+      "description": "Spostamenti laterali Cossack assistiti: esplorazione controllata dell’arco di movimento di anche.",
+      "instructions": [
+        "Sposta il bacino da un lato all'altro piegando un ginocchio.",
+        "Ritorna lentamente alla posizione iniziale e ripeti in modo fluido.",
+        "Riduci l'arco se perdi il controllo del tronco o compare dolore."
+      ],
+      "commonMistakes": [
+        "Ruotare il bacino per simulare il movimento dell’anca",
+        "Usare slancio nel passaggio tra le posizioni"
+      ],
+      "aliases": [
+        "Assisted Cossack squat shifts",
+        "Cossack assistito dinamico"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-breathing-supine-diaphragmatic",
+      "name": "Respirazione diaframmatica supina",
+      "source": "builtin",
+      "type": "breathing",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Respirazione diaframmatica supina: pratica del respiro in una posizione comoda, con attenzione al ritmo naturale.",
+      "instructions": [
+        "Supino, appoggia una mano sull'addome e segui il respiro naturale.",
+        "Mantieni un ritmo che resti confortevole e naturale.",
+        "Interrompi la tecnica e torna al respiro spontaneo se avverti disagio."
+      ],
+      "commonMistakes": [
+        "Forzare ampiezza o ritmo del respiro",
+        "Prolungare le pause o trattenere il fiato oltre il comfort"
+      ],
+      "aliases": [
+        "Supine diaphragmatic breathing",
+        "Respirazione addominale supina"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-breathing-seated-diaphragmatic",
+      "name": "Respirazione diaframmatica da seduto",
+      "source": "builtin",
+      "type": "breathing",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Respirazione diaframmatica da seduto: pratica del respiro in una posizione comoda, con attenzione al ritmo naturale.",
+      "instructions": [
+        "Siediti comodo e osserva il movimento dell'addome durante il respiro.",
+        "Mantieni un ritmo che resti confortevole e naturale.",
+        "Interrompi la tecnica e torna al respiro spontaneo se avverti disagio."
+      ],
+      "commonMistakes": [
+        "Forzare ampiezza o ritmo del respiro",
+        "Prolungare le pause o trattenere il fiato oltre il comfort"
+      ],
+      "aliases": [
+        "Seated diaphragmatic breathing",
+        "Respirazione addominale seduta"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-breathing-prone-diaphragmatic",
+      "name": "Respirazione diaframmatica prona",
+      "source": "builtin",
+      "type": "breathing",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Respirazione diaframmatica prona: pratica del respiro in una posizione comoda, con attenzione al ritmo naturale.",
+      "instructions": [
+        "Prono con la fronte sulle mani, nota il respiro contro il pavimento.",
+        "Mantieni un ritmo che resti confortevole e naturale.",
+        "Interrompi la tecnica e torna al respiro spontaneo se avverti disagio."
+      ],
+      "commonMistakes": [
+        "Forzare ampiezza o ritmo del respiro",
+        "Prolungare le pause o trattenere il fiato oltre il comfort"
+      ],
+      "aliases": [
+        "Prone diaphragmatic breathing",
+        "Respirazione addominale prona"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-breathing-lateral-costal",
+      "name": "Respirazione costale laterale",
+      "source": "builtin",
+      "type": "breathing",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Respirazione costale laterale: pratica del respiro in una posizione comoda, con attenzione al ritmo naturale.",
+      "instructions": [
+        "Appoggia le mani ai lati delle costole e osserva la loro espansione.",
+        "Mantieni un ritmo che resti confortevole e naturale.",
+        "Interrompi la tecnica e torna al respiro spontaneo se avverti disagio."
+      ],
+      "commonMistakes": [
+        "Forzare ampiezza o ritmo del respiro",
+        "Prolungare le pause o trattenere il fiato oltre il comfort"
+      ],
+      "aliases": [
+        "Lateral costal breathing",
+        "Respirazione costale"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-breathing-360",
+      "name": "Respirazione a 360 gradi",
+      "source": "builtin",
+      "type": "breathing",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Respirazione a 360 gradi: pratica del respiro in una posizione comoda, con attenzione al ritmo naturale.",
+      "instructions": [
+        "Percepisci l'espansione del tronco davanti, ai lati e posteriormente.",
+        "Mantieni un ritmo che resti confortevole e naturale.",
+        "Interrompi la tecnica e torna al respiro spontaneo se avverti disagio."
+      ],
+      "commonMistakes": [
+        "Forzare ampiezza o ritmo del respiro",
+        "Prolungare le pause o trattenere il fiato oltre il comfort"
+      ],
+      "aliases": [
+        "360 breathing",
+        "Respirazione tridimensionale"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-breathing-90-90",
+      "name": "Respirazione in posizione 90/90",
+      "source": "builtin",
+      "type": "breathing",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Respirazione in posizione 90/90: pratica del respiro in una posizione comoda, con attenzione al ritmo naturale.",
+      "instructions": [
+        "Supino con anche e ginocchia piegate, lascia che il respiro resti comodo.",
+        "Mantieni un ritmo che resti confortevole e naturale.",
+        "Interrompi la tecnica e torna al respiro spontaneo se avverti disagio."
+      ],
+      "commonMistakes": [
+        "Forzare ampiezza o ritmo del respiro",
+        "Prolungare le pause o trattenere il fiato oltre il comfort"
+      ],
+      "aliases": [
+        "90 90 breathing",
+        "Respirazione supina gambe piegate"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-breathing-pursed-lips",
+      "name": "Respirazione con labbra socchiuse",
+      "source": "builtin",
+      "type": "breathing",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Respirazione con labbra socchiuse: pratica del respiro in una posizione comoda, con attenzione al ritmo naturale.",
+      "instructions": [
+        "Inspira comodamente dal naso ed espira lentamente con labbra appena socchiuse.",
+        "Mantieni un ritmo che resti confortevole e naturale.",
+        "Interrompi la tecnica e torna al respiro spontaneo se avverti disagio."
+      ],
+      "commonMistakes": [
+        "Forzare ampiezza o ritmo del respiro",
+        "Prolungare le pause o trattenere il fiato oltre il comfort"
+      ],
+      "aliases": [
+        "Pursed lip breathing",
+        "Espirazione a labbra socchiuse"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-breathing-box",
+      "name": "Box breathing a ritmo confortevole",
+      "source": "builtin",
+      "type": "breathing",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Box breathing a ritmo confortevole: pratica del respiro in una posizione comoda, con attenzione al ritmo naturale.",
+      "instructions": [
+        "Alterna inspirazione, pausa facoltativa, espirazione e pausa facoltativa senza forzare.",
+        "Mantieni un ritmo che resti confortevole e naturale.",
+        "Interrompi la tecnica e torna al respiro spontaneo se avverti disagio."
+      ],
+      "commonMistakes": [
+        "Forzare ampiezza o ritmo del respiro",
+        "Prolungare le pause o trattenere il fiato oltre il comfort"
+      ],
+      "aliases": [
+        "Box breathing",
+        "Respirazione quadrata"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-breathing-long-exhale",
+      "name": "Respirazione con espirazione prolungata",
+      "source": "builtin",
+      "type": "breathing",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Respirazione con espirazione prolungata: pratica del respiro in una posizione comoda, con attenzione al ritmo naturale.",
+      "instructions": [
+        "Lascia l'espirazione durare un poco più dell'inspirazione, senza trattenere.",
+        "Mantieni un ritmo che resti confortevole e naturale.",
+        "Interrompi la tecnica e torna al respiro spontaneo se avverti disagio."
+      ],
+      "commonMistakes": [
+        "Forzare ampiezza o ritmo del respiro",
+        "Prolungare le pause o trattenere il fiato oltre il comfort"
+      ],
+      "aliases": [
+        "Extended exhale breathing",
+        "Espirazione più lunga"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "id": "builtin-breathing-slow-controlled",
+      "name": "Respirazione lenta controllata",
+      "source": "builtin",
+      "type": "breathing",
+      "muscleGroup": "",
+      "secondaryMuscles": [],
+      "equipment": "",
+      "defaultTrackingMode": "duration",
+      "defaultLaterality": "none",
+      "description": "Respirazione lenta controllata: pratica del respiro in una posizione comoda, con attenzione al ritmo naturale.",
+      "instructions": [
+        "Rendi il ritmo gradualmente più lento mantenendo ogni respiro naturale.",
+        "Mantieni un ritmo che resti confortevole e naturale.",
+        "Interrompi la tecnica e torna al respiro spontaneo se avverti disagio."
+      ],
+      "commonMistakes": [
+        "Forzare ampiezza o ritmo del respiro",
+        "Prolungare le pause o trattenere il fiato oltre il comfort"
+      ],
+      "aliases": [
+        "Slow paced breathing",
+        "Respirazione ritmata lenta"
+      ],
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "updatedAt": "2026-11-28T00:00:00.000Z"
+    }
+  ]
+}
