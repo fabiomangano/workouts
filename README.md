@@ -4,6 +4,8 @@ Diario di allenamento mobile-first. L'app usa IndexedDB per dati, impostazioni e
 
 ## Sviluppo
 
+La build di produzione è stata verificata con Node.js `22.22.2` e npm `10.9.7`. Usa queste versioni per riprodurre la build con il lockfile del progetto.
+
 - `npm ci` installa le dipendenze dal lockfile.
 - `npm run dev` avvia Vite.
 - `npm run lint` controlla il codice.

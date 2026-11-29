@@ -120,7 +120,7 @@ Riusare `AppHeader`, `AppLogo` e `Breadcrumbs` per gli elementi di layout. Per i
 | `npm run test:chromium` | Esegue Vitest limitando il browser a Chromium. |
 | `node --test tests/workout-plan-wizard.browser.mjs` | Esegue il flusso del wizard e la navigazione del dettaglio su Chromium e WebKit. |
 
-Vitest seleziona `src/**/*.test.ts`; le suite coprono IndexedDB, rollback, inizializzazione e backup. Le fixture e gli helper del DB sono sotto `src/db/__tests__/`, i test del backup sotto `src/apis/__tests__/`. Gli screenshot in `.vitest/attachments/` sono artefatti già versionati.
+Vitest seleziona `src/**/*.test.ts`; le suite coprono IndexedDB, rollback, inizializzazione e backup. Le fixture e gli helper del DB sono sotto `src/db/__tests__/`, i test del backup sotto `src/apis/__tests__/`. Gli screenshot generati in `.vitest/attachments/` restano locali e sono ignorati da Git.
 
 ## Incongruenze rilevate
 

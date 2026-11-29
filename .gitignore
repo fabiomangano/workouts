@@ -12,6 +12,15 @@ dist
 dist-ssr
 *.local
 
+# Personal data and local test artifacts
+/tools/import-novembre-2026/
+*.zip
+*.pdf
+.env
+.env.*
+!.env.example
+/.vitest/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
