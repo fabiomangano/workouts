@@ -6,7 +6,27 @@ Workouts is a Progressive Web Application designed to simplify training manageme
 
 The application is built around three core principles: **offline availability, data reliability and usability**.
 
-\<!-- \<p align="center">   \<img src="docs/screenshots/dashboard.png" width="23%" alt="Dashboard" />   \<img src="docs/screenshots/workout-plan.png" width="23%" alt="Workout plan" />   \<img src="docs/screenshots/workout-session.png" width="23%" alt="Workout session" />   \<img src="docs/screenshots/session-summary.png" width="23%" alt="Session summary" /> \</p> -->
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.webp" width="30%" alt="Getting Started" />
+  <img src="docs/screenshots/exercise_catalog.webp" width="30%" alt="Exercise Catalog" />
+  <img src="docs/screenshots/workout_session.webp" width="30%" alt="Workout Session" />
+</p>
+
+<p align="center">
+  <sub>Getting Started · Exercise Catalog · Workout Session</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/reume_workout.webp" width="30%" alt="Resume Workout" />
+  <img src="docs/screenshots/session_summary.webp" width="30%" alt="Session Completed" />
+  <img src="docs/screenshots/no_workout_planned.webp" width="30%" alt="Rest Day" />
+</p>
+
+<p align="center">
+  <sub>Resume Workout · Session Completed · Rest Day</sub>
+</p>
 
 ## Features
 
