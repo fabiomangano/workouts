@@ -8,25 +8,28 @@ The application is built around three core principles: **offline availability, d
 
 ## Screenshots
 
+## Screenshots
+
 <p align="center">
   <img src="docs/screenshots/dashboard.PNG" width="30%" alt="Getting Started" />
   <img src="docs/screenshots/exercise_catalog.png" width="30%" alt="Exercise Catalog" />
+  <img src="docs/screenshots/exercise_detail.PNG" width="30%" alt="Exercise Detail" />
+</p>
+
+<p align="center">
+  <sub>Getting Started · Exercise Catalog · Exercise Detail</sub>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/workout_session.PNG" width="30%" alt="Workout Session" />
-</p>
-
-<p align="center">
-  <sub>Getting Started · Exercise Catalog · Workout Session</sub>
-</p>
-
-<p align="center">
   <img src="docs/screenshots/reume_workout.PNG" width="30%" alt="Resume Workout" />
-  <img src="docs/screenshots/session_summary.PNG" width="30%" alt="Session Completed" />
-  <img src="docs/screenshots/no_workout_planned.PNG" width="30%" alt="Rest Day" />
+  <img src="docs/screenshots/sessions_history.PNG" width="30%" alt="Sessions History" />
 </p>
 
 <p align="center">
-  <sub>Resume Workout · Session Completed · Rest Day</sub>
+  <sub>Workout Session · Resume Workout · Sessions History</sub>
 </p>
+
 ## Features
 
 ### Workout Planning
