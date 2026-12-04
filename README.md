@@ -23,11 +23,11 @@ The application is built around three core principles: **offline availability, d
 <p align="center">
   <img src="docs/screenshots/workout_session.PNG" width="30%" alt="Workout Session" />
   <img src="docs/screenshots/reume_workout.PNG" width="30%" alt="Resume Workout" />
-  <img src="docs/screenshots/sessions_history.PNG" width="30%" alt="Sessions History" />
+  <img src="docs/screenshots/session_history.PNG" width="30%" alt="Sessions History" />
 </p>
 
 <p align="center">
-  <sub>Workout Session · Resume Workout · Sessions History</sub>
+  <sub>Workout Session · Resume Workout · Session History</sub>
 </p>
 
 ## Features
