@@ -8,8 +8,6 @@ The application is built around three core principles: **offline availability, d
 
 ## Screenshots
 
-## Screenshots
-
 <p align="center">
   <img src="docs/screenshots/dashboard.PNG" width="30%" alt="Getting Started" />
   <img src="docs/screenshots/exercise_catalog.png" width="30%" alt="Exercise Catalog" />
