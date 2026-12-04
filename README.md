@@ -8,10 +8,12 @@ The application is built around three core principles: **offline availability, d
 
 ## Screenshots
 
+## Screenshots
+
 <p align="center">
-  <img src="docs/screenshots/dashboard.webp" width="30%" alt="Getting Started" />
-  <img src="docs/screenshots/exercise_catalog.webp" width="30%" alt="Exercise Catalog" />
-  <img src="docs/screenshots/workout_session.webp" width="30%" alt="Workout Session" />
+  <img src="docs/screenshots/dashboard.PNG" width="30%" alt="Getting Started" />
+  <img src="docs/screenshots/exercise_catalog.png" width="30%" alt="Exercise Catalog" />
+  <img src="docs/screenshots/workout_session.PNG" width="30%" alt="Workout Session" />
 </p>
 
 <p align="center">
@@ -19,15 +21,14 @@ The application is built around three core principles: **offline availability, d
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/reume_workout.webp" width="30%" alt="Resume Workout" />
-  <img src="docs/screenshots/session_summary.webp" width="30%" alt="Session Completed" />
-  <img src="docs/screenshots/no_workout_planned.webp" width="30%" alt="Rest Day" />
+  <img src="docs/screenshots/reume_workout.PNG" width="30%" alt="Resume Workout" />
+  <img src="docs/screenshots/session_summary.PNG" width="30%" alt="Session Completed" />
+  <img src="docs/screenshots/no_workout_planned.PNG" width="30%" alt="Rest Day" />
 </p>
 
 <p align="center">
   <sub>Resume Workout · Session Completed · Rest Day</sub>
 </p>
-
 ## Features
 
 ### Workout Planning
